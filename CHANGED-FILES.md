@@ -1443,3 +1443,80 @@ Supabase-মোড/লাইভ পরিবেশেই ছিল। প্র�
   এটা ছাড়া লাইভে উপসর্গ ১ ও ৩ থাকবেই, তবে এখন থেকে
   ব্যর্থতা পর্দায় বাংলা এরর হিসেবে দেখা যাবে, নিঃশব্দে নয়।
   ব্রাউজারে আসল ক্লিক-ফ্লো এই স্যান্ডবক্সে যাচাই হয়নি।
+
+## Phase 15 — ইমেইল OTP সাময়িক বন্ধ (সুইচ) + রেজিস্টারে অটো-লগইন + ব্রাউজার credential সেভ
+
+মালিকের নির্দেশ (2026-12-10): OTP সিস্টেম পরিপূর্ণ (আসল ইমেইল
+পাঠানো) না হওয়া পর্যন্ত OTP বন্ধ থাকবে — নাম/শপের নাম/ইমেইল/
+পাসওয়ার্ড দিলেই অ্যাকাউন্ট তৈরি + সাথে সাথে লগইন হয়ে ড্যাশবোর্ড;
+আবার লগইন করতে হলে ব্রাউজার যেন সেভ করা ইমেইল/পাসওয়ার্ড
+অটো-ফিল করে। OTP একদম শেষে (লঞ্চে) চালু হবে।
+
+### সুইচ
+- `REQUIRE_EMAIL_VERIFICATION` env — শুধু হুবহু `'true'` হলেই
+  OTP চালু; unset/অন্য যেকোনো মান = বন্ধ (বর্তমান অবস্থা, তাই
+  Vercel-এ এখন কিছুই সেট করতে হবে না)।
+- **আবার চালু করতে:** Vercel-এ `REQUIRE_EMAIL_VERIFICATION=true`
+  সেট করে redeploy — কোড বদল লাগবে না। কোড তৈরি/হ্যাশ/মেয়াদ/
+  outbox/verify/resend — সব আগের মতোই অক্ষত আছে সুইচের পেছনে।
+
+### আচরণ
+- বন্ধ থাকলে: রেজিস্টার → `emailVerified: true, status: 'active'`
+  অ্যাকাউন্ট, কোনো কোড/ইমেইল নয়, রেসপন্সে সেশন কুকি
+  (`saas_session`) — UI সরাসরি `/dashboard`-এ যায়, OTP স্ক্রিন
+  নেই, দ্বিতীয়বার লগইনও নেই।
+- বন্ধ থাকলে আগের pending/unverified অ্যাকাউন্টও লগইন করতে পারে
+  (মালিকের আগের টেস্ট অ্যাকাউন্ট আটকে থাকবে না) — সফল লগইনে
+  রেকর্ড active+verified হয়ে যায়, পরে OTP চালু হলেও থাকে।
+  তবে pending ইমেইল দিয়ে আবার রেজিস্টার করা যায় না (409) —
+  ইনবক্স-প্রমাণ ছাড়া পাসওয়ার্ড রিসেটের পথ বন্ধ রাখতে।
+- চালু থাকলে (`'true'`): হুবহু আগের আচরণ — pending অ্যাকাউন্ট,
+  ৬ সংখ্যার কোড, verify-এর পর লগইন, লগইনে 403
+  needsVerification গেট।
+- রেজিস্টার পেজের কপি সুইচ অনুযায়ী বদলায় (বন্ধ থাকলে "অ্যাকাউন্ট
+  খুললেই সরাসরি ড্যাশবোর্ডে"); `/api/auth/config`-এ
+  `emailVerification` ফ্ল্যাগ যোগ হয়েছে।
+
+### ব্রাউজার credential সেভ/অটো-ফিল
+- লগইন+রেজিস্টার ফর্ম: `method="post"` + `action="/api/auth/<mode>"`
+  (submit আগের মতোই JS-এ), প্রতিটি ইনপুটে `name` + `autoComplete`
+  — নাম `name`, শপের নাম `organization`, ইমেইল `email`, পাসওয়ার্ড
+  রেজিস্টারে `new-password` / লগইনে `current-password`; কোড
+  ইনপুটে `name="code"` (আগের `one-time-code` অটুট)।
+
+### বদলেছে
+- `lib/auth-flow.js` — `emailVerificationRequired()` সুইচ,
+  register-এর অফ-পাথ (active + user রিটার্ন), login গেট শুধু
+  সুইচ চালু থাকলে + pending অ্যাক্টিভেশন
+- `app/api/auth/register/route.js` — user থাকলে সেশন কুকি সেট
+  (login রুটের একই প্যাটার্ন)
+- `app/api/auth/config/route.js` — `emailVerification` ফ্ল্যাগ
+- `app/register/page.js` — `verificationRequired` prop
+- `components/AuthForm.js` — ফর্ম/ইনপুট attribute + কপি
+- `tests/auth.test.mjs` — স্যুট ডিফল্টে সুইচ ON পিন করে আগের
+  আচরণ যাচাই; নতুন ৪টি Phase 15 টেস্ট (সুইচ পার্সিং, অফে
+  active+session user+কোড-ইমেইল নেই, অফে pending লগইন+
+  অ্যাক্টিভেশন, আবার ON-এ পুরনো আচরণ)
+- `tests/settings.test.mjs` — ডিফল্ট-অফ পিন + রেজিস্ট্রেশন-সুইচ
+  টেস্টের প্রত্যাশা নতুন ডিফল্ট অনুযায়ী
+
+### যাচাই (2026-12-10)
+- `npm test` — **139/139 পাস** (আগের 135 + Phase 15 নতুন 4)
+- `npm run build` — সবুজ (মাঝখানে একবার Phase 14-এর অর্ধেক-লেখা
+  `app/dashboard/layout.js`-এর জন্য ফেল করেছিল — এই ফেজের
+  সারফেস নয়; ওদের `dashboard.css` আসার পর সবুজ)
+- প্রোডাকশন স্মোক (JSON মোড, throwaway store কপি, পোর্ট 3215):
+  রেজিস্টার → 200 `{"ok":true}` + `set-cookie: saas_session=…`;
+  সেই কুকি দিয়ে `GET /api/me/overview` → 200, user
+  `emailVerified: true, status: 'active'` (অটো-লগইনের প্রমাণ);
+  `/api/auth/config` → `emailVerification: false`; লগইন পেজের
+  HTML-এ `method="post"`, `name=email/password`,
+  `autoComplete=email/current-password`; রেজিস্টার পেজে
+  `autoComplete=name/organization/email/new-password` + নতুন
+  কপি (পুরনো OTP কপি নেই); একই ক্রেডেনশিয়ালে লগইন → 200 +
+  কুকি। আসল `data/store.json` md5 দিয়ে অক্ষত যাচাই, সার্ভার
+  বন্ধ, অস্থায়ী ফাইল মোছা।
+- **অযাচাইকৃত:** আসল ব্রাউজারে পাসওয়ার্ড-সেভ প্রম্পট/অটো-ফিল
+  (attribute-গুলো স্ট্যান্ডার্ড; HTML-এ উপস্থিতি যাচাই হয়েছে)।
+  লাইভে যেতে push/deploy বাকি (parent-এর হাতে) — env কিছু
+  সেট না করলেই OTP বন্ধ অবস্থায় যাবে।

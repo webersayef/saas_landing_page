@@ -14,7 +14,7 @@ function GoogleIcon() {
   );
 }
 
-export default function AuthForm({ mode, startPrice, registrationClosed = false }) {
+export default function AuthForm({ mode, startPrice, registrationClosed = false, verificationRequired = false }) {
   const router = useRouter();
   const isRegister = mode === 'register';
   const start = startPrice != null ? startPrice : priceForPageCount(1);
@@ -135,9 +135,9 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false 
                 <b>{verifyEmail}</b> — এই ইমেইলে ৬ সংখ্যার একটি কোড পাঠানো হয়েছে।
                 কোডটি বসালেই আপনার অ্যাকাউন্ট তৈরি হয়ে যাবে। কোডের মেয়াদ ১০ মিনিট।
               </p>
-              <form onSubmit={verify}>
+              <form method="post" action="/api/auth/verify" onSubmit={verify}>
                 <label htmlFor="auth-code">ভেরিফিকেশন কোড</label>
-                <input id="auth-code" className="auth-code-input" inputMode="numeric" autoComplete="one-time-code"
+                <input id="auth-code" name="code" className="auth-code-input" inputMode="numeric" autoComplete="one-time-code"
                   maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   required placeholder="______" />
                 {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
@@ -173,20 +173,26 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false 
               <h1>{isRegister ? 'নতুন অ্যাকাউন্ট খুলুন' : 'স্বাগতম ফিরে আসায়!'}</h1>
               <p className="sub">
                 {isRegister
-                  ? 'ফ্রি রেজিস্ট্রেশন করুন — ইমেইলে পাঠানো কোড দিয়ে ভেরিফাই করলেই অ্যাকাউন্ট তৈরি।'
+                  ? (verificationRequired
+                    ? 'ফ্রি রেজিস্ট্রেশন করুন — ইমেইলে পাঠানো কোড দিয়ে ভেরিফাই করলেই অ্যাকাউন্ট তৈরি।'
+                    : 'ফ্রি রেজিস্ট্রেশন করুন — অ্যাকাউন্ট খুললেই সরাসরি ড্যাশবোর্ডে চলে যাবেন।')
                   : 'আপনার ড্যাশবোর্ডে যেতে লগইন করুন।'}
               </p>
-              <form onSubmit={submit}>
+              {/* method/action + name/autoComplete on every field so
+                  browsers & password managers offer to SAVE the login
+                  here and auto-fill it next time (Phase 15). The submit
+                  itself is handled in JS (preventDefault) as before. */}
+              <form method="post" action={`/api/auth/${mode}`} onSubmit={submit}>
                 {isRegister && (<>
                   <label htmlFor="auth-name">আপনার নাম</label>
-                  <input id="auth-name" value={form.name} onChange={set('name')} required placeholder="যেমন: মোঃ রহিম" />
+                  <input id="auth-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} required placeholder="যেমন: মোঃ রহিম" />
                   <label htmlFor="auth-shop">শপের নাম</label>
-                  <input id="auth-shop" value={form.shopName} onChange={set('shopName')} required placeholder="যেমন: রহিম ফ্যাশন" />
+                  <input id="auth-shop" name="shopName" autoComplete="organization" value={form.shopName} onChange={set('shopName')} required placeholder="যেমন: রহিম ফ্যাশন" />
                 </>)}
                 <label htmlFor="auth-email">ইমেইল</label>
-                <input id="auth-email" type="email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
+                <input id="auth-email" name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
                 <label htmlFor="auth-pass">পাসওয়ার্ড</label>
-                <input id="auth-pass" type="password" value={form.password} onChange={set('password')} required placeholder="কমপক্ষে ৮ অক্ষর" />
+                <input id="auth-pass" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={set('password')} required placeholder="কমপক্ষে ৮ অক্ষর" />
                 {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
                 {success && <div className="auth-success" role="status">✅ {success}</div>}
                 {showVerifyAction && (

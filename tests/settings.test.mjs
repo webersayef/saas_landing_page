@@ -10,6 +10,9 @@ import path from 'node:path';
 const tmp = path.join(os.tmpdir(), `landing-saas-settings-test-${process.pid}.json`);
 process.env.SAAS_STORE_PATH = tmp;
 process.env.SESSION_SECRET = 'test-secret';
+// Phase 15: pin the production default (email verification OFF) so
+// this suite is deterministic regardless of the ambient environment.
+delete process.env.REQUIRE_EMAIL_VERIFICATION;
 
 const store = await import('../lib/store.js');
 const plans = await import('../lib/plans.js');
@@ -147,12 +150,14 @@ test('registration closed → register rejected with Bangla error, no user creat
   assert.equal(res.body.registrationClosed, true);
   assert.ok(res.body.error.includes('বন্ধ'));
   assert.equal(await store.getUserByEmail('closed@test.dev'), null);
-  // Re-open: the same signup goes through (pending + code emailed).
+  // Re-open: the same signup goes through. Phase 15 default (email
+  // verification OFF): active account immediately, session user set.
   await settings.saveSiteSettings({ registrationOpen: true });
   const ok = await registerWithVerification({
     name: 'নতুন ইউজার', email: 'closed@test.dev', password: 'password123', shopName: 'বন্ধ শপ',
   });
   assert.equal(ok.status, 200);
-  assert.equal(ok.body.needsVerification, true);
-  assert.ok(await store.getUserByEmail('closed@test.dev'));
+  assert.equal(ok.body.needsVerification, undefined);
+  assert.ok(ok.user);
+  assert.equal((await store.getUserByEmail('closed@test.dev')).status, 'active');
 });

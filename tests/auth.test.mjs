@@ -13,6 +13,9 @@ const tmp = path.join(os.tmpdir(), `landing-saas-auth-test-${process.pid}.json`)
 process.env.SAAS_STORE_PATH = tmp;
 process.env.SESSION_SECRET = 'test-secret';
 delete process.env.RESEND_API_KEY;
+// Phase 15: the suite below pins the verification-ON behaviour; the
+// Phase 15 tests at the end toggle the switch off and restore it.
+process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
 
 const store = await import('../lib/store.js');
 const flow = await import('../lib/auth-flow.js');
@@ -193,4 +196,91 @@ test('backward compat: users created directly (seed/demo style) are verified and
   assert.equal(u.status, 'active');
   const login = await flow.loginWithPassword({ email: 'demo-like@test.dev', password: 'demo1234' });
   assert.equal(login.status, 200);
+});
+
+/* ---------------- Phase 15: REQUIRE_EMAIL_VERIFICATION switch ---------------- */
+
+test('Phase 15 switch parsing: only exact "true" enables verification', () => {
+  const saved = process.env.REQUIRE_EMAIL_VERIFICATION;
+  try {
+    for (const v of [undefined, '', 'false', 'TRUE', 'True', '1', 'yes', ' true']) {
+      if (v === undefined) delete process.env.REQUIRE_EMAIL_VERIFICATION;
+      else process.env.REQUIRE_EMAIL_VERIFICATION = v;
+      assert.equal(flow.emailVerificationRequired(), false, `value ${JSON.stringify(v)} must be OFF`);
+    }
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+    assert.equal(flow.emailVerificationRequired(), true);
+  } finally {
+    process.env.REQUIRE_EMAIL_VERIFICATION = saved;
+  }
+});
+
+test('Phase 15 OFF: register creates ACTIVE account, returns user (session), no code emailed', async () => {
+  process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+  try {
+    const email = nextEmail();
+    const r = await flow.registerWithVerification(goodReg(email));
+    assert.equal(r.status, 200);
+    assert.equal(r.body.ok, true);
+    assert.equal(r.body.needsVerification, undefined);
+    assert.ok(r.user, 'user returned so the route can set the session cookie');
+    assert.equal(r.user.email, email);
+    const user = await store.getUserByEmail(email);
+    assert.equal(user.emailVerified, true);
+    assert.equal(user.status, 'active');
+    assert.ok(!user.verifyCodeHash, 'no verify code stored');
+    assert.equal(
+      (await store.listOutbox()).filter((m) => m.kind === 'verify' && m.to === email).length,
+      0, 'no verification email queued',
+    );
+    // And the same credentials log in normally afterwards.
+    const login = await flow.loginWithPassword({ email, password: 'password123' });
+    assert.equal(login.status, 200);
+    assert.equal(login.user.email, email);
+    // Re-registering the same email is still a 409.
+    assert.equal((await flow.registerWithVerification(goodReg(email))).status, 409);
+  } finally {
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+  }
+});
+
+test('Phase 15 OFF: legacy pending account can log in and is activated', async () => {
+  // Created while verification is ON (the suite default) → pending.
+  const email = nextEmail();
+  await flow.registerWithVerification(goodReg(email));
+  assert.equal((await store.getUserByEmail(email)).status, 'pending');
+  process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+  try {
+    // A still-pending email cannot be taken over via re-registration
+    // while OFF (no inbox proof) — its owner logs in instead.
+    assert.equal((await flow.registerWithVerification(goodReg(email))).status, 409);
+    // Wrong password still rejected while OFF.
+    assert.equal((await flow.loginWithPassword({ email, password: 'wrong-pass' })).status, 401);
+    const login = await flow.loginWithPassword({ email, password: 'password123' });
+    assert.equal(login.status, 200);
+    assert.ok(login.user);
+    const user = await store.getUserByEmail(email);
+    assert.equal(user.emailVerified, true);
+    assert.equal(user.status, 'active');
+    assert.equal(user.verifyCodeHash, null);
+    // While OFF, re-registering that (now active) email is a 409 too.
+    assert.equal((await flow.registerWithVerification(goodReg(email))).status, 409);
+  } finally {
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+  }
+  // Activated stays activated even after verification is switched back ON.
+  assert.equal((await flow.loginWithPassword({ email, password: 'password123' })).status, 200);
+});
+
+test('Phase 15 ON again: register is pending + needsVerification, login gated (old behaviour)', async () => {
+  process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+  const email = nextEmail();
+  const r = await flow.registerWithVerification(goodReg(email));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.needsVerification, true);
+  assert.equal(r.user, undefined, 'no session user while verification is ON');
+  assert.equal((await store.getUserByEmail(email)).status, 'pending');
+  const login = await flow.loginWithPassword({ email, password: 'password123' });
+  assert.equal(login.status, 403);
+  assert.equal(login.body.needsVerification, true);
 });
