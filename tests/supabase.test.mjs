@@ -357,6 +357,22 @@ test('supabase: custom domain round-trip + platform-wide lookup (Phase 7)', asyn
   assert.equal((await store.getPageByIdForUser(pageB.id, b.id)).customDomain, null);
 });
 
+test('supabase: page delivery settings round-trip (Phase 10)', async () => {
+  const a = await makeUser(0, 30);
+  const page = await makePage(a, 'sb-delivery');
+  assert.equal(page.delivery, null);
+  const delivery = {
+    inside: 70, outside: 130,
+    freeDelivery: { enabled: true, type: 'amount', threshold: 2000, productIds: [] },
+  };
+  const updated = await store.updatePageForUser(page.id, a.id, { delivery });
+  assert.deepEqual(updated.delivery, delivery);
+  const reread = await store.getPageBySlug('sb-delivery');
+  assert.deepEqual(reread.delivery, delivery);
+  await store.updatePageForUser(page.id, a.id, { delivery: null });
+  assert.equal((await store.getPageBySlug('sb-delivery')).delivery, null);
+});
+
 test('supabase: admins + activity round-trip (Phase 8)', async () => {
   const created = await store.createAdmin({
     name: 'SB অ্যাডমিন', email: 'sb-admin@test.dev',

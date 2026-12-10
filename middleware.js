@@ -71,6 +71,15 @@ export async function middleware(req) {
     return NextResponse.rewrite(url);
   }
 
+  // Phase 10: the post-order thank-you page lives on the shop host
+  // too (the order form navigates here so the sessionStorage
+  // summary stays on the same origin).
+  if (pathname === '/thank-you') {
+    const url = req.nextUrl.clone();
+    url.pathname = `/s/${slug}/thank-you`;
+    return NextResponse.rewrite(url);
+  }
+
   // Infrastructure paths stay on this host: /api/* (the shop page's order
   // form posts to /api/public/order) and any file-like asset (JS/CSS chunks
   // under /_next, manifest, service worker, icons, favicon).

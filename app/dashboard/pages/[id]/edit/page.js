@@ -11,6 +11,7 @@ import {
   addSection, removeSection, moveSection, toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
 import { dnsInstructionsFor } from '@/lib/custom-domain';
+import { getPageDelivery } from '@/lib/checkout';
 import MediaPicker from '@/components/MediaPicker';
 
 async function api(path, opts) {
@@ -32,6 +33,18 @@ const FIELD_LABELS = {
   items: 'আইটেমসমূহ (প্রতি লাইনে একটি)',
   steps: 'ধাপসমূহ (প্রতি লাইনে একটি)',
   images: 'ছবির লিংকসমূহ (প্রতি লাইনে একটি)',
+  // Phase 11
+  badgeText: 'ব্যাজের লেখা (খালি রাখলে ব্যাজ দেখাবে না)',
+  mode: 'প্রদর্শন মোড (gallery: grid/carousel · benefits: checklist/icons/trust)',
+  countdownHours: 'কাউন্টডাউন (ঘণ্টা — ০ = বন্ধ, যেমন 2.5)',
+  countdownLabel: 'কাউন্টডাউনের লেবেল',
+  freeDeliveryText: 'ফ্রি ডেলিভারি ব্যানারের লেখা (শুধু ফ্রি ডেলিভারি চালু থাকলেই দেখাবে)',
+  problemTitle: 'সমস্যা অংশের শিরোনাম',
+  problems: 'সমস্যাসমূহ (প্রতি লাইনে একটি)',
+  solutionTitle: 'সমাধান অংশের শিরোনাম',
+  solutions: 'সমাধানসমূহ (প্রতি লাইনে একটি)',
+  whatsappText: 'WhatsApp বাটনের লেখা',
+  callText: 'কল বাটনের লেখা',
 };
 
 // How a field is edited: explicit by section type + key, else by value shape.
@@ -57,7 +70,7 @@ function cleanSections(sections) {
       if (Array.isArray(v) && v.every((x) => typeof x === 'string')) {
         data[k] = v.map((x) => x.trim()).filter(Boolean);
       }
-      if (k === 'price' || k === 'oldPrice') data[k] = Number(v) || 0;
+      if (k === 'price' || k === 'oldPrice' || k === 'countdownHours') data[k] = Number(v) || 0;
     }
     return { ...s, data };
   });
@@ -313,12 +326,93 @@ function AttachCard({ products, attached, onChange }) {
   );
 }
 
+// Phase 10: per-page checkout delivery settings — area charges +
+// the free-delivery rule (the demo's PageForm delivery tab). Works
+// on the storable shape { inside, outside, freeDelivery }; the
+// main save button persists it with everything else (PATCH
+// /api/me/pages validates it server-side via lib/checkout.js).
+function DeliveryCard({ products, delivery, onChange }) {
+  const fd = delivery.freeDelivery || { enabled: false, type: 'qty', threshold: 0, productIds: [] };
+  const setFd = (patch) => onChange({ ...delivery, freeDelivery: { ...fd, ...patch } });
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
+  };
+  function toggleFreeProduct(id, on) {
+    const ids = new Set(fd.productIds || []);
+    if (on) ids.add(id); else ids.delete(id);
+    setFd({ productIds: [...ids] });
+  }
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>ডেলিভারি ও চেকআউট</h3>
+      <p className="muted" style={{ marginTop: 0 }}>
+        এই পেজের চেকআউটে ডেলিভারি চার্জ এখান থেকেই যাবে। পরিবর্তন
+        "সেভ করুন" বাটনে সেভ হয়।
+      </p>
+      <div className="form-grid">
+        <div>
+          <label>ঢাকার ভিতরে চার্জ (৳)</label>
+          <input type="number" min="0" value={delivery.inside}
+            onChange={(e) => onChange({ ...delivery, inside: num(e.target.value) })} />
+        </div>
+        <div>
+          <label>ঢাকার বাইরে চার্জ (৳)</label>
+          <input type="number" min="0" value={delivery.outside}
+            onChange={(e) => onChange({ ...delivery, outside: num(e.target.value) })} />
+        </div>
+      </div>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
+        <input type="checkbox" style={{ width: 'auto' }} checked={!!fd.enabled}
+          onChange={(e) => setFd({ enabled: e.target.checked })} />
+        ফ্রি ডেলিভারি অফার চালু করুন
+      </label>
+      {fd.enabled && (
+        <>
+          <div className="form-grid">
+            <div>
+              <label>ফ্রি ডেলিভারির ধরন</label>
+              <select value={fd.type} onChange={(e) => setFd({ type: e.target.value })}>
+                <option value="qty">পরিমাণ অনুযায়ী (কয়টি প্রোডাক্ট)</option>
+                <option value="amount">টাকার পরিমাণ অনুযায়ী (সাবটোটাল)</option>
+                <option value="product">নির্দিষ্ট প্রোডাক্ট কিনলে</option>
+              </select>
+            </div>
+            {fd.type !== 'product' && (
+              <div>
+                <label>{fd.type === 'amount' ? 'কমপক্ষে কত টাকার অর্ডার (৳)' : 'কমপক্ষে কয়টি প্রোডাক্ট'}</label>
+                <input type="number" min="0" value={fd.threshold}
+                  onChange={(e) => setFd({ threshold: num(e.target.value) })} />
+              </div>
+            )}
+          </div>
+          {fd.type === 'product' && (
+            <div>
+              <label>যে প্রোডাক্টগুলোতে ফ্রি ডেলিভারি</label>
+              {products.length === 0 && <p className="muted">আগে প্রোডাক্ট যোগ করুন।</p>}
+              {products.map((p) => (
+                <label key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 500 }}>
+                  <input type="checkbox" style={{ width: 'auto' }}
+                    checked={(fd.productIds || []).includes(p.id)}
+                    onChange={(e) => toggleFreeProduct(p.id, e.target.checked)} />
+                  {p.name} — ৳{p.price}
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function EditPage({ params }) {
   const { id } = use(params);
   const [page, setPage] = useState(undefined); // undefined = loading, null = not found
   const [product, setProduct] = useState(null);
   const [products, setProducts] = useState([]);
   const [attached, setAttached] = useState([]);
+  const [delivery, setDelivery] = useState(null);
   const [title, setTitle] = useState('');
   const [sections, setSections] = useState([]);
   const [newType, setNewType] = useState(SECTION_TYPES[0]);
@@ -336,6 +430,11 @@ export default function EditPage({ params }) {
         setTitle(found.title || '');
         setSections(found.sections || []);
         setAttached(Array.isArray(found.productIds) ? found.productIds : []);
+        const eff = getPageDelivery(found);
+        setDelivery({
+          inside: eff.areas[0].charge, outside: eff.areas[1].charge,
+          freeDelivery: eff.freeDelivery,
+        });
         const pr = await api('/api/me/products');
         const all = pr.products || [];
         setProducts(all);
@@ -356,6 +455,7 @@ export default function EditPage({ params }) {
       method: 'PATCH',
       body: JSON.stringify({
         id, title: title.trim(), sections: cleanSections(sections), productIds: attached,
+        delivery,
       }),
     });
     setSaving(false);
@@ -363,6 +463,11 @@ export default function EditPage({ params }) {
       setSections(data.page.sections || []);
       setTitle(data.page.title || '');
       setAttached(Array.isArray(data.page.productIds) ? data.page.productIds : []);
+      const eff = getPageDelivery(data.page);
+      setDelivery({
+        inside: eff.areas[0].charge, outside: eff.areas[1].charge,
+        freeDelivery: eff.freeDelivery,
+      });
       setMsg('✅ সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
       setPreviewKey((k) => k + 1);
     } else {
@@ -397,6 +502,10 @@ export default function EditPage({ params }) {
       <DomainCard pageId={page.id} initial={page.customDomain || null} />
 
       <AttachCard products={products} attached={attached} onChange={setAttached} />
+
+      {delivery && (
+        <DeliveryCard products={products} delivery={delivery} onChange={setDelivery} />
+      )}
 
       <div className="editor-layout">
         <div>

@@ -11,6 +11,7 @@ import {
 } from '@/lib/store';
 import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
 import { cleanProductInput } from '@/lib/products';
+import { cleanDeliveryInput } from '@/lib/checkout';
 import { buildSections, uniqueSlug } from '@/lib/templates';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
@@ -89,11 +90,19 @@ export async function POST(req, { params }) {
     const firstProduct = productIds.length
       ? mine.find((p) => p.id === productIds[0]) || product
       : product;
+    // Phase 10: optional checkout delivery settings at creation —
+    // validated against the owner's own product ids.
+    let delivery = null;
+    if (body.delivery !== undefined && body.delivery !== null) {
+      const dv = cleanDeliveryInput(body.delivery, mine.map((p) => p.id));
+      if (!dv.ok) return err(dv.error);
+      delivery = dv.delivery;
+    }
     const page = await createPage({
       userId: user.id, title, slug,
       templateId: body.templateId || 'classic-sales',
       productId: product?.id || null,
-      productIds,
+      productIds, delivery,
       sections: buildSections(body.templateId || 'classic-sales', firstProduct),
     });
     return NextResponse.json({ page });
@@ -136,6 +145,19 @@ export async function PATCH(req, { params }) {
         return err('শুধু নিজের প্রোডাক্টই সংযুক্ত করা যাবে।');
       }
       patch.productIds = [...new Set(ids)];
+    }
+    if (body.delivery !== undefined) {
+      // Phase 10: checkout delivery settings (null clears back to
+      // the platform defaults). A 'product' free-delivery rule may
+      // only name the owner's own products.
+      if (body.delivery === null) {
+        patch.delivery = null;
+      } else {
+        const mine = await listProductsByUser(user.id);
+        const dv = cleanDeliveryInput(body.delivery, mine.map((p) => p.id));
+        if (!dv.ok) return err(dv.error);
+        patch.delivery = dv.delivery;
+      }
     }
     // Sections are sanitised server-side: unknown types and malformed
     // entries are dropped, so bad data can never reach the public page.

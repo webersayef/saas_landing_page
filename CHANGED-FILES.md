@@ -990,3 +990,346 @@ lastCheckedAt }` (না থাকলে null)। একই ডোমেইন �
   ড্যাশবোর্ড UI-এর ক্লিক-ফ্লো/ভিজ্যুয়াল (এই স্যান্ডবক্সে
   Chromium নেই — UI ঠিক যে API কল করে, সেই API-ই স্মোকে যাচাই
   হয়েছে)।
+
+## Phase 10 — পূর্ণ চেকআউট (প্রোডাক্ট কার্ড + ডেলিভারি এরিয়া + ফ্রি ডেলিভারি) + থ্যাংক-ইউ পেজ
+
+ডেমো সিস্টেমের (nextjs-landing-demo) CheckoutForm-ই মাপকাঠি —
+একই চেকআউট আচরণ, প্রতি-tenant আকারে। আগের orderForm সেকশন/
+পাবলিক অর্ডার ফ্লো-ই আপগ্রেড হয়েছে; কোনো সমান্তরাল সিস্টেম নয়।
+
+### ডাটা মডেল
+- **পেজ** (`pages`; Supabase `saas_pages`): নতুন jsonb কলাম
+  `delivery` — `{ inside, outside, freeDelivery: { enabled,
+  type: 'qty'|'amount'|'product', threshold, productIds } }`।
+  `null` = ডিফল্ট (ঢাকার ভিতরে ৳60 / ঢাকার বাইরে ৳120, ফ্রি
+  ডেলিভারি বন্ধ)। SQL: `supabase-saas-setup.sql`-এ create table-এ
+  কলাম + `alter table … add column if not exists delivery jsonb`
+  (idempotent)।
+- অর্ডার রেকর্ডের shape অপরিবর্তিত: `items[]` স্ন্যাপশটে সব
+  লাইন, `productId` = প্রথম লাইন, `quantity` = সব লাইনের যোগফল,
+  `total` = সাবটোটাল + ডেলিভারি চার্জ।
+
+### নতুন ফাইল
+- `lib/checkout.js` (pure, server+client দুই জায়গাতেই চলে):
+  `DELIVERY_AREAS` (ডেমোর হুবহু লেবেল), `getPageDelivery(page)`
+  (ডিফল্ট-ভরা কার্যকর কনফিগ; অকেজো stored মান কখনো চেকআউট
+  ভাঙে না), `cleanDeliveryInput(input, ownProductIds)`
+  (এডিটর/API ভ্যালিডেশন; product-টাইপ রুলে অন্যের প্রোডাক্ট
+  আইডি বাদ), `priceOrderLines(products, rawLines)` (multi-line
+  পুনঃহিসাব — Phase 9-এর `priceOrderLine`-এর উপর; variation
+  delta + অফার দাম; client-পাঠানো price/total উপেক্ষিত —
+  লাইন shape-এই দামের ফিল্ড নেই; সাশ্রয় = Σ max(0,
+  regularPrice−unitPrice)×qty), `isFreeDelivery(rule, lines,
+  subtotal)` (qty = মোট পরিমাণ ≥ threshold; amount = সাবটোটাল
+  ≥ threshold; product = কার্টে rule-এর প্রোডাক্ট; ডেমোর
+  `freeDeliveryFromPage`/`isFreeDelivery`-র হুবহু নিয়ম —
+  threshold>0 ছাড়া রুল কার্যকর হয় না), `computeDelivery`
+  (এরিয়া চার্জ / ফ্রি হলে 0; areaId না থাকলে legacy 0 —
+  Phase 10-পূর্ব ফর্ম/টেস্টের আচরণ অটুট), `thankYouSummaryFor
+  (raw, slug)` (sessionStorage summary-র slug-মিল + shape
+  যাচাই)।
+- `app/s/[slug]/thank-you/page.js` + `components/ThankYou.js`:
+  ডেমোর /thank-you মডেল — অর্ডার ফর্ম server-তৈরি `summary`
+  sessionStorage-এ (`saas_last_order`) রেখে নেভিগেট করে;
+  থ্যাংক-ইউ শুধু slug-মেলা summary-ই দেখায় (order id দিয়ে
+  কোনো fetch নেই → অন্য কাস্টমারের অর্ডার enumeration
+  অসম্ভব)। কনফার্ম মেসেজ, আইটেম/সাবটোটাল/এরিয়া/ডেলিভারি/
+  সাশ্রয়/মোট, fbq Purchase (pixel থাকলে, eventID = orderId),
+  "আরো কিনুন" ব্যাক লিংক (shop host-এ `/`, root-এ
+  `/s/<slug>`); summary না থাকলে fallback ভিউ।
+
+### বদলানো ফাইল
+- `components/OrderForm.js` (পূর্ণ পুনর্লিখন): প্রতি attached
+  প্রোডাক্টের কার্ড (ছবি/নাম/অফার দাম + স্ট্রাইক regular),
+  variation chips কার্ডের ভিতরে, প্রতি-কার্ড quantity stepper
+  (1–10, ডেমোর ক্যাপ)। **সিলেকশন মোড প্রোডাক্ট-সংখ্যা থেকে
+  নির্ধারিত** (ডেমোর per-page `selection_mode`-এর বদলে ইচ্ছাকৃত
+  সরলীকরণ): 1টি প্রোডাক্ট = single মোড (একটাই সিলেক্টেড কার্ড
+  + stepper); >1 = multi মোড (checkbox + প্রতি-কার্ড stepper,
+  এক অর্ডারে একাধিক প্রোডাক্ট)। ডেলিভারি এরিয়া বাটন (পেজের
+  চার্জসহ), ফ্রি-ডেলিভারি হিন্ট/প্রযোজ্য নোট, লাইভ সামারি
+  (লাইনসমূহ, সাবটোটাল, ডেলিভারি চার্জ/ফ্রি, মোট সাশ্রয় >0
+  হলে, সর্বমোট), সাবমিট বাটনে লাইভ টোটাল; ফোন লাইভ ফিডব্যাক
+  + প্রোটেকশন পপআপ + 6B ক্যাপচার (এখন items[] পাঠায়) আগের
+  মতোই। সফল অর্ডারে summary sessionStorage-এ রেখে
+  `/thank-you` (shop host) বা `/s/<slug>/thank-you`-তে যায়।
+- `app/api/public/order/route.js`: `items[]` (বা legacy একক
+  লাইন) → `priceOrderLines` পুনঃহিসাব → `computeDelivery`
+  (পেজের রুলসহ) → total = সাবটোটাল + চার্জ; response-এ
+  server-তৈরি `summary` যোগ। Phase 6A প্রোটেকশন/কুলডাউন
+  অপরিবর্তিত।
+- `app/api/public/incomplete/route.js`: ক্যাপচার এখন `items[]`
+  নেয় (legacy একক লাইন fallback); subtotal একই
+  `priceOrderLines` দিয়ে পুনঃহিসাব; অমীমাংসিত লাইন হলে লিড
+  আগের মতোই আইটেম ছাড়া সেভ হয়।
+- `lib/products.js`: `priceOrderLine` এখন `parseVariants`-এর
+  helper দিয়ে variation মেলায় (আচরণ একই) যাতে
+  `lib/checkout.js` একই নিয়ম শেয়ার করে; `parseVariants`
+  export হয়েছে।
+- `lib/store.js`: page ম্যাপিংয়ে `delivery` (দুই backend);
+  `createPage` `delivery` নেয়।
+- `app/api/me/[resource]/route.js`: pages POST/PATCH-এ
+  `delivery` — মালিকের প্রোডাক্ট আইডি দিয়ে
+  `cleanDeliveryInput` ভ্যালিডেশন; PATCH-এ `null` = ডিফল্টে
+  ফেরত।
+- `app/s/[slug]/page.js` + `components/SectionRenderer.js`:
+  `getPageDelivery(page)` orderForm-এ prop হিসেবে যায়।
+- `middleware.js`: shop host-এ `/thank-you` →
+  `/s/<slug>/thank-you` rewrite (root-ডোমেইন redirect-এর আগে)।
+- `app/dashboard/pages/[id]/edit/page.js`: DeliveryCard —
+  inside/outside চার্জ, ফ্রি-ডেলিভারি টগল + ধরন (qty/amount/
+  product) + threshold + প্রোডাক্ট চেকবক্স; মূল সেভ বাটনেই
+  PATCH হয়।
+- `app/globals.css`: Phase 10 ব্লক — `co-*` চেকআউট কার্ড/
+  stepper/chips/এরিয়া/সামারি + `thanks-*` স্টাইল।
+- `supabase-saas-setup.sql`: `saas_pages.delivery jsonb`।
+
+### যাচাই
+- টেস্ট: **114/114** (আগের 104 + নতুন 10) — `tests/
+  phase10.test.mjs` (9): delivery ডিফল্ট/ওভাররাইড, ইনপুট
+  ভ্যালিডেশন + ownership ফিল্টার, multi-line variation হিসাব
+  + সাশ্রয়, tampered price/total উপেক্ষা, free-delivery
+  তিন মোড, computeDelivery (এরিয়া/ফ্রি/legacy), store
+  round-trip + tenant isolation, thank-you slug-scoping;
+  `tests/supabase.test.mjs`-এ delivery round-trip (1)।
+- `npm run build` সবুজ (`/s/[slug]/thank-you` রুটসহ)।
+- লোকাল production smoke (port 3100, curl; store backup
+  restore করা হয়েছে): ডেমো tenant-এ 2 প্রোডাক্ট (মধু
+  ৳900/1500, ওজন variation +200; ঘি ৳500) attach + delivery
+  (60/120, free ≥ ৳5000 amount) সেট → (1) 2×মধু(১ কেজি) +
+  1×ঘি, ঢাকার বাইরে, **tampered client total=1** → server
+  summary সাবটোটাল 2700, ডেলিভারি 120, **মোট 2820**, সাশ্রয়
+  800 — হাতে-হিসাব হুবহু; stored order-ও total 2820, items 2।
+  (2) 5×মধু(১ কেজি) = 5500 ≥ threshold → ডেলিভারি **0**, মোট
+  5500। (3) legacy একক-লাইন (areaId ছাড়া) → মোট 1000,
+  ডেলিভারি 0 (পূর্বের আচরণ)। (4) incomplete capture items[]
+  দিয়ে: client subtotal 1 পাঠালেও stored subtotal **2200**
+  (variationসহ পুনঃহিসাব)। (5) `/s/demo-shop` 200 — নতুন
+  কার্ড/এরিয়া UI SSR-এ আছে; `/s/demo-shop/thank-you` 200।
+- **Browser-এ অযাচাইকৃত:** থ্যাংক-ইউর আসল কনটেন্ট
+  client-side sessionStorage থেকে রেন্ডার হয় (SSR-এ খালি
+  shell) — এই প্রজেক্টের প্রতিষ্ঠিত প্যাটার্ন অনুযায়ী
+  curl দিয়ে শুধু route 200 যাচাই হয়েছে; Summary-র
+  slug-scoping লজিক unit test-এ আচ্ছাদিত। Subdomain/
+  custom-domain host-এ `/thank-you` rewrite একই middleware
+  পথ — লাইভ host-এ পরীক্ষা হয়নি।
+
+## Phase 11 — ইম্পোর্টযোগ্য টেমপ্লেট: Salat Hijab + Watch (ডিজাইন স্পেক অনুযায়ী) + টেমপ্লেট পিকার
+
+সোর্স: মালিকের লাইভ পেজ দুটি — lp.webersayaf.com/salat-hijab ও
+/watch; কর্তৃত্বপূর্ণ স্পেক `~/workspace/research_notes/
+saas-templates/DESIGN-SPEC.md`। দুটোই এখন ড্যাশবোর্ডের "নতুন পেজ"
+ফ্লো থেকে **প্রিভিউ দেখে ইম্পোর্ট** করা যায়; ইম্পোর্টের পর প্রতিটি
+সেকশন বিদ্যমান Phase 4 এডিটরেই বদলানো/লুকানো/সরানো/মোছা যায়।
+
+### মূল নীতি (স্পেকের সতর্কতা অনুযায়ী)
+- **সব দাম/ছবি প্রোডাক্ট থেকে বাইন্ড হয়** — টেমপ্লেট কপিতে কোনো
+  দাম হার্ডকোড নয়। সোর্স পেজে হিরোতে ২,০৫০ আর চেকআউটে ১,২৫০-র
+  যে গরমিল ছিল, এই বাইন্ডিংয়ে তা অসম্ভব।
+- **ফ্রি-ডেলিভারি ব্যানার শুধু তখনই দেখায় যখন পেজের আসল
+  free-delivery রুল (Phase 10) চালু** — সোর্স Watch পেজের "ফ্রি
+  ডেলিভারি" ব্যানারটি তার চেকআউটে ছিল না; এখানে কপি নয়, নিয়ম।
+- **যোগাযোগের নম্বর শপের সেটিংস থেকে** (protection-এর support
+  phone + incomplete-এর business WhatsApp) — সোর্সের মতো একই
+  নম্বর দুই বাটনে হার্ডকোড নয়। নম্বর সেট না থাকলে সেকশনটি
+  দেখায়ই না।
+
+### নতুন সেকশন type (৪টি — স্পেক §৩)
+- `problemSolution` — সমস্যা (টিন্টেড ব্লক, ✗ বক্স) → সমাধান
+  (আলাদা টিন্ট, ✓ বক্স); ফিল্ড: problemTitle/problems/
+  solutionTitle/solutions (লাইন-লিস্ট)
+- `ctaBanner` — ঐচ্ছিক headline + বড় CTA বাটন (#order-এ স্ক্রল);
+  Watch টেমপ্লেটে ৩ বার — ওই টেমপ্লেটের স্বাক্ষর প্যাটার্ন
+- `contact` — শিরোনাম + WhatsApp (wa.me) ও কল (tel:) বাটন;
+  নম্বর উপরের নিয়মে শপ সেটিংস থেকে
+- `colorOptions` — প্রোডাক্টের ভ্যারিয়েশন গ্রুপ (কালার গ্রুপ
+  থাকলে সেটি, নইলে প্রথমটি) থেকে পিল + প্রোডাক্ট ছবির ক্যারোসেল;
+  এডিটরে শুধু শিরোনাম বদলানো যায়, অপশন বাইন্ড হয়
+
+### বিদ্যমান সেকশনের আপগ্রেড
+- `hero` — ঐচ্ছিক `badgeText` পিল ব্যাজ (খালি = আগের মতোই)।
+  সাবটেক্সট: stored মান (খালি হলেও) অগ্রাধিকার পায় — Watch-এর
+  পিচ হেডলাইনে থাকায় সাবটেক্সট লাইন বাদ দেওয়া যায় (আগের
+  product-subtitle ফলব্যাক শুধু key-বিহীন legacy ডেটায়)
+- `benefits` — `mode`: checklist (আগের ✅ লিস্ট, ডিফল্ট) /
+  icons (⭐ সারি) / trust (৪টি আইকন বক্সের গ্রিড)
+- `gallery` — `mode`: grid (ডিফল্ট) / carousel (নতুন client
+  কম্পোনেন্ট `ImageCarousel` — 1:1 স্কয়ার ছবি, তীর + ডট)
+- `offer` — **আসল টিকিং কাউন্টডাউন** (নতুন client কম্পোনেন্ট
+  `OfferCountdown`): `countdownHours > 0` = রোলিং HH:MM:SS
+  টাইমার, `endsAtMidnight` = মধ্যরাত পর্যন্ত; `countdownLabel`;
+  ফ্রি-ডেলিভারি ব্যানার (উপরের নিয়মে); থিমযুক্ত পেজে বড়
+  দাম-টাইপোগ্রাফি ও থিম-রঙ
+
+### থিম ও ক্রোম
+- `lib/templates.js`-এ `THEMES` + `getTheme(templateId)`: salat
+  (primary #f17909, accent #ff2020, সমস্যা/সমাধান টিন্ট) ও
+  watch (primary #ec592d, accent #201410, gold #ecc02d)। পুরনো
+  টেমপ্লেট = default থিম — রেন্ডারিং হুবহু আগের মতো।
+- নতুন `components/PageShell.js` — থিম CSS ভ্যারিয়েবল
+  (.tpl-themed), কপিরাইট ফুটার লাইন (শপের নামে বাইন্ড; পুরনো
+  টেমপ্লেটে আগের COD লাইনই), মোবাইলে sticky "অর্ডার করুন"
+  বাটন। Hind Siliguri ফন্ট রুট লেআউটে আগেই গ্লোবালি লোড হয়;
+  থিমযুক্ত পেজে ফন্ট-স্ট্যাক ইনলাইনেও পিন করা।
+- টেমপ্লেট স্ট্যাক (স্পেকের ক্রম হুবহু):
+  salat-hijab = hero(badge) → gallery(carousel) →
+  benefits(trust) → problemSolution → ctaBanner → offer →
+  benefits(checklist) → contact → orderForm;
+  watch = hero(pill) → benefits(icons) → ctaBanner →
+  benefits(checklist) → ctaBanner → colorOptions →
+  offer(countdown 2.5h) → ctaBanner(closing) → orderForm →
+  contact। `buildSections` এখন `{type, data}` এন্ট্রি সাপোর্ট
+  করে (data অবজেক্ট বা product-ফাংশন; সেকশন ডিফল্টের ওপর
+  merge — দাম/ছবি সবসময় ডিফল্ট অর্থাৎ প্রোডাক্ট থেকেই)।
+
+### টেমপ্লেট পিকার + প্রিভিউ রুট
+- `app/dashboard/pages/page.js` — টেমপ্লেটের select বদলে
+  **কার্ড গ্রিড**: প্রতিটি কার্ডে আসল টেমপ্লেটের **লাইভ স্কেলড
+  প্রিভিউ (iframe, scale 0.25)**, নাম, বাংলা বর্ণনা, দুটি নতুন
+  টেমপ্লেটে "নতুন" চিপ; কার্ডে ক্লিক = সিলেক্ট, তারপর আগের
+  মতোই "পেজ তৈরি করুন" (ইম্পোর্ট)।
+- নতুন রুট `app/preview/[templateId]` — একই রেন্ডারার/থিম দিয়ে
+  **আসল ডিজাইনের প্রিভিউ**, স্ট্যাটিক ডেমো ডেটায়
+  (`lib/preview-data.js` — SVG data-URI ছবি, তাই অফলাইনেও পূর্ণ
+  রেন্ডার; Watch প্রিভিউতে ডেমো free-delivery রুল চালু রেখে
+  ব্যানারটি সৎভাবে দেখানো হয়েছে)। পেছনে কোনো শপ নেই — ফর্মের
+  slug অস্তিত্বহীন, অর্ডার করা যায় না, কোনো tenant ডেটা পড়া
+  হয় না; পেজে প্রিভিউ ব্যানার + noindex।
+
+### নতুন ফাইল
+- `components/OfferCountdown.js`, `components/ImageCarousel.js`,
+  `components/PageShell.js`
+- `lib/preview-data.js`
+- `app/preview/[templateId]/page.js`
+- `tests/phase11.test.mjs` — নতুন ১০টি টেস্ট
+- `screenshots/preview-salat-hijab.png`,
+  `screenshots/preview-watch.png` — প্রিভিউ রুটের আসল স্ক্রিনশট
+  (মোবাইল 420px, headless Chrome)
+
+### বদলেছে
+- `lib/templates.js` — ৪টি নতুন সেকশন + hero/offer/benefits/
+  gallery ডিফল্টে নতুন ফিল্ড (badgeText, mode, countdown*,
+  freeDeliveryText — সব ডিফল্টে পূর্বাবস্থা), THEMES/getTheme,
+  ২টি নতুন টেমপ্লেট, buildSections-এ {type, data} সাপোর্ট
+- `components/SectionRenderer.js` — theme/contact prop; hero
+  ব্যাজ + সাবটেক্সট নিয়ম; benefits ৩ মোড; gallery carousel;
+  offer কাউন্টডাউন + ফ্রি-ডেলিভারি ব্যানার + থিম-রঙ; ৪টি নতুন
+  case
+- `app/s/[slug]/page.js` — PageShell দিয়ে র‍্যাপ (ফুটার সেখানে
+  সরে গেছে), theme + contact (শপ সেটিংস) prop
+- `app/dashboard/pages/page.js` — পিকার কার্ড গ্রিড (উপরে)
+- `app/dashboard/pages/[id]/edit/page.js` — নতুন ফিল্ডগুলোর
+  বাংলা লেবেল (badgeText/mode/countdown*/problem*/solution*/
+  whatsappText/callText…) + cleanSections-এ countdownHours
+  সংখ্যা-রূপান্তর। নতুন সেকশনগুলো বিদ্যমান এডিটরেই পুরোপুরি
+  এডিটযোগ্য (লাইন-লিস্ট/টেক্সট/নম্বর ফিল্ড, লুকান/সরান/মুছুন)
+- `app/globals.css` — Phase 11 ব্লক: .tpl-badge, থিমযুক্ত
+  .btn/.big-order-btn ওভাররাইড, কাউন্টডাউন বক্স, benefits
+  মোড, carousel, problem/solution, contact, colour pills,
+  sticky order বাটন, পিকার কার্ড, প্রিভিউ ব্যানার
+
+### যাচাই (2026-12-10)
+- `npm test` — **124/124 পাস** (আগের 114 + phase11 10): নতুন
+  type ক্যাটালগে, ডিফল্ট ফিল্ড, দুই টেমপ্লেটের স্ট্যাক স্পেকের
+  ক্রমে হুবহু, দাম/ছবি/ব্যাজ বাইন্ডিং, sanitize রাউন্ড-ট্রিপে
+  নতুন সেকশন অক্ষত, theme resolution (salat/watch/default/
+  অজানা), পুরনো ৩ টেমপ্লেট অপরিবর্তিত
+- `npm run build` — সবুজ; নতুন রুট /preview/[templateId]
+  কম্পাইল হয়েছে
+- লোকাল প্রোডাকশন স্মোক (curl; demo tenant): ① API দিয়ে
+  salat প্রোডাক্ট (৳2050/2400) + salat-hijab পেজ → পাবলিক
+  পেজে badge, carousel, trust-row, **"আপনার সমস্যা" →
+  "আমাদের সমাধান" ক্রম**, দাম ৳2050/৳2400 বাইন্ড, থিম ভ্যার
+  #f17909, sticky বাটন, কপিরাইট ফুটার ② watch প্রোডাক্ট
+  (৳999/1200, কালার ভ্যারিয়েশন) + watch পেজ → badge, icons
+  মোড, **"উপলব্ধ কালার" + Silver/Brown Leather পিল কাউন্টডাউনের
+  আগে**, লেবেল "অফারটি শেষ হতে বাকি:", দাম বাইন্ড, **রুল বন্ধ
+  থাকায় ফ্রি-ডেলিভারি ব্যানার নেই** ③ settings PATCH-এ শপের
+  নম্বর বসানোর পর contact সেকশনে wa.me/880… + tel: লিংক
+  (তার আগে সেকশন অদৃশ্য) ④ ড্যাশবোর্ড পেজ-তালিকায় পিকার
+  কার্ড (৫ টেমপ্লেট + প্রিভিউ iframe) ⑤ /preview/salat-hijab,
+  /preview/watch, /preview/classic-sales — 200 + সিগনেচার
+  ব্লক + প্রিভিউ ব্যানার; Watch প্রিভিউতে (ডেমো রুল চালু)
+  ফ্রি-ডেলিভারি ব্যানার দৃশ্যমান ⑥ এডিটর পেজ 200। স্মোক শেষে
+  data/store.json ব্যাকআপ থেকে হুবহু রিস্টোর (diff যাচাই)।
+- স্ক্রিনশট: headless Chrome (puppeteer cache-এর
+  chrome-headless-shell) দিয়ে দুটি প্রিভিউর পূর্ণ স্ক্রিনশট
+  নেওয়া ও চোখে যাচাই করা হয়েছে — থিমের রঙ, টিন্টেড
+  সমস্যা/সমাধান ব্লক, ক্যারোসেল, কালার পিল, **লাইভ টিকিং
+  কাউন্টডাউন (02:29:53)**, sticky বাটন সব ঠিকঠাক। Watch হিরোতে
+  পিচ-লেখা দ্বিগুণ ছাপার একটি ত্রুটি স্ক্রিনশটেই ধরা পড়ে ও
+  ঠিক করা হয়েছে (উপরের সাবটেক্সট নিয়ম)।
+
+### আবিষ্কৃত পূর্ববর্তী সমস্যা (এই ফেজের নয় — সিদ্ধান্ত বাকি)
+- **বাংলা স্লাগের পাবলিক পেজ 404:** অটো-স্লাগ বাংলা টাইটেল
+  থেকে বাংলা হয় (যেমন "স্মোক-হিজাব-শপ"), কিন্তু `/s/<বাংলা
+  স্লাগ>` production ও dev — দুই মোডেই 404 দেয় (ASCII স্লাগ
+  ঠিকঠাক 200; store লুকআপ সরাসরি Node-এ সফল — অর্থাৎ Next-এর
+  params ডিকোডিংয়ে বাংলা অক্ষর store-এর স্ট্রিংয়ের সঙ্গে
+  মেলে না)। Phase 1 থেকেই আছে; আগের সব স্মোক ASCII স্লাগ
+  (demo-shop) ব্যবহার করায় ধরা পড়েনি। এই ফেজের স্মোকেও
+  তাই স্পষ্ট ASCII স্লাগ দেওয়া হয়েছে। সম্ভাব্য ফিক্সের দিক:
+  পেজে slug-এর Latin-1→UTF-8 মেরামত বা স্লাগ তৈরিতে ASCII
+  ট্রান্সলিটারেশন — আলাদা ফেজে সিদ্ধান্ত নিয়ে করা উচিত।
+  (Vercel প্রোডাকশনে আচরণ আলাদা কিনা যাচাই হয়নি।)
+- নোট: `next dev` চালালে `.next` প্রোডাকশন বিল্ড নষ্ট হয়
+  (static asset 400) — স্মোকের মাঝখানে একবার ঘটেছিল, পুনরায়
+  `npm run build` করে ঠিক করা হয়েছে।
+
+## Phase 12 — বাংলা স্লাগ 404 ফিক্স (Phase 11-তে আবিষ্কৃত পূর্ববর্তী বাগ)
+
+### মূল কারণ (যাচাইকৃত)
+Next.js 15.5 ডায়নামিক রুট প্যারাম পেজের হাতে **percent-encoded
+অবস্থায়ই** দেয় — `/s/<বাংলা>`-তে `params.slug` আসে আক্ষরিক
+স্ট্রিং `"%E0%A6%B8%E0%A7%8D…"` হয়ে (প্রোডাকশন সার্ভারে লগ করে
+নিশ্চিত করা হয়েছে)। স্টোরে স্লাগ থাকে ডিকোডেড ইউনিকোডে, তাই
+`getPageBySlug`-এর strict তুলনা কখনোই মিলত না → 404। ASCII
+স্লাগে এনকোডিং নেই বলে সমস্যা ধরা পড়েনি।
+
+### বেছে নেওয়া সমাধান: outcome 1 (বাংলা স্লাগই কাজ করবে)
+স্লাগ ASCII-তে বদলানোর দরকার হয়নি — ডিকোডিং অমিলটাই একমাত্র
+কারণ ছিল, আর সেটি এক জায়গায় ঠিক করলেই সব রুট সেরে যায়।
+
+### পরিবর্তন
+- `lib/store.js` — নতুন এক্সপোর্ট `normalizeSlug(slug)`:
+  percent-decode (সর্বোচ্চ ৩ বার লুপ — double-encoded URL-ও
+  মেলে; malformed `%` থাকলে আসল স্ট্রিংই থাকে, throw করে না)
+  + trim + lowercase। স্টোরেজের স্লাগে কখনো `%` থাকে না, তাই
+  ডিকোড করা সবসময় নিরাপদ। `getPageBySlug` ও `createPage` —
+  দুটোই এখন এটি ব্যবহার করে, ফলে স্টোরেজ ও লুকআপের canonical
+  রূপ কখনো আলাদা হতে পারে না। এই এক ফিক্সেই সেরে যায়:
+  `/s/[slug]` (মেটাডেটাসহ), `/s/[slug]/thank-you`, কাস্টম-ডোমেইন
+  rewrite (lookup থেকে আসা স্লাগ), অর্ডার/ইনকমপ্লিট API
+  (body.slug — JSON থেকে ডিকোডেড আসে, normalize-এ অপরিবর্তিত)।
+- `lib/subdomain.js` — বাংলা দোকানের সাবডোমেইন ব্রাউজারে IDNA
+  A-label (`xn--…`) হয়ে Host-এ আসে; middleware রানটাইমে
+  `domainToUnicode` নেই, তাই ছোট খাঁটি RFC 3492 punycode
+  ডিকোডার (`punycodeDecode`) যোগ হয়েছে। `shopSlugFromHost`
+  এখন `xn--` লেবেল ডিকোড করে আসল বাংলা স্লাগ ফেরত দেয়
+  (malformed লেবেল = null, আগের মতোই)। ASCII/রিজার্ভড আচরণ
+  অপরিবর্তিত।
+- `tests/phase12.test.mjs` — নতুন ৭টি টেস্ট।
+
+### যাচাই (2026-12-10)
+- `npm test` — **131/131 পাস** (আগের 124 + phase12 7):
+  normalizeSlug (encoded/decoded/double-encoded/malformed),
+  slugify বাংলা রাখে, encoded প্যারাম দিয়ে পেজ লুকআপ,
+  createPage-এ encoded স্লাগ canonical হয়ে জমা হয়,
+  punycodeDecode Node-এর `domainToUnicode`-এর সঙ্গে ৬টি বাংলা
+  নামে হুবহু মেলে, punycode Host → বাংলা স্লাগ।
+- `npm run build` — সবুজ।
+- লোকাল প্রোডাকশন স্মোক (curl; demo tenant): ড্যাশবোর্ড API
+  দিয়ে বাংলা টাইটেল "আমার বাংলা দোকান" → অটো-স্লাগ
+  `আমার-বাংলা-দোকান` → ① ব্রাউজারের মতো percent-encoded
+  `/s/<...>` — **200 + পেজের কনটেন্ট** ② `/thank-you` — 200
+  ③ punycode সাবডোমেইন Host (`xn--….funnelbd.com`) — rewrite
+  হয়ে **200 + কনটেন্ট** ④ ফিক্সের আগে বানানো বাংলা পেজটিও
+  (স্মোক-হিজাব-শপ) এখন 200 — **আলাদা মাইগ্রেশন লাগেনি**
+  ⑤ ASCII demo-shop 200, অস্তিত্বহীন স্লাগ 404 — রিগ্রেশন নেই।
+  স্মোক শেষে `data/store.json` ব্যাকআপ থেকে রিস্টোর করা হয়েছে।
+
+### নোট
+- Vercel প্রোডাকশনে params এনকোডেড আসে কিনা সরাসরি যাচাই হয়নি;
+  normalizeSlug দুই রূপেই (encoded/decoded) কাজ করে, তাই
+  আচরণ আলাদা হলেও ফিক্সটি নিরাপদ।
+- কোনো SQL পরিবর্তন নেই (স্লাগ আগের মতোই `slug` কলামে)।

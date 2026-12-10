@@ -49,6 +49,7 @@ create table if not exists saas_pages (
   product_ids jsonb not null default '[]'::jsonb, -- Phase 9: attached products, in attach order
   sections jsonb not null default '[]'::jsonb,
   custom_domain jsonb, -- Phase 7: {hostname, status, addedAt, lastCheckedAt} or null
+  delivery jsonb, -- Phase 10: {inside, outside, freeDelivery:{enabled, type, threshold, productIds}} or null
   created_at timestamptz not null default now()
 );
 create index if not exists saas_pages_user_idx on saas_pages(user_id);
@@ -215,6 +216,7 @@ create table if not exists saas_settings (
 -- checks before attaching, and this partial unique index on the
 -- stored hostname is the database-level backstop.
 alter table saas_pages add column if not exists custom_domain jsonb;
+alter table saas_pages add column if not exists delivery jsonb;
 create unique index if not exists saas_pages_custom_domain_idx
   on saas_pages ((custom_domain->>'hostname'))
   where custom_domain is not null;

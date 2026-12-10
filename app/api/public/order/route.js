@@ -6,6 +6,13 @@
 // BD phone validation, same-phone cooldown — and the order record now
 // carries an items snapshot + subtotal/delivery split + request IP
 // for the invoice, CSV export and courier send.
+//
+// Phase 10: the demo's full checkout — the request may carry
+// MULTIPLE lines ({ items: [{ productId, quantity, variants }] },
+// the legacy single-line shape still works), and the delivery area
+// + the page's free-delivery rule are recomputed here too. Every
+// taka is recomputed server-side (lib/checkout.js); any total a
+// client sends is ignored by construction.
 import { NextResponse } from 'next/server';
 import {
   getPageBySlug, listProductsByUser, createOrder, getUserById,
@@ -13,7 +20,8 @@ import {
   getIncompleteLeadBySessionForUser, findIncompleteLeadByPhoneForUser,
   updateIncompleteLeadForUser,
 } from '@/lib/store';
-import { orderableProducts, priceOrderLine } from '@/lib/products';
+import { orderableProducts } from '@/lib/products';
+import { getPageDelivery, priceOrderLines, computeDelivery } from '@/lib/checkout';
 import { getSubscriptionStatus } from '@/lib/billing';
 import {
   normalizeBdPhone, getProtectionSettings, evaluateProtection,
@@ -52,24 +60,42 @@ export async function POST(req) {
     return NextResponse.json(payload, { status: verdict.status });
   }
 
-  // Phase 9: price the line from the page's sellable products —
+  // Phase 9/10: price the cart from the page's sellable products —
   // attached list when present, else the legacy single product —
-  // with the variation + offer-price recompute in lib/products.js.
-  // The client's productId/variants/quantity are the only inputs;
-  // a product the page does not sell, or a missing/invalid variant
-  // choice, is a 400 with the demo's Bangla wording.
+  // with the variation + offer-price recompute in lib/products.js /
+  // lib/checkout.js. The client's productId/variants/quantity (per
+  // line) are the only inputs; a product the page does not sell,
+  // or a missing/invalid variant choice, is a 400 with the demo's
+  // Bangla wording. Request shapes (the demo's /api/order parity):
+  //   lines:  { items: [{ productId, quantity, variants? }, ...] }
+  //   legacy: { productId, quantity, variants? }
   const sellable = orderableProducts(page, await listProductsByUser(page.userId));
-  const priced = priceOrderLine(sellable, {
-    productId: body.productId, variants: body.variants, quantity: body.quantity,
-  });
+  const rawLines = Array.isArray(body.items) && body.items.length
+    ? body.items
+    : [{ productId: body.productId, variants: body.variants, quantity: body.quantity }];
+  const priced = priceOrderLines(sellable, rawLines);
   if (!priced.ok) {
     return NextResponse.json({ error: priced.error }, { status: 400 });
   }
+
+  // Delivery: the page's own area charges + free-delivery rule,
+  // recomputed from the priced cart. No areaId (pre-Phase-10 forms)
+  // keeps the legacy behaviour — no area, no charge.
+  const delivery = getPageDelivery(page);
+  const dc = computeDelivery(delivery, {
+    lines: priced.lines, subtotal: priced.subtotal, areaId: body.areaId,
+  });
+  if (!dc.ok) {
+    return NextResponse.json({ error: dc.error }, { status: 400 });
+  }
+  const total = priced.subtotal + dc.deliveryCharge;
   const order = await createOrder({
-    userId: page.userId, pageId: page.id, productId: priced.product?.id || null,
+    userId: page.userId, pageId: page.id,
+    productId: priced.lines[0]?.product?.id || null,
     customerName: body.customerName, phone, address: body.address,
-    quantity: priced.quantity, total: priced.subtotal,
-    items: [priced.item], subtotal: priced.subtotal, deliveryCharge: 0, ip,
+    quantity: priced.totalQty, total,
+    items: priced.items, subtotal: priced.subtotal,
+    deliveryCharge: dc.deliveryCharge, ip,
   });
 
   // Phase 6B: Incomplete Orders auto-conversion (the demo's
@@ -92,5 +118,18 @@ export async function POST(req) {
     }
   } catch { /* conversion is a nice-to-have; the order already stands */ }
 
-  return NextResponse.json({ ok: true, orderId: order.id });
+  // Phase 10: the thank-you summary (the demo's sessionStorage
+  // model) — the form stores it and navigates to the thank-you
+  // route, which renders ONLY a summary whose slug matches. The
+  // summary is built here from server-computed values, never from
+  // anything the client claimed.
+  return NextResponse.json({
+    ok: true, orderId: order.id,
+    summary: {
+      orderId: order.id, slug: page.slug, shopName: owner.shopName || '',
+      items: priced.items, subtotal: priced.subtotal,
+      deliveryCharge: dc.deliveryCharge, total,
+      savings: priced.savings, areaLabel: dc.area?.label || '',
+    },
+  });
 }

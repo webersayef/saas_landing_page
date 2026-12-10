@@ -53,10 +53,24 @@ export default function PagesPage() {
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="যেমন: আমার অর্গানিক শপ" />
           <label>লিংকের নাম (স্লাগ) — খালি রাখলে টাইটেল থেকে তৈরি হবে</label>
           <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="my-shop" />
-          <label>টেমপ্লেট</label>
-          <select value={form.templateId} onChange={(e) => setForm({ ...form, templateId: e.target.value })}>
-            {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.description}</option>)}
-          </select>
+          <label>টেমপ্লেট — প্রিভিউ দেখে বেছে নিন (পরে এডিটরে সব সেকশন বদলানো যাবে)</label>
+          <div className="tpl-pick-grid">
+            {TEMPLATES.map((t) => (
+              <div key={t.id} role="button" tabIndex={0}
+                className={`tpl-pick${form.templateId === t.id ? ' selected' : ''}`}
+                onClick={() => setForm({ ...form, templateId: t.id })}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setForm({ ...form, templateId: t.id }); } }}>
+                <div className="tpl-pick-preview">
+                  <iframe src={`/preview/${t.id}`} title={`${t.name} প্রিভিউ`} loading="lazy" tabIndex={-1} />
+                </div>
+                <div className="tpl-pick-body">
+                  <b>{t.name}</b>
+                  {t.isNew && <span className="chip chip-ok">নতুন</span>}
+                  <p>{t.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
           <label>প্রোডাক্ট</label>
           <select value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
             <option value="">— প্রোডাক্ট ছাড়া —</option>

@@ -2,9 +2,13 @@ import { notFound } from 'next/navigation';
 import { getPageBySlug, listProductsByUser, getUserById } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import SectionRenderer from '@/components/SectionRenderer';
+import PageShell from '@/components/PageShell';
 import { visibleSections } from '@/lib/page-sections';
 import { getIncompleteSettings } from '@/lib/incomplete';
+import { getProtectionSettings } from '@/lib/order-protection';
 import { orderableProducts, publicProduct } from '@/lib/products';
+import { getPageDelivery } from '@/lib/checkout';
+import { getTheme } from '@/lib/templates';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +48,20 @@ export default async function PublicPage({ params }) {
   // down to the order form (inert when the module is off).
   const inc = getIncompleteSettings(owner);
   const capture = { enabled: inc.enabled, delaySeconds: inc.captureDelaySeconds };
+  // Phase 10: the page's checkout delivery config (areas + charges
+  // + free-delivery rule, defaults filled) for the order form.
+  const delivery = getPageDelivery(page);
+  // Phase 11: the page template's colour theme + the shop's contact
+  // numbers (from the owner's own settings — protection support
+  // phone + the incomplete module's business WhatsApp) for the
+  // imported templates' chrome and contact section.
+  const theme = getTheme(page.templateId);
+  const contact = {
+    phone: getProtectionSettings(owner).supportPhone,
+    whatsapp: getIncompleteSettings(owner).businessWhatsapp,
+  };
   return (
-    <main>
+    <PageShell templateId={page.templateId} shopName={owner.shopName || page.title}>
       {owner.pixelId && (
         <>
           <script
@@ -61,11 +77,9 @@ export default async function PublicPage({ params }) {
       )}
       {visibleSections(page.sections).map((section, i) => (
         <SectionRenderer key={i} section={section} page={page} product={product}
-          products={orderProducts} capture={capture} />
+          products={orderProducts} capture={capture} delivery={delivery}
+          theme={theme} contact={contact} />
       ))}
-      <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
-        {owner.shopName || page.title} — ক্যাশ অন ডেলিভারি সারা দেশে
-      </footer>
-    </main>
+    </PageShell>
   );
 }

@@ -22,7 +22,8 @@ import {
   getPageBySlug, listProductsByUser, getUserById,
   upsertIncompleteLeadForUser, deleteStaleIncompleteLeadsForUser,
 } from '@/lib/store';
-import { orderableProducts, priceOrderLine } from '@/lib/products';
+import { orderableProducts } from '@/lib/products';
+import { priceOrderLines } from '@/lib/checkout';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { getIncompleteSettings } from '@/lib/incomplete';
@@ -85,15 +86,18 @@ export async function POST(req) {
     const address = String(body.address || '').trim().slice(0, 500);
 
     // Items + subtotal are built HERE via the same recompute the
-    // order endpoint uses (lib/products.js priceOrderLine). A lead
-    // whose product/variant pick does not resolve still saves —
-    // with no items — because capture must never fail the visitor;
-    // the phone number is the recovery value.
+    // order endpoint uses (Phase 10: lib/checkout.js priceOrderLines
+    // — multi-line carts included; the legacy single-line payload
+    // still works). A lead whose product/variant pick does not
+    // resolve still saves — with no items — because capture must
+    // never fail the visitor; the phone number is the recovery
+    // value.
     const sellable = orderableProducts(page, await listProductsByUser(page.userId));
-    const priced = priceOrderLine(sellable, {
-      productId: body.productId, variants: body.variants, quantity: body.quantity,
-    });
-    const items = priced.ok ? [priced.item] : [];
+    const rawLines = Array.isArray(body.items) && body.items.length
+      ? body.items
+      : [{ productId: body.productId, variants: body.variants, quantity: body.quantity }];
+    const priced = priceOrderLines(sellable, rawLines);
+    const items = priced.ok ? priced.items : [];
     const subtotal = priced.ok ? priced.subtotal : 0;
 
     const result = await upsertIncompleteLeadForUser({
