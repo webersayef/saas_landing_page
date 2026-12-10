@@ -7,6 +7,8 @@
 // variant editor (groups of options with price_delta + SKU).
 // `initial` null → create (POST); otherwise edit (PATCH), both via
 // /api/me/products, validated again server-side.
+// Dashboard parity: settings-group panels, field labels, demo
+// gallery/variant classes, full-width cta-btn settings-save.
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import MediaPicker from '@/components/MediaPicker';
@@ -14,7 +16,7 @@ import { discountPercent } from '@/lib/products';
 
 async function api(path, opts) {
   const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
 export default function ProductForm({ initial }) {
@@ -164,92 +166,99 @@ export default function ProductForm({ initial }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="card">
-        <label>প্রোডাক্টের টাইটেল *</label>
-        <input value={values.name} onChange={set('name')} required placeholder="যেমন: প্রিমিয়াম হানি নাট" />
-        <label>সাবটাইটেল</label>
-        <input value={values.subtitle} onChange={set('subtitle')} placeholder="যেমন: ১০০% খাঁটি ও প্রাকৃতিক" />
+      <div className="settings-group">
+        <h2 className="section-title">মূল তথ্য</h2>
+        <div className="field">
+          <label>প্রোডাক্টের টাইটেল *</label>
+          <input value={values.name} onChange={set('name')} required placeholder="যেমন: প্রিমিয়াম হানি নাট" />
+        </div>
+        <div className="field">
+          <label>সাবটাইটেল</label>
+          <input value={values.subtitle} onChange={set('subtitle')} placeholder="যেমন: ১০০% খাঁটি ও প্রাকৃতিক" />
+        </div>
         <div className="form-grid">
-          <div>
+          <div className="field">
             <label>অফার দাম (৳) *</label>
             <input type="number" min="0" step="1" value={values.price} onChange={set('price')} required />
           </div>
-          <div>
+          <div className="field">
             <label>রেগুলার দাম (৳)</label>
             <input type="number" min="0" step="1" value={values.regularPrice} onChange={set('regularPrice')} />
-            {discount > 0 && <p className="ok" style={{ margin: '4px 0 0' }}>ছাড়: {discount}%</p>}
+            {discount > 0 && <span className="chip chip-ok">ছাড়: {discount}%</span>}
           </div>
-          <div>
+          <div className="field">
             <label>স্টক (খালি = অসীম)</label>
             <input type="number" min="0" step="1" value={values.stock} onChange={set('stock')} placeholder="যেমন: 50" />
           </div>
-          <div>
+          <div className="field">
             <label>সাজানোর ক্রম</label>
             <input type="number" step="1" value={values.sort} onChange={set('sort')} />
           </div>
         </div>
-        <label>বিবরণ</label>
-        <textarea rows={4} value={values.description} onChange={set('description')}
-          placeholder="প্রোডাক্টের বিস্তারিত বিবরণ লিখুন…" style={{ width: '100%' }} />
-        <label>অবস্থা</label>
-        <select value={values.status} onChange={set('status')}>
-          <option value="active">সক্রিয় (পেজে দেখা যাবে)</option>
-          <option value="hidden">লুকানো (পেজে দেখা যাবে না)</option>
-        </select>
+        <div className="field">
+          <label>বিবরণ</label>
+          <textarea rows={4} value={values.description} onChange={set('description')}
+            placeholder="প্রোডাক্টের বিস্তারিত বিবরণ লিখুন…" />
+        </div>
+        <div className="field">
+          <label>অবস্থা</label>
+          <select value={values.status} onChange={set('status')}>
+            <option value="active">সক্রিয় (পেজে দেখা যাবে)</option>
+            <option value="hidden">লুকানো (পেজে দেখা যাবে না)</option>
+          </select>
+        </div>
       </div>
 
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>ছবির গ্যালারি</h3>
-        <p className="muted" style={{ marginTop: 0 }}>প্রথম ছবিটিই মূল ছবি হিসেবে দেখা যাবে। সর্বোচ্চ ১২টি ছবি।</p>
+      <div className="settings-group">
+        <h2 className="section-title">ছবির গ্যালারি</h2>
+        <p className="settings-note">প্রথম ছবিটিই মূল ছবি হিসেবে দেখা যাবে। সর্বোচ্চ ১২টি ছবি।</p>
         {images.length ? (
           <div className="gallery-list">
             {images.map((url, i) => (
               <div key={`${url}-${i}`} className="gallery-item">
-                <img src={url} alt="" />
+                <img className="thumb-preview" src={url} alt="" />
                 <span className="gallery-url" title={url}>{url}</span>
                 {i === 0 && <span className="chip chip-ok">মূল ছবি</span>}
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <button type="button" className="btn secondary small" disabled={i === 0} onClick={() => moveImage(i, -1)}>↑ আগে</button>
-                  <button type="button" className="btn secondary small" disabled={i === images.length - 1} onClick={() => moveImage(i, 1)}>↓ পরে</button>
-                  <button type="button" className="btn danger small" onClick={() => setImages(images.filter((_, j) => j !== i))}>সরান</button>
-                </span>
+                <button type="button" className="edit-btn" disabled={i === 0} onClick={() => moveImage(i, -1)}>↑ আগে</button>
+                <button type="button" className="edit-btn" disabled={i === images.length - 1} onClick={() => moveImage(i, 1)}>↓ পরে</button>
+                <button type="button" className="danger-btn" onClick={() => setImages(images.filter((_, j) => j !== i))}>সরান</button>
               </div>
             ))}
           </div>
         ) : (
           <p className="muted">এখনো কোনো ছবি যোগ হয়নি।</p>
         )}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+        <div className="upload-row">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
             multiple hidden onChange={handleFile} />
-          <button type="button" className="btn secondary" disabled={uploading}
+          <button type="button" className="dash-btn alt" disabled={uploading}
             onClick={() => fileRef.current && fileRef.current.click()}>
-            {uploading ? 'আপলোড হচ্ছে…' : '📤 ছবি আপলোড করুন'}
+            {uploading ? 'আপলোড হচ্ছে…' : 'ছবি আপলোড করুন'}
           </button>
-          <button type="button" className="btn secondary" onClick={() => setPickerOpen(true)}>
-            🖼️ মিডিয়া থেকে বাছুন
+          <button type="button" className="dash-btn alt" onClick={() => setPickerOpen(true)}>
+            মিডিয়া থেকে বাছুন
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <input value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="ছবির লিংক (URL)…" style={{ flex: 1 }} />
-          <button type="button" className="btn secondary"
+        <div className="gallery-url-row">
+          <input value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="ছবির লিংক (URL)…" />
+          <button type="button" className="dash-btn alt"
             onClick={() => { if (urlDraft.trim()) { addImages([urlDraft.trim()]); setUrlDraft(''); } }}>
             লিংক যোগ করুন
           </button>
         </div>
       </div>
 
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>ভ্যারিয়েশন (সাইজ / রঙ ইত্যাদি)</h3>
-        <p className="muted" style={{ marginTop: 0 }}>
+      <div className="settings-group">
+        <h2 className="section-title">ভ্যারিয়েশন (সাইজ / রঙ ইত্যাদি)</h2>
+        <p className="settings-note">
           প্রতি অপশনে দামের পার্থক্য (price delta) দিতে পারেন — যেমন বড় সাইজে +১০০ টাকা। খালি রাখলে মূল দামই থাকবে।
         </p>
         {variants.map((g, gi) => (
-          <div key={gi} className="variant-group">
-            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+          <div key={gi} className="variant-editor-group">
+            <div className="variant-editor-head">
               <input value={g.name} placeholder="গ্রুপের নাম (যেমন: সাইজ)"
-                onChange={(e) => setGroupName(gi, e.target.value)} style={{ flex: 1 }} />
-              <button type="button" className="btn danger small"
+                onChange={(e) => setGroupName(gi, e.target.value)} />
+              <button type="button" className="danger-btn"
                 onClick={() => setVariants(variants.filter((_, i) => i !== gi))}>গ্রুপ মুছুন</button>
             </div>
             {g.options.map((o, oi) => (
@@ -260,24 +269,22 @@ export default function ProductForm({ initial }) {
                   onChange={(e) => setOption(gi, oi, 'price_delta', e.target.value)} />
                 <input value={o.sku} placeholder="SKU (ঐচ্ছিক)"
                   onChange={(e) => setOption(gi, oi, 'sku', e.target.value)} />
-                <button type="button" className="btn danger small" disabled={g.options.length <= 1}
+                <button type="button" className="danger-btn" disabled={g.options.length <= 1}
                   onClick={() => removeOption(gi, oi)}>✕</button>
               </div>
             ))}
-            <button type="button" className="btn secondary small" onClick={() => addOption(gi)}>+ অপশন যোগ করুন</button>
+            <button type="button" className="edit-btn" onClick={() => addOption(gi)}>+ অপশন যোগ করুন</button>
           </div>
         ))}
-        <button type="button" className="btn secondary" onClick={addGroup} disabled={variants.length >= 5}>
+        <button type="button" className="dash-btn alt" onClick={addGroup} disabled={variants.length >= 5}>
           + ভ্যারিয়েশন গ্রুপ যোগ করুন
         </button>
       </div>
 
-      {error && <p className="error">{error}</p>}
-      <p>
-        <button className="btn" type="submit" disabled={saving}>
-          {saving ? 'সেভ হচ্ছে…' : (initial ? '💾 পরিবর্তন সেভ করুন' : '💾 প্রোডাক্ট যোগ করুন')}
-        </button>
-      </p>
+      {error && <p className="form-error">{error}</p>}
+      <button className="cta-btn settings-save" type="submit" disabled={saving}>
+        {saving ? 'সেভ হচ্ছে…' : (initial ? 'পরিবর্তন সেভ করুন' : 'প্রোডাক্ট যোগ করুন')}
+      </button>
 
       <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={addImages} />
     </form>

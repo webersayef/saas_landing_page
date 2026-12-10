@@ -7,17 +7,25 @@ import Link from 'next/link';
 import ProductForm from '../../ProductForm';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  // Phase 13: no-store so a just-saved product never comes back
+  // stale from the browser HTTP cache.
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
 export default function EditProductPage({ params }) {
   const { id } = use(params);
   const [product, setProduct] = useState(undefined);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     (async () => {
       const d = await api('/api/me/products');
+      if (d.error) {
+        setError(d.error);
+        setProduct(null);
+        return;
+      }
       setProduct((d.products || []).find((p) => p.id === id) || null);
     })();
   }, [id]);
@@ -26,16 +34,22 @@ export default function EditProductPage({ params }) {
   if (product === null) {
     return (
       <>
-        <h1>প্রোডাক্ট পাওয়া যায়নি</h1>
-        <p className="muted">এই প্রোডাক্টটি নেই, অথবা এটি আপনার অ্যাকাউন্টের নয়।</p>
-        <Link href="/dashboard/products" className="btn secondary">← প্রোডাক্ট তালিকায় ফিরুন</Link>
+        <div className="page-head">
+          <h1 className="page-title">প্রোডাক্ট পাওয়া যায়নি</h1>
+        </div>
+        {error
+          ? <p className="form-error">{error}</p>
+          : <p className="admin-empty">এই প্রোডাক্টটি নেই, অথবা এটি আপনার অ্যাকাউন্টের নয়।</p>}
+        <Link href="/dashboard/products" className="dash-btn alt">← প্রোডাক্ট তালিকায় ফিরুন</Link>
       </>
     );
   }
   return (
     <>
-      <p style={{ marginTop: 0 }}><Link href="/dashboard/products">← প্রোডাক্ট তালিকা</Link></p>
-      <h1 style={{ marginTop: 4 }}>প্রোডাক্ট এডিট করুন</h1>
+      <div className="page-head">
+        <h1 className="page-title">প্রোডাক্ট এডিট করুন</h1>
+        <Link className="dash-btn alt" href="/dashboard/products">← প্রোডাক্ট তালিকা</Link>
+      </div>
       <ProductForm initial={product} />
     </>
   );

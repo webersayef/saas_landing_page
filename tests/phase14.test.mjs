@@ -1,0 +1,115 @@
+// Phase 14 — dashboard parity port guards.
+// These are static-surface tests for the risks the parity map
+// flagged: dashboard CSS must stay scoped (never pollute the
+// shared globals the storefront/marketing depend on), the nav
+// must carry every demo-order menu + SaaS wallet, the template
+// picker must be screenshot boxes (no iframe), and every template
+// must ship a thumbnail.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TEMPLATES } from '../lib/templates.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+test('dashboard CSS is fully scoped under .dash-shell', () => {
+  const css = read('app/dashboard/dashboard.css')
+    .replace(/\/\*[\s\S]*?\*\//g, ''); // strip comments
+  // Every style rule selector must start with .dash-shell (media
+  // query wrappers and keyframe-less at-rules excluded).
+  const selectors = [];
+  for (const chunk of css.split('}')) {
+    const head = chunk.split('{')[0].trim();
+    if (!head || head.startsWith('@')) continue;
+    // A chunk may contain a closing media brace before the selector.
+    const sel = head.split('\n').map((s) => s.trim()).filter(Boolean).pop() || '';
+    if (sel) selectors.push(sel);
+  }
+  assert.ok(selectors.length > 80, `expected a full design system, got ${selectors.length} rules`);
+  for (const sel of selectors) {
+    for (const part of sel.split(',')) {
+      assert.ok(
+        part.trim().startsWith('.dash-shell'),
+        `unscoped dashboard selector leaks to shared surfaces: ${part.trim()}`,
+      );
+    }
+  }
+  // Demo tokens + shell metrics present.
+  for (const needle of ['--d-accent: #1E7B34', 'width: 248px', '#141a26',
+    'max-width: 1180px', '.sidebar-flyout', '@media (max-width: 840px)']) {
+    assert.ok(css.includes(needle), `dashboard.css missing ${needle}`);
+  }
+});
+
+test('layout uses the demo shell and keeps SaaS extras', () => {
+  const layout = read('app/dashboard/layout.js');
+  for (const needle of ['dash-shell', 'dash-sidebar', 'dash-main',
+    'DashboardNav', 'SubscriptionBanner', 'sidebar-meta', 'sidebar-support',
+    "import './dashboard.css'"]) {
+    assert.ok(layout.includes(needle), `layout missing ${needle}`);
+  }
+  // Locked tenants must still reach the wallet: no gating added.
+  assert.ok(!/status\s*===\s*'locked'|isLocked/.test(layout), 'layout must not gate on subscription lock');
+});
+
+test('nav carries demo menu order + wallet, with flyout groups', () => {
+  const nav = read('components/DashboardNav.js');
+  const order = [
+    '/dashboard', '/dashboard/orders', '/dashboard/incomplete',
+    '/dashboard/blocker', '/dashboard/products', '/dashboard/pages',
+    '/dashboard/media', '/dashboard/courier', '/dashboard/marketing',
+    '/dashboard/wallet', '/dashboard/settings',
+  ];
+  let last = -1;
+  for (const href of order) {
+    const idx = nav.indexOf(`href: '${href}'`);
+    assert.ok(idx > last, `nav item ${href} missing or out of demo order`);
+    last = idx;
+  }
+  for (const needle of ['sidebar-flyout', 'sidebar-children', 'sidebar-chevron',
+    'nav-badge', 'nav-count', 'সাইট দেখুন']) {
+    assert.ok(nav.includes(needle), `nav missing ${needle}`);
+  }
+});
+
+test('new IA routes exist as thin wrappers over existing APIs', () => {
+  for (const rel of [
+    'app/dashboard/courier/page.js',
+    'app/dashboard/courier/steadfast/page.js',
+    'app/dashboard/courier/pathao/page.js',
+    'app/dashboard/marketing/page.js',
+    'app/dashboard/blocker/page.js',
+    'app/dashboard/pages/new/page.js',
+    'app/dashboard/orders/[id]/page.js',
+  ]) {
+    assert.ok(fs.existsSync(path.join(root, rel)), `missing route ${rel}`);
+  }
+  const settings = read('app/dashboard/settings/page.js');
+  // Single source of truth: courier/protection/pixel forms moved out.
+  assert.ok(!settings.includes('steadfastApiKey'), 'settings still duplicates courier form');
+  assert.ok(!settings.includes('blockedPhones'), 'settings still duplicates blocker form');
+});
+
+test('template picker is screenshot boxes with import, no iframe', () => {
+  const picker = read('app/dashboard/pages/new/page.js');
+  assert.ok(picker.includes('/template-thumbs/'), 'picker must use screenshot thumbnails');
+  assert.ok(picker.includes('ইম্পোর্ট করুন'), 'picker must have an Import button');
+  assert.ok(picker.includes('প্রিভিউ দেখুন'), 'picker keeps a secondary live-preview link');
+  assert.ok(!picker.includes('<iframe'), 'picker must not use iframe previews');
+  const list = read('app/dashboard/pages/page.js');
+  assert.ok(!list.includes('<iframe'), 'pages list must not carry the old iframe picker');
+  assert.ok(!/[^/]prompt\(/.test(list.replace(/\/\/.*$/gm, '')), 'pages list must not use prompt() rename');
+});
+
+test('every template ships a thumbnail image', () => {
+  for (const t of TEMPLATES) {
+    const file = path.join(root, 'public', 'template-thumbs', `${t.id}.png`);
+    assert.ok(fs.existsSync(file), `missing thumbnail for template ${t.id}`);
+    const buf = fs.readFileSync(file);
+    assert.ok(buf.length > 5000, `thumbnail ${t.id} suspiciously small (${buf.length}B)`);
+    assert.equal(buf.subarray(1, 4).toString('ascii'), 'PNG', `${t.id} is not a PNG`);
+  }
+});

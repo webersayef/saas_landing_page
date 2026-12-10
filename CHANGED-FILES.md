@@ -1520,3 +1520,90 @@ Supabase-মোড/লাইভ পরিবেশেই ছিল। প্র�
   (attribute-গুলো স্ট্যান্ডার্ড; HTML-এ উপস্থিতি যাচাই হয়েছে)।
   লাইভে যেতে push/deploy বাকি (parent-এর হাতে) — env কিছু
   সেট না করলেই OTP বন্ধ অবস্থায় যাবে।
+
+## Phase 14 — Tenant dashboard parity port (2026-12-10)
+
+মালিকের নির্দেশ: Next.js landing সিস্টেমের (nextjs-landing-demo) অ্যাডমিন
+ড্যাশবোর্ড হুবহু SaaS-এ — একই ফিচার, একই স্টাইল; SaaS-এর বাড়তি জিনিস
+(ওয়ালেট/সাবস্ক্রিপশন) একই স্টাইলে থাকবে। ব্লুপ্রিন্ট:
+`~/workspace/research_notes/saas-dashboard-parity/PARITY-MAP.md`।
+API/data-shape বদল নেই; Super Admin, storefront, checkout অক্ষত।
+
+### শেল + ডিজাইন সিস্টেম
+- `app/dashboard/dashboard.css` (নতুন) — ডেমোর পুরো ডিজাইন সিস্টেম
+  `.dash-shell`-এর ভেতরে scoped, `--d-*` টোকেন (accent #1E7B34,
+  sidebar #141a26, bg #F6FAF3)। শেয়ার্ড globals অক্ষত — marketing/
+  auth/storefront/checkout/Super Admin-এ কোনো লিক নেই (টেস্টে পিন করা)।
+- `components/adminIcons.js` (নতুন) — ডেমো থেকে কপি + SaaS ওয়ালেটের
+  জন্য একই stroke স্টাইলে `IconWallet`।
+- `components/DashboardNav.js` (নতুন) — ডেমোর SidebarNav ক্লোন:
+  hover flyout submenu, chevron (touch), inline children (›),
+  active state, badge (pending অর্ডার / pending লিড — আসল actionable
+  count, fake seen-stamp নয়)। মেনু ক্রম ডেমোর মতোই + ওয়ালেট।
+- `app/dashboard/layout.js` — ডেমো শেল: 248px sticky sidebar,
+  shop name + email, ওয়ালেট ব্যালেন্স/মাসিক খরচ, সাপোর্ট ব্লক,
+  logout; announcement + SubscriptionBanner অক্ষত; locked tenant
+  ওয়ালেটে যেতে পারে (কোনো gating যোগ হয়নি)। মোবাইলে (≤840px)
+  sidebar horizontal-scroll topbar — ডেমোর মতোই, hamburger নেই।
+- `components/LogoutButton.js` — `admin-logout-btn` ক্লাস।
+
+### স্ক্রিন ধরে ধরে
+- **ওভারভিউ** — ৬ stat কার্ড (আজকের অর্ডার/বিক্রি/pending/processing/
+  আজ cancelled/মোট), গত ৭ দিনের bar chart, পেজ অনুযায়ী অর্ডার,
+  সাম্প্রতিক অর্ডার (detail লিংক), সাবস্ক্রিপশন ও ওয়ালেট প্যানেল।
+- **অর্ডার** — status tab pill + count, search/page/date ফিল্টার
+  (nav-এর `?page=<slug>` সাপোর্ট; অর্ডারের pageId থেকে slug resolve),
+  CSV (filtered), zebra টেবিল, checkbox + bulk status/courier,
+  quick-view modal, pagination, in-place আপডেট + save-ok/form-error।
+  নতুন **অর্ডার detail** রুট (`orders/[id]`) + invoice restyle/print।
+- **প্রোডাক্ট** — stat strip, search, zebra টেবিল, WP row action
+  (এডিট/কুইক এডিট/ডুপ্লিকেট/মুছুন), inline Quick Edit (partial PATCH),
+  duplicate in-place insert, optimistic delete + rollback। ফর্ম
+  (gallery/variants) ডেমো স্টাইলে, Phase 9 logic অক্ষত।
+- **মিডিয়া** — grid, bulk select/delete, upload in-place prepend,
+  optimistic delete; MediaPicker একই cell স্টাইলে। Folder/move বাদ
+  (data-shape বদল লাগত — পরে)।
+- **পেজ** — ডেমো স্টাইল তালিকা (duplicate/delete inline message,
+  prompt() rename বাদ); **নতুন `/dashboard/pages/new`** — screenshot
+  template picker (iframe বাদ): কার্ডে স্ক্রিনশট + নাম + বিবরণ +
+  "প্রিভিউ দেখুন" + "ইম্পোর্ট করুন" (ক্লিকে পেজ তৈরি হয়ে এডিটর খোলে)।
+  এডিটরে tab (সাধারণ/প্রোডাক্ট/ডেলিভারি/ডোমেইন/সেকশন) + sticky
+  live preview; Phase 7/9/10 logic অক্ষত।
+- **ইনকমপ্লিট** — stat, status pill, zebra টেবিল, WhatsApp recovery,
+  discard/restore/delete in-place + no-store refetch reconcile।
+- **ওয়ালেট** (SaaS-only) — ডেমো স্টাইলে balance stat, deposit ফর্ম,
+  deposits/ledger zebra টেবিল; locked tenant-এর জন্য কোনো gating নেই।
+- **নতুন রুট** (existing API-র উপর thin wrapper): `/dashboard/courier`
+  hub + `/courier/steadfast` + `/courier/pathao`, `/dashboard/marketing`
+  (শুধু Pixel ID — SaaS schema-তে CAPI/GTM নেই, বানানো হয়নি),
+  `/dashboard/blocker` (fake-order blocker)। Settings স্লিম: সাধারণ +
+  ইনকমপ্লিট tab; courier/pixel/protection ফর্ম সেখান থেকে সরানো
+  (single source of truth)। সব save partial PATCH; masked secret
+  খালি রাখলে আগের মান থাকে (অক্ষত)।
+
+### Template thumbnail
+- `public/template-thumbs/{classic-sales,story-style,quick-order,
+  salat-hijab,watch}.png` — `/preview/[id]` রেন্ডারের headless-Chrome
+  স্ক্রিনশট, 360px wide, প্রতিটি ~29–42KB।
+
+### যাচাই (2026-12-10)
+- `npm test` — **145/145 পাস** (Phase 15-এর 139 + Phase 14-এর নতুন 6:
+  CSS scoping, শেল, nav ক্রম/flyout, নতুন রুট, screenshot picker
+  no-iframe, প্রতি template-এর thumbnail)।
+- `npm run build` — সবুজ (সব নতুন রুটসহ)।
+- প্রোডাকশন স্মোক (JSON মোড, demo tenant): dashboard-এর ১৫টি রুট +
+  order detail/invoice 200 ও shell উপস্থিত; template import
+  (salat-hijab) → পেজ তৈরি (৯ সেকশন, Bangla slug) → এডিটর 200 →
+  delete → তালিকায় নেই; product create/delete, media upload/delete
+  তাৎক্ষণিক; pixel partial PATCH-এ shopName/courier অক্ষত;
+  `/s/demo-shop` + thank-you + preview 200 (storefront অক্ষত)।
+  স্মোকের পর `data/store.json` backup থেকে restore।
+- স্ক্রিনশট (headless Chrome, চোখে যাচাই): `screenshots/phase14-
+  dashboard-overview.png`, `phase14-dashboard-products.png`,
+  `phase14-dashboard-orders.png`, `phase14-template-picker.png`,
+  `phase14-dashboard-mobile.png`।
+- **ইচ্ছাকৃতভাবে বাদ:** media folder/move (API বদল লাগবে), CAPI/GTM
+  ফিল্ড (schema নেই), অর্ডারের add-order/gear-tools/internal-note
+  (SaaS-এ field/API নেই), seen-badge stamp (actionable count ব্যবহার)।
+- লাইভে যেতে push/deploy বাকি (parent-এর হাতে); Phase 13-ও এখনো
+  push হয়নি — একসাথে যাবে।

@@ -1,12 +1,13 @@
 'use client';
-// Visual page editor: section list (add / delete / reorder / hide), per-field
-// content editing, and a live preview of the real public page in an iframe.
-// All list operations come from lib/page-sections.js (shared with the API's
-// server-side sanitiser); saving goes through PATCH /api/me/pages, which is
-// tenant-scoped — only the owner can save.
+// Visual page editor: tabbed (সাধারণ / প্রোডাক্ট / ডেলিভারি / ডোমেইন /
+// সেকশন) grouping of the existing cards, with the live preview iframe
+// kept alongside regardless of tab. Section list operations come from
+// lib/page-sections.js (shared with the API's server-side sanitiser);
+// saving goes through PATCH /api/me/pages, which is tenant-scoped —
+// only the owner can save.
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { SECTIONS, SECTION_TYPES } from '@/lib/templates';
+import { SECTIONS, SECTION_TYPES, TEMPLATES } from '@/lib/templates';
 import {
   addSection, removeSection, moveSection, toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
@@ -84,8 +85,8 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
 
   if (kind === 'checkbox') {
     return (
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={!!value}
+      <label className="check-row">
+        <input type="checkbox" checked={!!value}
           onChange={(e) => onChange(e.target.checked)} /> {label}
       </label>
     );
@@ -93,14 +94,14 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   if (kind === 'lines') {
     const lines = Array.isArray(value) ? value : [];
     return (
-      <div>
+      <div className="field">
         <label>{label}</label>
         <textarea rows={Math.max(3, lines.length)} value={lines.join('\n')}
           onChange={(e) => onChange(e.target.value.split('\n'))} />
         {fieldKey === 'images' && (
           <>
-            <button type="button" className="btn secondary small" style={{ marginTop: 6 }}
-              onClick={() => setPickerOpen(true)}>🖼️ মিডিয়া থেকে বাছুন</button>
+            <button type="button" className="edit-btn"
+              onClick={() => setPickerOpen(true)}>মিডিয়া থেকে বাছুন</button>
             <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
               onPick={(urls) => onChange([...lines, ...urls])} />
           </>
@@ -114,21 +115,21 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
     const labels = kind === 'reviews' ? ['ক্রেতার নাম', 'রিভিউ'] : ['প্রশ্ন', 'উত্তর'];
     const setItem = (i, k, v) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
     return (
-      <div>
+      <div className="field">
         <label>{kind === 'reviews' ? 'রিভিউসমূহ' : 'প্রশ্নোত্তরসমূহ'}</label>
         {items.map((it, i) => (
-          <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-start' }}>
-            <div style={{ flex: 1 }}>
+          <div key={i} className="picker-row">
+            <div className="picker-main">
               <input value={it[keys[0]] || ''} placeholder={labels[0]}
                 onChange={(e) => setItem(i, keys[0], e.target.value)} />
               <input value={it[keys[1]] || ''} placeholder={labels[1]} style={{ marginTop: 6 }}
                 onChange={(e) => setItem(i, keys[1], e.target.value)} />
             </div>
-            <button type="button" className="btn danger small"
+            <button type="button" className="danger-btn"
               onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
-        <button type="button" className="btn secondary small"
+        <button type="button" className="edit-btn"
           onClick={() => onChange([...items, { [keys[0]]: '', [keys[1]]: '' }])}>
           + আরেকটি যোগ করুন
         </button>
@@ -136,14 +137,14 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
     );
   }
   return (
-    <div>
+    <div className="field">
       <label>{label}</label>
       <input type={kind === 'number' ? 'number' : 'text'} value={value ?? ''}
         onChange={(e) => onChange(kind === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />
       {fieldKey === 'imageUrl' && kind === 'text' && (
         <>
-          <button type="button" className="btn secondary small" style={{ marginTop: 6 }}
-            onClick={() => setPickerOpen(true)}>🖼️ মিডিয়া থেকে বাছুন</button>
+          <button type="button" className="edit-btn"
+            onClick={() => setPickerOpen(true)}>মিডিয়া থেকে বাছুন</button>
           <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
             onPick={(urls) => { if (urls[0]) onChange(urls[0]); }} />
         </>
@@ -201,44 +202,48 @@ function DomainCard({ pageId, initial }) {
 
   const instructions = cd ? dnsInstructionsFor(cd.hostname) : null;
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>কাস্টম ডোমেইন</h3>
+    <div className="settings-group">
+      <h2 className="section-title">কাস্টম ডোমেইন</h2>
       {!cd ? (
         <form onSubmit={attach}>
-          <p className="muted" style={{ marginTop: 0 }}>
+          <p className="settings-note">
             নিজের কেনা ডোমেইনে এই পেজটি চালান — যেমন yourshop.com। ফ্রি সাবডোমেইন
             (নাম.funnelbd.com) আগের মতোই থাকবে।
           </p>
-          <label>আপনার ডোমেইন</label>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <input value={input} onChange={(e) => setInput(e.target.value)}
-              placeholder="yourshop.com" style={{ flex: 1, minWidth: 200 }} />
-            <button className="btn" type="submit" disabled={busy || !input.trim()}>
-              {busy ? 'যোগ হচ্ছে…' : 'ডোমেইন যোগ করুন'}
-            </button>
+          <div className="field">
+            <label>আপনার ডোমেইন</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input value={input} onChange={(e) => setInput(e.target.value)}
+                placeholder="yourshop.com" style={{ flex: 1, minWidth: 200 }} />
+              <button className="cta-btn add-btn" type="submit" disabled={busy || !input.trim()}>
+                {busy ? 'যোগ হচ্ছে…' : 'ডোমেইন যোগ করুন'}
+              </button>
+            </div>
           </div>
         </form>
       ) : (
         <>
           <p style={{ marginTop: 0 }}>
-            <b>{cd.hostname}</b>
+            <b>{cd.hostname}</b>{' '}
             {cd.status === 'active'
-              ? <span className="chip chip-ok">সক্রিয়</span>
-              : <span className="chip chip-warn">অপেক্ষমাণ — DNS যাচাই বাকি</span>}
+              ? <span className="active-badge on">সক্রিয়</span>
+              : <span className="active-badge off">অপেক্ষমাণ — DNS যাচাই বাকি</span>}
           </p>
-          <p className="muted">
+          <p className="settings-note">
             আপনার ডোমেইনের রেজিস্ট্রারে (যেখান থেকে ডোমেইন কিনেছেন) এই DNS রেকর্ডগুলো বসান:
           </p>
-          <table>
-            <thead><tr><th>টাইপ</th><th>নাম (Name)</th><th>মান (Value)</th><th></th></tr></thead>
-            <tbody>
-              {instructions.records.map((r, i) => (
-                <tr key={i}><td><b>{r.type}</b></td><td>{r.name}</td><td>{r.value}</td><td className="muted">{r.note}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>টাইপ</th><th>নাম (Name)</th><th>মান (Value)</th><th></th></tr></thead>
+              <tbody>
+                {instructions.records.map((r, i) => (
+                  <tr key={i}><td><b>{r.type}</b></td><td>{r.name}</td><td>{r.value}</td><td className="muted">{r.note}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!vercelAuto && (
-            <p className="muted">
+            <p className="settings-note">
               নোট: DNS বসানোর পর ডোমেইনটি সার্ভারে চালু হতে কিছুটা সময় লাগতে পারে —
               দেরি হলে সাপোর্টে জানান।
             </p>
@@ -247,18 +252,18 @@ function DomainCard({ pageId, initial }) {
             <p className="muted">সর্বশেষ যাচাই: {new Date(cd.lastCheckedAt).toLocaleString('bn-BD')}</p>
           )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn" onClick={verify} disabled={busy}>
+            <button type="button" className="cta-btn add-btn" onClick={verify} disabled={busy}>
               {busy ? 'যাচাই হচ্ছে…' : 'যাচাই করুন'}
             </button>
             {cd.status === 'active' && (
-              <a className="btn secondary" href={`https://${cd.hostname}`} target="_blank" rel="noreferrer">ডোমেইনে দেখুন ↗</a>
+              <a className="edit-btn" href={`https://${cd.hostname}`} target="_blank" rel="noreferrer">ডোমেইনে দেখুন ↗</a>
             )}
-            <button type="button" className="btn danger" onClick={removeDomain} disabled={busy}>ডোমেইন সরান</button>
+            <button type="button" className="danger-btn" onClick={removeDomain} disabled={busy}>ডোমেইন সরান</button>
           </div>
         </>
       )}
-      {msg && <p className="ok">{msg}</p>}
-      {errMsg && <p className="error">{errMsg}</p>}
+      {msg && <p className="save-ok">{msg}</p>}
+      {errMsg && <p className="form-error">{errMsg}</p>}
     </div>
   );
 }
@@ -283,9 +288,9 @@ function AttachCard({ products, attached, onChange }) {
   }
 
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>পেজে সংযুক্ত প্রোডাক্ট</h3>
-      <p className="muted" style={{ marginTop: 0 }}>
+    <div className="settings-group">
+      <h2 className="section-title">পেজে সংযুক্ত প্রোডাক্ট</h2>
+      <p className="settings-note">
         এখানে প্রোডাক্ট সংযুক্ত করলে পাবলিক পেজে শুধু এই প্রোডাক্টগুলোই দেখা যাবে এবং
         কাস্টমার অর্ডার ফর্মে এগুলোর মধ্য থেকে বেছে নিতে পারবে। তালিকা খালি রাখলে
         পেজের একক প্রোডাক্টটিই (থাকলে) বিক্রি হবে। পরিবর্তন "সেভ করুন" বাটনে সেভ হয়।
@@ -294,30 +299,35 @@ function AttachCard({ products, attached, onChange }) {
         <p className="muted">এখনো কোনো প্রোডাক্ট সংযুক্ত নেই — পেজটি একক প্রোডাক্ট মোডে আছে।</p>
       )}
       {attachedProducts.map((p, i) => (
-        <div key={p.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #eee' }}>
+        <div key={p.id} className="picker-row">
           {(p.images?.[0] || p.imageUrl)
             ? <img src={p.images?.[0] || p.imageUrl} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8 }} />
-            : <span style={{ fontSize: 22 }}>🛍️</span>}
-          <span style={{ flex: 1 }}>
+            : null}
+          <span className="picker-main">
             <b>{p.name}</b> <span className="muted">— ৳{p.price}</span>
-            {p.status === 'hidden' && <span className="chip chip-warn">লুকানো — পেজে দেখা যাবে না</span>}
+            {p.status === 'hidden' && <span className="active-badge off">লুকানো — পেজে দেখা যাবে না</span>}
           </span>
-          <button type="button" className="btn secondary small" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-          <button type="button" className="btn secondary small" disabled={i === attachedProducts.length - 1} onClick={() => move(i, 1)}>↓</button>
-          <button type="button" className="btn danger small" onClick={() => onChange(attached.filter((x) => x !== p.id))}>সরান</button>
+          <span className="picker-sort">
+            <button type="button" className="edit-btn" title="উপরে নিন" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+            <button type="button" className="edit-btn" title="নিচে নিন" disabled={i === attachedProducts.length - 1} onClick={() => move(i, 1)}>↓</button>
+          </span>
+          <button type="button" className="danger-btn" onClick={() => onChange(attached.filter((x) => x !== p.id))}>সরান</button>
         </div>
       ))}
       {unattached.length > 0 && (
-        <p style={{ marginBottom: 0 }}>
-          <select id="attach-product-select" defaultValue="">
-            <option value="">— প্রোডাক্ট বাছুন —</option>
-            {unattached.map((p) => <option key={p.id} value={p.id}>{p.name} — ৳{p.price}</option>)}
-          </select>{' '}
-          <button type="button" className="btn secondary small" onClick={() => {
-            const sel = document.getElementById('attach-product-select');
-            if (sel && sel.value) { onChange([...attached, sel.value]); sel.value = ''; }
-          }}>＋ সংযুক্ত করুন</button>
-        </p>
+        <div className="field">
+          <label>প্রোডাক্ট সংযুক্ত করুন</label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <select id="attach-product-select" defaultValue="" style={{ flex: 1, minWidth: 200 }}>
+              <option value="">— প্রোডাক্ট বাছুন —</option>
+              {unattached.map((p) => <option key={p.id} value={p.id}>{p.name} — ৳{p.price}</option>)}
+            </select>
+            <button type="button" className="edit-btn" onClick={() => {
+              const sel = document.getElementById('attach-product-select');
+              if (sel && sel.value) { onChange([...attached, sel.value]); sel.value = ''; }
+            }}>＋ সংযুক্ত করুন</button>
+          </div>
+        </div>
       )}
       {products.length === 0 && (
         <p className="muted">আগে <a href="/dashboard/products">প্রোডাক্ট পেজ</a> থেকে প্রোডাক্ট যোগ করুন।</p>
@@ -344,33 +354,33 @@ function DeliveryCard({ products, delivery, onChange }) {
     setFd({ productIds: [...ids] });
   }
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>ডেলিভারি ও চেকআউট</h3>
-      <p className="muted" style={{ marginTop: 0 }}>
+    <div className="settings-group">
+      <h2 className="section-title">ডেলিভারি ও চেকআউট</h2>
+      <p className="settings-note">
         এই পেজের চেকআউটে ডেলিভারি চার্জ এখান থেকেই যাবে। পরিবর্তন
         "সেভ করুন" বাটনে সেভ হয়।
       </p>
       <div className="form-grid">
-        <div>
+        <div className="field">
           <label>ঢাকার ভিতরে চার্জ (৳)</label>
           <input type="number" min="0" value={delivery.inside}
             onChange={(e) => onChange({ ...delivery, inside: num(e.target.value) })} />
         </div>
-        <div>
+        <div className="field">
           <label>ঢাকার বাইরে চার্জ (৳)</label>
           <input type="number" min="0" value={delivery.outside}
             onChange={(e) => onChange({ ...delivery, outside: num(e.target.value) })} />
         </div>
       </div>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={!!fd.enabled}
+      <label className="check-row">
+        <input type="checkbox" checked={!!fd.enabled}
           onChange={(e) => setFd({ enabled: e.target.checked })} />
         ফ্রি ডেলিভারি অফার চালু করুন
       </label>
       {fd.enabled && (
         <>
           <div className="form-grid">
-            <div>
+            <div className="field">
               <label>ফ্রি ডেলিভারির ধরন</label>
               <select value={fd.type} onChange={(e) => setFd({ type: e.target.value })}>
                 <option value="qty">পরিমাণ অনুযায়ী (কয়টি প্রোডাক্ট)</option>
@@ -379,7 +389,7 @@ function DeliveryCard({ products, delivery, onChange }) {
               </select>
             </div>
             {fd.type !== 'product' && (
-              <div>
+              <div className="field">
                 <label>{fd.type === 'amount' ? 'কমপক্ষে কত টাকার অর্ডার (৳)' : 'কমপক্ষে কয়টি প্রোডাক্ট'}</label>
                 <input type="number" min="0" value={fd.threshold}
                   onChange={(e) => setFd({ threshold: num(e.target.value) })} />
@@ -387,12 +397,12 @@ function DeliveryCard({ products, delivery, onChange }) {
             )}
           </div>
           {fd.type === 'product' && (
-            <div>
+            <div className="field">
               <label>যে প্রোডাক্টগুলোতে ফ্রি ডেলিভারি</label>
               {products.length === 0 && <p className="muted">আগে প্রোডাক্ট যোগ করুন।</p>}
               {products.map((p) => (
-                <label key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 500 }}>
-                  <input type="checkbox" style={{ width: 'auto' }}
+                <label key={p.id} className="check-row">
+                  <input type="checkbox"
                     checked={(fd.productIds || []).includes(p.id)}
                     onChange={(e) => toggleFreeProduct(p.id, e.target.checked)} />
                   {p.name} — ৳{p.price}
@@ -406,6 +416,14 @@ function DeliveryCard({ products, delivery, onChange }) {
   );
 }
 
+const TABS = [
+  { id: 'general', label: 'সাধারণ' },
+  { id: 'products', label: 'প্রোডাক্ট' },
+  { id: 'delivery', label: 'ডেলিভারি' },
+  { id: 'domain', label: 'ডোমেইন' },
+  { id: 'sections', label: 'সেকশন' },
+];
+
 export default function EditPage({ params }) {
   const { id } = use(params);
   const [page, setPage] = useState(undefined); // undefined = loading, null = not found
@@ -416,6 +434,7 @@ export default function EditPage({ params }) {
   const [title, setTitle] = useState('');
   const [sections, setSections] = useState([]);
   const [newType, setNewType] = useState(SECTION_TYPES[0]);
+  const [tab, setTab] = useState('general');
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [saving, setSaving] = useState(false);
@@ -468,7 +487,7 @@ export default function EditPage({ params }) {
         inside: eff.areas[0].charge, outside: eff.areas[1].charge,
         freeDelivery: eff.freeDelivery,
       });
-      setMsg('✅ সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
+      setMsg('সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
       setPreviewKey((k) => k + 1);
     } else {
       setErrMsg(data.error || 'সেভ করা যায়নি। আবার চেষ্টা করুন।');
@@ -479,94 +498,150 @@ export default function EditPage({ params }) {
   if (page === null) {
     return (
       <>
-        <h1>পেজ পাওয়া যায়নি</h1>
-        <p className="muted">এই পেজটি নেই, অথবা এটি আপনার অ্যাকাউন্টের নয়।</p>
-        <Link href="/dashboard/pages" className="btn secondary">← পেজের তালিকায় ফিরুন</Link>
+        <div className="page-head">
+          <h1 className="page-title">পেজ পাওয়া যায়নি</h1>
+        </div>
+        <p className="admin-empty">এই পেজটি নেই, অথবা এটি আপনার অ্যাকাউন্টের নয়।</p>
+        <Link href="/dashboard/pages" className="dash-btn alt">← পেজের তালিকায় ফিরুন</Link>
       </>
     );
   }
 
+  const templateName = TEMPLATES.find((t) => t.id === page.templateId)?.name || page.templateId || '—';
+  const saveButton = (
+    <button type="button" className="cta-btn add-btn" onClick={save} disabled={saving}>
+      {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+    </button>
+  );
+
   return (
     <>
-      <p style={{ marginTop: 0 }}><Link href="/dashboard/pages">← আমার পেজ</Link></p>
-      <h1 style={{ marginTop: 4 }}>পেজ এডিটর</h1>
-
-      <div className="card">
-        <label>পেজের টাইটেল</label>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} />
-        <p className="muted" style={{ marginBottom: 0 }}>
-          লাইভ লিংক: <a href={`/s/${page.slug}`} target="_blank" rel="noreferrer">/s/{page.slug}</a>
-        </p>
+      <div className="page-head">
+        <h1 className="page-title">পেজ এডিটর</h1>
+        <Link className="dash-btn alt" href="/dashboard/pages">← আমার পেজ</Link>
+        {saveButton}
       </div>
+      {msg && <p className="save-ok">{msg}</p>}
+      {errMsg && <p className="form-error">{errMsg}</p>}
 
-      <DomainCard pageId={page.id} initial={page.customDomain || null} />
-
-      <AttachCard products={products} attached={attached} onChange={setAttached} />
-
-      {delivery && (
-        <DeliveryCard products={products} delivery={delivery} onChange={setDelivery} />
-      )}
+      <div className="pageform-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
+            className={`pageform-tab${tab === t.id ? ' active' : ''}`}
+            onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
 
       <div className="editor-layout">
         <div>
-          {sections.map((s, i) => (
-            <div className="card" key={i} style={s.hidden ? { opacity: 0.62 } : undefined}>
-              <div className="sec-head">
-                <b>{SECTIONS[s.type]?.name || s.type}</b>
-                {s.hidden && <span className="muted">(লুকানো আছে)</span>}
-                <span className="sec-actions">
-                  <button type="button" className="btn secondary small" title="উপরে নিন"
-                    disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
-                  <button type="button" className="btn secondary small" title="নিচে নিন"
-                    disabled={i === sections.length - 1} onClick={() => setSections((p) => moveSection(p, i, 1))}>↓</button>
-                  <button type="button" className="btn secondary small"
-                    onClick={() => setSections((p) => toggleSectionHidden(p, i))}>
-                    {s.hidden ? 'দেখান' : 'লুকান'}
-                  </button>
-                  <button type="button" className="btn danger small"
-                    onClick={() => { if (confirm('এই সেকশনটি মুছে ফেলবেন?')) setSections((p) => removeSection(p, i)); }}>
-                    মুছুন
-                  </button>
-                </span>
+          {tab === 'general' && (
+            <div className="settings-group">
+              <h2 className="section-title">সাধারণ তথ্য</h2>
+              <div className="field">
+                <label>পেজের টাইটেল</label>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} />
               </div>
-              {Object.entries(s.data || {}).map(([key, value]) => (
-                <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
-                  onChange={(v) => updateField(i, key, v)} />
+              <p className="settings-note">
+                লাইভ লিংক:{' '}
+                <a className="page-tag" href={`/s/${page.slug}`} target="_blank" rel="noreferrer">/s/{page.slug}</a>
+                {page.customDomain && (
+                  <>
+                    {' '}
+                    <span className={`active-badge ${page.customDomain.status === 'active' ? 'on' : 'off'}`}>
+                      {page.customDomain.hostname} — {page.customDomain.status === 'active' ? 'সক্রিয়' : 'অপেক্ষমাণ'}
+                    </span>
+                  </>
+                )}
+              </p>
+              <p className="muted">টেমপ্লেট: {templateName} · {sections.length}টি সেকশন</p>
+              <p className="settings-note">
+                টাইটেল বদলালে উপরের &quot;সেভ করুন&quot; বাটনে সেভ করুন। প্রোডাক্ট,
+                ডেলিভারি, ডোমেইন আর সেকশন উপরের ট্যাবগুলোতে আছে।
+              </p>
+            </div>
+          )}
+
+          {tab === 'products' && (
+            <AttachCard products={products} attached={attached} onChange={setAttached} />
+          )}
+
+          {tab === 'delivery' && delivery && (
+            <DeliveryCard products={products} delivery={delivery} onChange={setDelivery} />
+          )}
+
+          {/* DomainCard stays mounted (hidden off-tab) so an attach/
+              verify done this session isn't lost to the stale
+              page.customDomain prop when switching tabs. */}
+          <div hidden={tab !== 'domain'}>
+            <DomainCard pageId={page.id} initial={page.customDomain || null} />
+          </div>
+
+          {tab === 'sections' && (
+            <>
+              {sections.map((s, i) => (
+                <div className="settings-group" key={i} style={s.hidden ? { opacity: 0.62 } : undefined}>
+                  <div className="sec-head">
+                    <b>{SECTIONS[s.type]?.name || s.type}</b>
+                    {s.hidden && <span className="active-badge off">লুকানো আছে</span>}
+                    <span className="sec-actions">
+                      <button type="button" className="edit-btn" title="উপরে নিন"
+                        disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
+                      <button type="button" className="edit-btn" title="নিচে নিন"
+                        disabled={i === sections.length - 1} onClick={() => setSections((p) => moveSection(p, i, 1))}>↓</button>
+                      <button type="button" className="edit-btn"
+                        onClick={() => setSections((p) => toggleSectionHidden(p, i))}>
+                        {s.hidden ? 'দেখান' : 'লুকান'}
+                      </button>
+                      <button type="button" className="danger-btn"
+                        onClick={() => { if (confirm('এই সেকশনটি মুছে ফেলবেন?')) setSections((p) => removeSection(p, i)); }}>
+                        মুছুন
+                      </button>
+                    </span>
+                  </div>
+                  {Object.entries(s.data || {}).map(([key, value]) => (
+                    <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
+                      onChange={(v) => updateField(i, key, v)} />
+                  ))}
+                </div>
               ))}
-            </div>
-          ))}
 
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>নতুন সেকশন যোগ করুন</h3>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <select value={newType} onChange={(e) => setNewType(e.target.value)} style={{ flex: 1, minWidth: 180 }}>
-                {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTIONS[t].name}</option>)}
-              </select>
-              <button type="button" className="btn"
-                onClick={() => setSections((p) => addSection(p, newType, product))}>
-                + সেকশন যোগ করুন
-              </button>
-            </div>
-          </div>
+              <div className="settings-group">
+                <h2 className="section-title">নতুন সেকশন যোগ করুন</h2>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <select value={newType} onChange={(e) => setNewType(e.target.value)} style={{ flex: 1, minWidth: 180 }}>
+                    {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTIONS[t].name}</option>)}
+                  </select>
+                  <button type="button" className="cta-btn add-btn"
+                    onClick={() => setSections((p) => addSection(p, newType, product))}>
+                    + সেকশন যোগ করুন
+                  </button>
+                </div>
+              </div>
 
-          <div className="card" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" className="btn" onClick={save} disabled={saving}>
-              {saving ? 'সেভ হচ্ছে…' : '💾 সেভ করুন'}
-            </button>
-            {msg && <span className="ok">{msg}</span>}
-            {errMsg && <span className="error">{errMsg}</span>}
-          </div>
+              <div className="settings-group">
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {saveButton}
+                  {msg && <span className="row-action-msg ok">{msg}</span>}
+                  {errMsg && <span className="row-action-msg err">{errMsg}</span>}
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="editor-preview">
-          <div className="card" style={{ padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <b style={{ marginRight: 'auto' }}>লাইভ প্রিভিউ</b>
-              <button type="button" className="btn secondary small" onClick={() => setPreviewKey((k) => k + 1)}>↻ রিফ্রেশ</button>
-              <a className="btn secondary small" href={`/s/${page.slug}`} target="_blank" rel="noreferrer">নতুন ট্যাবে ↗</a>
+          <div className="settings-group">
+            <div className="sec-head">
+              <b>লাইভ প্রিভিউ</b>
+              <span className="sec-actions">
+                <button type="button" className="edit-btn" onClick={() => setPreviewKey((k) => k + 1)}>↻ রিফ্রেশ</button>
+                <a className="edit-btn" href={`/s/${page.slug}`} target="_blank" rel="noreferrer">নতুন ট্যাবে ↗</a>
+              </span>
             </div>
             <iframe key={previewKey} src={`/s/${page.slug}`} title="পেজ প্রিভিউ" />
-            <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
+            <p className="settings-note">
               প্রিভিউতে সেভ করা অবস্থাটাই দেখা যায় — বদল করে সেভ করলেই এখানে আপডেট হবে।
             </p>
           </div>

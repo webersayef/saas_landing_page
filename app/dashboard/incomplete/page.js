@@ -1,118 +1,227 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { buildWhatsappLink } from '@/lib/incomplete';
 
-// Incomplete Orders dashboard (Phase 6B — the demo's /admin/incomplete
-// adapted to the SaaS dashboard style): customers who filled the
-// order form but never submitted, captured silently by the public
-// page. Pending leads are the recoverable pile; converted ones are
-// kept apart; discarded ones can be restored or deleted.
+// Incomplete Orders dashboard (Phase 6B, demo-parity skin — PARITY-MAP
+// §3.16 / step B9): customers who filled the order form but never
+// submitted, captured silently by the public page. Pending leads are
+// the recoverable pile; converted ones are kept apart; discarded ones
+// can be restored or deleted. Actions update local state in place
+// (with a save-ok / form-error message), then reconcile with a
+// no-store refetch — never a silent page reload. Capture settings
+// (delay, WhatsApp template, Telegram) live in Settings.
 const TABS = [
   ['pending', 'অপেক্ষমাণ'],
   ['converted', 'কনভার্টেড'],
   ['discarded', 'বাদ দেওয়া'],
 ];
+const STATUS_CHIP = {
+  pending: ['chip chip-warn', 'অপেক্ষমাণ'],
+  converted: ['chip chip-ok', 'কনভার্টেড'],
+  discarded: ['chip chip-bad', 'বাদ দেওয়া'],
+};
+const ACTION_OK = {
+  discarded: 'লিডটি বাদ দেওয়া হয়েছে।',
+  pending: 'লিডটি পুনরুদ্ধার করা হয়েছে।',
+  delete: 'লিডটি মুছে ফেলা হয়েছে।',
+};
+const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
 
 export default function IncompletePage() {
   const [leads, setLeads] = useState([]);
-  const [counts, setCounts] = useState({ pending: 0, converted: 0, discarded: 0 });
   const [template, setTemplate] = useState('');
   const [shopName, setShopName] = useState('');
   const [tab, setTab] = useState('pending');
-  const [msg, setMsg] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [busyId, setBusyId] = useState('');
+  const [okMsg, setOkMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   async function load() {
-    const res = await fetch('/api/me/incomplete', { cache: 'no-store' });
-    const d = await res.json().catch(() => ({}));
-    setLeads(d.leads || []);
-    setCounts(d.counts || { pending: 0, converted: 0, discarded: 0 });
-    setTemplate(d.whatsappTemplate || '');
-    setShopName(d.shopName || '');
+    try {
+      const res = await fetch('/api/me/incomplete', { cache: 'no-store' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'তালিকা লোড করা যায়নি।');
+      setLeads(d.leads || []);
+      setTemplate(d.whatsappTemplate || '');
+      setShopName(d.shopName || '');
+      return true;
+    } catch (e) {
+      setErrMsg(e.message || 'তালিকা লোড করা যায়নি।');
+      return false;
+    } finally {
+      setLoaded(true);
+    }
   }
   useEffect(() => { load(); }, []);
 
   async function act(id, action) {
-    setMsg('');
-    const res = action === 'delete'
-      ? await fetch('/api/me/incomplete', {
-          method: 'DELETE', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id }),
-        })
-      : await fetch('/api/me/incomplete', {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, status: action }),
-        });
-    if (res.ok) load();
-    else {
-      const d = await res.json().catch(() => ({}));
-      setMsg(d.error || 'কাজটি করা যায়নি।');
+    setOkMsg('');
+    setErrMsg('');
+    setBusyId(id);
+    try {
+      const res = action === 'delete'
+        ? await fetch('/api/me/incomplete', {
+            method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+          })
+        : await fetch('/api/me/incomplete', {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, status: action }),
+          });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setErrMsg(d.error || 'কাজটি করা যায়নি।');
+        return;
+      }
+      // In-place update first so the row moves/disappears immediately…
+      setLeads((prev) => action === 'delete'
+        ? prev.filter((l) => l.id !== id)
+        : prev.map((l) => (l.id === id ? { ...l, status: action } : l)));
+      setOkMsg(ACTION_OK[action] || 'হয়ে গেছে।');
+      // …then reconcile with the server (no-store). A failed refetch
+      // keeps the in-place state; the error is shown, not hidden.
+      await load();
+    } catch {
+      setErrMsg('কাজটি করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setBusyId('');
     }
   }
 
+  const counts = useMemo(() => {
+    const c = { pending: 0, converted: 0, discarded: 0 };
+    for (const l of leads) if (c[l.status] !== undefined) c[l.status] += 1;
+    return c;
+  }, [leads]);
   const shown = useMemo(() => leads.filter((l) => l.status === tab), [leads, tab]);
   const potential = useMemo(
-    () => leads.filter((l) => l.status === 'pending').reduce((s, l) => s + (l.subtotal || 0), 0),
+    () => leads.filter((l) => l.status === 'pending').reduce((s, l) => s + (Number(l.subtotal) || 0), 0),
     [leads]
   );
 
   return (
     <>
-      <h1>ইনকমপ্লিট অর্ডার</h1>
-      <p className="muted">
+      <div className="page-head">
+        <h1 className="page-title">ইনকমপ্লিট অর্ডার</h1>
+      </div>
+      <p className="settings-note">
         যেসব কাস্টমার অর্ডার ফর্মে নাম-ফোন লিখেও অর্ডার সম্পন্ন করেননি — তাদের তথ্য এখানে
         অটো সেভ থাকে। WhatsApp-এ মেসেজ পাঠিয়ে অর্ডারটি রিকভার করতে পারেন।
-        {counts.pending > 0 && <> অপেক্ষমাণ লিডের সম্ভাব্য মূল্য: <b>৳{potential}</b></>}
+        ক্যাপচার সেটিংস (সময়, WhatsApp মেসেজ, Telegram) আছে{' '}
+        <Link href="/dashboard/settings">সেটিংস পেজে</Link>।
       </p>
-      {msg && <p style={{ color: '#b91c1c', fontWeight: 600 }}>{msg}</p>}
-      <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+
+      <div className="admin-stats incomplete-stats">
+        <div className={`admin-stat${counts.pending > 0 ? ' warn' : ''}`}>
+          <b>{bn(counts.pending)}</b><span>অপেক্ষমাণ লিড</span>
+        </div>
+        <div className="admin-stat">
+          <b>৳{bn(potential)}</b><span>সম্ভাব্য মূল্য</span>
+        </div>
+        <div className="admin-stat">
+          <b>{bn(counts.converted)}</b><span>কনভার্টেড</span>
+        </div>
+        <div className="admin-stat">
+          <b>{bn(counts.discarded)}</b><span>বাদ দেওয়া</span>
+        </div>
+      </div>
+
+      {okMsg && <p className="save-ok">{okMsg}</p>}
+      {errMsg && <p className="form-error">{errMsg}</p>}
+
+      <div className="status-tabs inc-navpills">
         {TABS.map(([key, label]) => (
-          <button key={key} className="btn" onClick={() => setTab(key)}
-            style={tab === key ? { outline: '2px solid #2e1065' } : { opacity: 0.75 }}>
-            {label} ({counts[key] || 0})
+          <button
+            key={key}
+            type="button"
+            className={tab === key ? 'on' : ''}
+            onClick={() => setTab(key)}
+          >
+            {label} ({bn(counts[key] || 0)})
           </button>
         ))}
-      </p>
-      {shown.length === 0 && <p className="muted">এই তালিকায় কোনো লিড নেই।</p>}
-      {shown.map((l) => {
-        const wa = buildWhatsappLink(l, { template, site: shopName });
-        const itemLine = (l.items || []).map((it) => `${it.name} × ${it.quantity}`).join(', ');
-        return (
-          <div className="card" key={l.id}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <b>{l.customerName}</b>
-              {l.status === 'converted' && <span className="chip chip-ok">কনভার্টেড</span>}
-              {l.status === 'discarded' && <span className="chip chip-bad">বাদ দেওয়া</span>}
-              {l.status === 'pending' && <span className="chip chip-warn">অপেক্ষমাণ</span>}
-            </div>
-            <p style={{ margin: '6px 0' }}>
-              📞 <a href={`tel:${l.phone}`}>{l.phone}</a>
-              {l.address && <> · 🏠 {l.address}</>}
-            </p>
-            <p className="muted" style={{ margin: '4px 0' }}>
-              {itemLine && <>{itemLine} · </>}
-              মোট: <b>৳{l.subtotal}</b>
-              {l.pageSlug && <> · পেজ: {l.pageSlug}</>}
-              {' · '}{new Date(l.createdAt).toLocaleString()}
-            </p>
-            <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0 0' }}>
-              {l.status === 'pending' && wa && (
-                <a className="btn" href={wa} target="_blank" rel="noreferrer">💬 WhatsApp-এ রিকভার করুন</a>
-              )}
-              {l.status === 'pending' && (
-                <button className="btn" onClick={() => act(l.id, 'discarded')}>বাদ দিন</button>
-              )}
-              {l.status === 'discarded' && (
-                <button className="btn" onClick={() => act(l.id, 'pending')}>পুনরুদ্ধার করুন</button>
-              )}
-              {l.status !== 'converted' && (
-                <button className="btn" onClick={() => {
-                  if (window.confirm('লিডটি স্থায়ীভাবে মুছে ফেলবেন?')) act(l.id, 'delete');
-                }}>মুছুন</button>
-              )}
-            </p>
-          </div>
-        );
-      })}
+      </div>
+
+      {!loaded ? (
+        <p className="admin-empty">লোড হচ্ছে…</p>
+      ) : shown.length === 0 ? (
+        <p className="admin-empty">এই তালিকায় কোনো লিড নেই।</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="incomplete-table zebra-table">
+            <thead>
+              <tr>
+                <th>কাস্টমার</th>
+                <th>ঠিকানা</th>
+                <th>আইটেম</th>
+                <th>মোট</th>
+                <th>পেজ / সময়</th>
+                <th>স্ট্যাটাস</th>
+                <th>অ্যাকশন</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((l) => {
+                const wa = buildWhatsappLink(l, { template, site: shopName });
+                const itemLine = (l.items || [])
+                  .map((it) => `${it.name} × ${bn(it.quantity)}`)
+                  .join(', ');
+                const [chipClass, chipLabel] = STATUS_CHIP[l.status] || ['chip', l.status];
+                const busy = busyId === l.id;
+                return (
+                  <tr key={l.id}>
+                    <td>
+                      <b>{l.customerName || 'নাম নেই'}</b>
+                      <div className="cell-sub">
+                        {l.phone ? <a href={`tel:${l.phone}`}>{l.phone}</a> : '—'}
+                      </div>
+                    </td>
+                    <td>{l.address || <span className="muted">—</span>}</td>
+                    <td>{itemLine || <span className="muted">—</span>}</td>
+                    <td className="cell-total">৳{bn(l.subtotal)}</td>
+                    <td>
+                      {l.pageSlug ? <>/s/{l.pageSlug}</> : <span className="muted">—</span>}
+                      <div className="cell-sub">
+                        {new Date(l.createdAt).toLocaleString('bn-BD')}
+                      </div>
+                    </td>
+                    <td><span className={chipClass}>{chipLabel}</span></td>
+                    <td>
+                      {l.status === 'pending' && wa && (
+                        <a className="cta-btn add-btn" href={wa} target="_blank" rel="noreferrer">
+                          WhatsApp-এ রিকভার করুন
+                        </a>
+                      )}{' '}
+                      {l.status === 'pending' && (
+                        <button type="button" className="edit-btn" disabled={busy}
+                          onClick={() => act(l.id, 'discarded')}>
+                          বাদ দিন
+                        </button>
+                      )}{' '}
+                      {l.status === 'discarded' && (
+                        <button type="button" className="edit-btn" disabled={busy}
+                          onClick={() => act(l.id, 'pending')}>
+                          পুনরুদ্ধার করুন
+                        </button>
+                      )}{' '}
+                      {l.status !== 'converted' && (
+                        <button type="button" className="danger-btn" disabled={busy}
+                          onClick={() => {
+                            if (window.confirm('লিডটি স্থায়ীভাবে মুছে ফেলবেন?')) act(l.id, 'delete');
+                          }}>
+                          মুছুন
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

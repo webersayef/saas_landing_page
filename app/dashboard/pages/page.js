@@ -1,4 +1,8 @@
 'use client';
+// Pages list (demo pattern): page-head + "＋ নতুন পেজ" CTA, one
+// .order-card.product-row per page with inline row-action messages.
+// Creation lives at /dashboard/pages/new (template screenshot picker);
+// title editing lives in the editor — no prompt() rename here.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { TEMPLATES } from '@/lib/templates';
@@ -11,47 +15,95 @@ async function api(path, opts) {
   return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
+function templateName(templateId) {
+  return TEMPLATES.find((t) => t.id === templateId)?.name || templateId || '—';
+}
+
+function attachedCount(p) {
+  if (Array.isArray(p.productIds) && p.productIds.length) return p.productIds.length;
+  return p.productId ? 1 : 0;
+}
+
 export default function PagesPage() {
   const [pages, setPages] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ title: '', slug: '', templateId: 'classic-sales', productId: '' });
-  const [msg, setMsg] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const [errMsg, setErrMsg] = useState('');
+  // Inline per-row feedback: { [pageId]: { ok: bool, text } }
+  const [rowMsg, setRowMsg] = useState({});
+  const [busyId, setBusyId] = useState('');
 
   async function load() {
     const p = await api('/api/me/pages');
-    const pr = await api('/api/me/products');
     if (p.error) setErrMsg(p.error);
     else setPages(p.pages || []);
-    if (!pr.error) setProducts(pr.products || []);
+    setLoaded(true);
   }
   useEffect(() => { load(); }, []);
 
-  async function create(e) {
-    e.preventDefault();
-    setMsg('');
-    setErrMsg('');
-    const data = await api('/api/me/pages', { method: 'POST', body: JSON.stringify(form) });
-    // Phase 13: a failed create used to fail in total silence (no
-    // message at all) — the server's error is now always shown.
-    if (data.error) return setErrMsg(data.error);
-    if (data.page) {
-      setMsg(`পেজ তৈরি হয়েছে! লাইভ লিংক: /s/${data.page.slug}`);
-      setForm({ title: '', slug: '', templateId: 'classic-sales', productId: '' });
-      load();
+  function setMsg(id, ok, text) {
+    setRowMsg((prev) => ({ ...prev, [id]: { ok, text } }));
+  }
+
+  // Duplicate: create a fresh page from the same template carrying
+  // title + " (কপি)", the single/attached products and the delivery
+  // settings (POST /api/me/pages accepts all of those), then — when
+  // the source page's sections were edited away from the template
+  // defaults — PATCH the copied sections onto the new page so the
+  // copy is exact. The new row is inserted in place, no reload.
+  async function duplicate(page) {
+    setBusyId(page.id);
+    setMsg(page.id, true, '');
+    const body = {
+      title: `${page.title} (কপি)`,
+      templateId: page.templateId || 'classic-sales',
+      productId: page.productId || '',
+      productIds: Array.isArray(page.productIds) ? page.productIds : [],
+    };
+    if (page.delivery) body.delivery = page.delivery;
+    const data = await api('/api/me/pages', { method: 'POST', body: JSON.stringify(body) });
+    if (data.error || !data.page) {
+      setBusyId('');
+      return setMsg(page.id, false, data.error || 'কপি করা যায়নি। আবার চেষ্টা করুন।');
     }
+    let copy = data.page;
+    const srcSections = Array.isArray(page.sections) ? page.sections : [];
+    if (JSON.stringify(srcSections) !== JSON.stringify(copy.sections || [])) {
+      const patched = await api('/api/me/pages', {
+        method: 'PATCH',
+        body: JSON.stringify({ id: copy.id, sections: srcSections }),
+      });
+      if (patched.error) {
+        // The copy exists but with template-default sections — keep it
+        // in the list and say exactly what did not carry over.
+        setPages((prev) => {
+          const i = prev.findIndex((x) => x.id === page.id);
+          const next = [...prev];
+          next.splice(i + 1, 0, copy);
+          return next;
+        });
+        setBusyId('');
+        return setMsg(page.id, false, `কপি তৈরি হয়েছে, তবে সেকশনগুলো হুবহু কপি হয়নি: ${patched.error}`);
+      }
+      if (patched.page) copy = patched.page;
+    }
+    setPages((prev) => {
+      const i = prev.findIndex((x) => x.id === page.id);
+      const next = [...prev];
+      next.splice(i + 1, 0, copy);
+      return next;
+    });
+    setBusyId('');
+    setMsg(page.id, true, `কপি তৈরি হয়েছে: /s/${copy.slug}`);
   }
-  async function rename(page) {
-    const title = prompt('নতুন টাইটেল', page.title);
-    if (!title) return;
-    await api('/api/me/pages', { method: 'PATCH', body: JSON.stringify({ id: page.id, title }) });
-    load();
-  }
+
   async function remove(page) {
     if (!confirm(`"${page.title}" পেজটি মুছে ফেলবেন?`)) return;
-    setErrMsg('');
+    setBusyId(page.id);
     const data = await api('/api/me/pages', { method: 'DELETE', body: JSON.stringify({ id: page.id }) });
-    if (data.error) return setErrMsg(data.error);
+    setBusyId('');
+    // Phase 13: a failed delete surfaces the server's error inline on
+    // the row instead of failing in silence.
+    if (data.error) return setMsg(page.id, false, data.error);
     // Optimistic local removal + authoritative refetch — the item
     // leaves the screen immediately, reload or not.
     setPages((prev) => prev.filter((x) => x.id !== page.id));
@@ -60,57 +112,55 @@ export default function PagesPage() {
 
   return (
     <>
-      <h1>আমার ল্যান্ডিং পেজ</h1>
-      <div className="card">
-        <h3>১ ক্লিকে নতুন পেজ তৈরি করুন</h3>
-        <form onSubmit={create}>
-          <label>পেজের টাইটেল / শপের নাম</label>
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="যেমন: আমার অর্গানিক শপ" />
-          <label>লিংকের নাম (স্লাগ) — খালি রাখলে টাইটেল থেকে তৈরি হবে</label>
-          <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="my-shop" />
-          <label>টেমপ্লেট — প্রিভিউ দেখে বেছে নিন (পরে এডিটরে সব সেকশন বদলানো যাবে)</label>
-          <div className="tpl-pick-grid">
-            {TEMPLATES.map((t) => (
-              <div key={t.id} role="button" tabIndex={0}
-                className={`tpl-pick${form.templateId === t.id ? ' selected' : ''}`}
-                onClick={() => setForm({ ...form, templateId: t.id })}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setForm({ ...form, templateId: t.id }); } }}>
-                <div className="tpl-pick-preview">
-                  <iframe src={`/preview/${t.id}`} title={`${t.name} প্রিভিউ`} loading="lazy" tabIndex={-1} />
-                </div>
-                <div className="tpl-pick-body">
-                  <b>{t.name}</b>
-                  {t.isNew && <span className="chip chip-ok">নতুন</span>}
-                  <p>{t.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <label>প্রোডাক্ট</label>
-          <select value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
-            <option value="">— প্রোডাক্ট ছাড়া —</option>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.name} (৳{p.price})</option>)}
-          </select>
-          <p><button className="btn" type="submit">পেজ তৈরি করুন</button></p>
-          {msg && <p className="ok">{msg}</p>}
-          {errMsg && <p className="error">{errMsg}</p>}
-        </form>
+      <div className="page-head">
+        <h1 className="page-title">আমার ল্যান্ডিং পেজ</h1>
+        <Link className="cta-btn add-btn" href="/dashboard/pages/new">＋ নতুন পেজ</Link>
       </div>
-      {pages.map((p) => (
-        <div className="card" key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <div>
-            <b>{p.title}</b><br />
-            <a href={`/s/${p.slug}`} target="_blank" rel="noreferrer">/s/{p.slug}</a>
-            <span className="muted"> — {p.sections.length}টি সেকশন</span>
+
+      {errMsg && <p className="form-error">{errMsg}</p>}
+
+      {pages.map((p) => {
+        const cd = p.customDomain || null;
+        const msg = rowMsg[p.id];
+        return (
+          <div className="order-card product-row" key={p.id}>
+            <div>
+              <b>{p.title}</b>{' '}
+              <a className="page-tag" href={`/s/${p.slug}`} target="_blank" rel="noreferrer">/s/{p.slug}</a>
+              {cd && (
+                <span className={`active-badge ${cd.status === 'active' ? 'on' : 'off'}`}>
+                  {cd.hostname} — {cd.status === 'active' ? 'সক্রিয়' : 'অপেক্ষমাণ'}
+                </span>
+              )}
+              <div className="muted">
+                টেমপ্লেট: {templateName(p.templateId)} · {(p.sections || []).length}টি সেকশন ·{' '}
+                {attachedCount(p)}টি প্রোডাক্ট সংযুক্ত
+              </div>
+              {msg?.text && (
+                <div className={`row-action-msg ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div>
+              )}
+            </div>
+            <div className="product-actions">
+              <Link className="edit-btn" href={`/dashboard/pages/${p.id}/edit`}>এডিট করুন</Link>
+              <a className="edit-btn" href={`/s/${p.slug}`} target="_blank" rel="noreferrer">লাইভ দেখুন</a>
+              <button type="button" className="edit-btn" disabled={busyId === p.id}
+                onClick={() => duplicate(p)}>
+                {busyId === p.id ? 'অপেক্ষা করুন…' : 'ডুপ্লিকেট'}
+              </button>
+              <button type="button" className="danger-btn" disabled={busyId === p.id}
+                onClick={() => remove(p)}>মুছুন</button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Link className="btn small" href={`/dashboard/pages/${p.id}/edit`}>এডিট করুন</Link>
-            <button className="btn secondary small" onClick={() => rename(p)}>টাইটেল বদলান</button>
-            <button className="btn danger small" onClick={() => remove(p)}>মুছুন</button>
-          </div>
-        </div>
-      ))}
-      {pages.length === 0 && <p className="muted">এখনো কোনো পেজ তৈরি হয়নি।</p>}
+        );
+      })}
+
+      {loaded && pages.length === 0 && !errMsg && (
+        <p className="admin-empty">
+          এখনো কোনো পেজ তৈরি হয়নি।{' '}
+          <Link href="/dashboard/pages/new">প্রথম পেজটি তৈরি করুন</Link>
+        </p>
+      )}
+      {!loaded && <p className="muted">লোড হচ্ছে…</p>}
     </>
   );
 }

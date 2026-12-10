@@ -2,7 +2,10 @@
 // Media library picker modal (Phase 9) — ported from the demo's
 // MediaPicker. Loads the TENANT's own uploads from /api/me/media,
 // lets them tick one or more images, and can upload new files
-// straight into the library. Calls onPick([url, ...]).
+// straight into the library (appended in place from the upload
+// response, auto-picked). Calls onPick([url, ...]).
+// Dashboard parity: same media-cell markup as the library page,
+// demo modal classes, form-error feedback.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export default function MediaPicker({ open, onClose, onPick }) {
@@ -52,6 +55,8 @@ export default function MediaPicker({ open, onClose, onPick }) {
     if (!files.length) return;
     setUploading(true);
     setError('');
+    const uploaded = [];
+    let needRefetch = false;
     try {
       for (const file of files) {
         const form = new FormData();
@@ -61,21 +66,37 @@ export default function MediaPicker({ open, onClose, onPick }) {
         // eslint-disable-next-line no-await-in-loop
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'upload failed');
+        // Upload returns { ok, url, media } — append the record in
+        // place; only refetch if a response ever lacks the record.
+        if (data.media && data.media.id) uploaded.push(data.media);
+        else needRefetch = true;
       }
-      await load();
     } catch (err) {
       setError(err.message === 'upload failed' ? 'আপলোড করা যায়নি, আবার চেষ্টা করুন।' : err.message);
     } finally {
+      if (uploaded.length) {
+        setItems((prev) => {
+          const known = new Set(prev.map((x) => x.id));
+          return [...uploaded.filter((m) => !known.has(m.id)), ...prev];
+        });
+        setPicked((prev) => new Set([...prev, ...uploaded.map((m) => m.url)]));
+      }
+      if (needRefetch) await load();
       setUploading(false);
     }
   }
 
   return (
-    <div className="media-modal-backdrop" role="dialog" aria-modal="true">
+    <div
+      className="media-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div className="media-modal">
         <div className="media-modal-head">
           <strong>মিডিয়া থেকে বাছুন</strong>
-          <span style={{ display: 'flex', gap: 8 }}>
+          <span className="media-upload-row">
             <input
               ref={fileRef}
               type="file"
@@ -84,19 +105,19 @@ export default function MediaPicker({ open, onClose, onPick }) {
               hidden
               onChange={handleUpload}
             />
-            <button type="button" className="btn secondary small" disabled={uploading}
+            <button type="button" className="dash-btn alt" disabled={uploading}
               onClick={() => fileRef.current && fileRef.current.click()}>
               {uploading ? 'আপলোড হচ্ছে…' : 'নতুন আপলোড'}
             </button>
-            <button type="button" className="btn danger small" onClick={onClose}>বন্ধ করুন</button>
+            <button type="button" className="dash-btn alt" onClick={onClose}>বন্ধ করুন</button>
           </span>
         </div>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p className="form-error">{error}</p>}
         {loading ? (
           <p className="muted">লোড হচ্ছে…</p>
         ) : items.length === 0 ? (
-          <p className="muted">মিডিয়া লাইব্রেরিতে এখনো কোনো ছবি নেই — "নতুন আপলোড" দিয়ে যোগ করুন।</p>
+          <p className="admin-empty">মিডিয়া লাইব্রেরিতে এখনো কোনো ছবি নেই — &quot;নতুন আপলোড&quot; দিয়ে যোগ করুন।</p>
         ) : (
           <div className="media-grid">
             {items.map((m) => (
@@ -106,8 +127,10 @@ export default function MediaPicker({ open, onClose, onPick }) {
                 className={'media-cell' + (picked.has(m.url) ? ' picked' : '')}
                 onClick={() => toggle(m.url)}
                 title={m.name || m.url}
+                aria-pressed={picked.has(m.url)}
               >
                 <img src={m.url} alt={m.name || ''} loading="lazy" />
+                <span className="media-name">{m.name || 'ছবি'}</span>
                 {picked.has(m.url) && <span className="media-picked">✓</span>}
               </button>
             ))}
@@ -116,9 +139,10 @@ export default function MediaPicker({ open, onClose, onPick }) {
 
         <div className="media-modal-foot">
           <span className="muted">{picked.size}টি ছবি বাছাই হয়েছে</span>
+          <button type="button" className="dash-btn alt" onClick={onClose}>বাতিল</button>
           <button
             type="button"
-            className="btn"
+            className="cta-btn add-btn"
             disabled={picked.size === 0}
             onClick={() => { onPick([...picked]); onClose(); }}
           >
