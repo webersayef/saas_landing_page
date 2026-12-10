@@ -3,6 +3,7 @@ import { getPageBySlug, getProductById, getUserById } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import SectionRenderer from '@/components/SectionRenderer';
 import { visibleSections } from '@/lib/page-sections';
+import { getIncompleteSettings } from '@/lib/incomplete';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,10 @@ export default async function PublicPage({ params }) {
   }
 
   const product = page.productId ? await getProductById(page.productId) : null;
+  // Phase 6B: the tenant's incomplete-orders capture config rides
+  // down to the order form (inert when the module is off).
+  const inc = getIncompleteSettings(owner);
+  const capture = { enabled: inc.enabled, delaySeconds: inc.captureDelaySeconds };
   return (
     <main>
       {owner.pixelId && (
@@ -47,7 +52,7 @@ export default async function PublicPage({ params }) {
         </>
       )}
       {visibleSections(page.sections).map((section, i) => (
-        <SectionRenderer key={i} section={section} page={page} product={product} />
+        <SectionRenderer key={i} section={section} page={page} product={product} capture={capture} />
       ))}
       <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
         {owner.shopName || page.title} — ক্যাশ অন ডেলিভারি সারা দেশে

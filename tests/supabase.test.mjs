@@ -12,6 +12,7 @@ import http from 'node:http';
 const tables = {
   saas_users: [], saas_pages: [], saas_products: [], saas_orders: [],
   saas_ledger: [], saas_deposits: [], saas_email_outbox: [], saas_settings: [],
+  saas_incomplete_leads: [],
 };
 
 function matches(row, searchParams) {
@@ -258,6 +259,49 @@ test('supabase: phase6a order fields + per-tenant cooldown + modules round-trip'
   // courier defaults include the Phase 6A Pathao fields
   assert.equal(aBack.courier.pathaoStoreId, '');
   assert.ok('pathaoDefaultCityId' in aBack.courier);
+});
+
+test('supabase: phase6b incomplete leads round-trip (upsert/convert/isolation)', async () => {
+  const a = await makeUser(0, 30);
+  const b = await makeUser(0, 30);
+  const page = await makePage(a, 'sb-6b-shop');
+  const cap = (userId, over = {}) => store.upsertIncompleteLeadForUser({
+    userId, pageId: page.id, pageSlug: page.slug, sessionId: 'sess-sb6b0001',
+    customerName: 'রহিম', phone: '01712345678', address: 'ঢাকা',
+    items: [{ productId: 'p1', name: 'প্রোডাক্ট', price: 500, quantity: 1 }],
+    subtotal: 500, ...over,
+  });
+  const first = await cap(a.id);
+  assert.equal(first.created, true);
+  assert.equal(first.lead.status, 'pending');
+  const refreshed = await cap(a.id, { customerName: 'রহিম উদ্দিন', subtotal: 900 });
+  assert.equal(refreshed.created, false);
+  assert.equal(refreshed.lead.id, first.lead.id);
+  assert.equal(refreshed.lead.customerName, 'রহিম উদ্দিন');
+  assert.equal(refreshed.lead.subtotal, 900);
+  assert.equal(tables.saas_incomplete_leads.length, 1);
+  // row mapping: snake_case columns on the wire
+  const row = tables.saas_incomplete_leads[0];
+  assert.equal(row.user_id, a.id);
+  assert.equal(row.session_id, 'sess-sb6b0001');
+  assert.equal(row.page_slug, 'sb-6b-shop');
+  // phone-fallback lookup + conversion persist through PostgREST
+  const byPhone = await store.findIncompleteLeadByPhoneForUser(a.id, '01712345678');
+  assert.equal(byPhone.id, first.lead.id);
+  const conv = await store.updateIncompleteLeadForUser(first.lead.id, a.id, {
+    status: 'converted', convertedOrderId: '00000000-0000-0000-0000-0000000000aa',
+  });
+  assert.equal(conv.status, 'converted');
+  assert.equal(await store.findIncompleteLeadByPhoneForUser(a.id, '01712345678'), null);
+  // converted is terminal for capture; tenant B is fully isolated
+  const again = await cap(a.id, { customerName: 'বদল' });
+  assert.equal(again.skipped, true);
+  assert.equal(again.lead.customerName, 'রহিম উদ্দিন');
+  assert.equal((await store.listIncompleteLeadsByUser(b.id)).length, 0);
+  assert.equal(await store.updateIncompleteLeadForUser(first.lead.id, b.id, { status: 'discarded' }), null);
+  assert.equal(await store.deleteIncompleteLeadForUser(first.lead.id, b.id), false);
+  assert.equal(await store.deleteIncompleteLeadForUser(first.lead.id, a.id), true);
+  assert.equal(tables.saas_incomplete_leads.length, 0);
 });
 
 test('supabase: billing deduction via fake PostgREST', async () => {

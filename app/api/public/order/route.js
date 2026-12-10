@@ -10,11 +10,14 @@ import { NextResponse } from 'next/server';
 import {
   getPageBySlug, getProductById, createOrder, getUserById,
   findRecentOrderByPhoneForUser,
+  getIncompleteLeadBySessionForUser, findIncompleteLeadByPhoneForUser,
+  updateIncompleteLeadForUser,
 } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import {
   normalizeBdPhone, getProtectionSettings, evaluateProtection,
 } from '@/lib/order-protection';
+import { getIncompleteSettings } from '@/lib/incomplete';
 
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
@@ -60,5 +63,26 @@ export async function POST(req) {
     quantity: qty, total: subtotal,
     items, subtotal, deliveryCharge: 0, ip,
   });
+
+  // Phase 6B: Incomplete Orders auto-conversion (the demo's
+  // two-layer match — session first, phone as fallback), scoped to
+  // THIS tenant. Best-effort throughout: a conversion failure never
+  // affects the placed order.
+  try {
+    if (getIncompleteSettings(owner).enabled) {
+      let lead = body.sessionId
+        ? await getIncompleteLeadBySessionForUser(owner.id, String(body.sessionId))
+        : null;
+      if (!lead || lead.status !== 'pending') {
+        lead = await findIncompleteLeadByPhoneForUser(owner.id, phone);
+      }
+      if (lead && lead.status === 'pending') {
+        await updateIncompleteLeadForUser(lead.id, owner.id, {
+          status: 'converted', convertedOrderId: order.id,
+        });
+      }
+    }
+  } catch { /* conversion is a nice-to-have; the order already stands */ }
+
   return NextResponse.json({ ok: true, orderId: order.id });
 }

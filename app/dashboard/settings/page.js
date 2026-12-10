@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getProtectionSettings } from '@/lib/order-protection';
+import { getIncompleteSettings, DEFAULT_WHATSAPP_TEMPLATE } from '@/lib/incomplete';
 
 export default function SettingsPage() {
   const [form, setForm] = useState(null);
   const [courierSet, setCourierSet] = useState({});
+  const [telegramTokenSet, setTelegramTokenSet] = useState(false);
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
@@ -15,8 +17,10 @@ export default function SettingsPage() {
           pixelId: d.user.pixelId || '',
           courier: d.user.courier || {},
           protection: getProtectionSettings(d.user),
+          incomplete: { ...getIncompleteSettings(d.user), telegramBotToken: '' },
         });
         setCourierSet(d.user.courierSet || {});
+        setTelegramTokenSet(!!d.user.incompleteTelegramTokenSet);
       }
     });
   }, []);
@@ -29,7 +33,7 @@ export default function SettingsPage() {
         shopName: form.shopName,
         pixelId: form.pixelId,
         courier: form.courier,
-        modules: { protection: form.protection },
+        modules: { protection: form.protection, incomplete: form.incomplete },
       }),
     });
     setMsg(res.ok ? 'সেভ হয়েছে।' : 'সেভ হয়নি, আবার চেষ্টা করুন।');
@@ -40,6 +44,8 @@ export default function SettingsPage() {
   const setC = (k) => (e) => setForm({ ...form, courier: { ...c, [k]: e.target.value } });
   const pr = form.protection;
   const setP = (k, v) => setForm({ ...form, protection: { ...pr, [k]: v } });
+  const inc = form.incomplete;
+  const setI = (k, v) => setForm({ ...form, incomplete: { ...inc, [k]: v } });
   const secretPh = (k) => (courierSet[k] ? '•••••• সেট করা আছে — বদলাতে নতুন মান লিখুন' : '');
 
   return (
@@ -101,6 +107,39 @@ export default function SettingsPage() {
           <textarea value={pr.blockedIps} onChange={(e) => setP('blockedIps', e.target.value)} rows={2} />
           <label>সন্দেহজনক ফোন নম্বর (প্রতি লাইনে একটি — অর্ডার লিস্টে Verify চিহ্ন দেখাবে, অর্ডার আটকাবে না)</label>
           <textarea value={pr.blockedPhones} onChange={(e) => setP('blockedPhones', e.target.value)} rows={2} />
+        </div>
+        <div className="card">
+          <h3>ইনকমপ্লিট অর্ডার (অসম্পূর্ণ অর্ডার রিকভারি)</h3>
+          <label>
+            <input type="checkbox" checked={!!inc.enabled} onChange={(e) => setI('enabled', e.target.checked)} style={{ width: 'auto', marginRight: 8 }} />
+            ইনকমপ্লিট অর্ডার ধরা চালু রাখুন — কাস্টমার ফর্ম পূরণ করে অর্ডার না করলেও তার নাম/ফোন সেভ থাকবে
+          </label>
+          <label>ক্যাপচার দেরি (সেকেন্ড) — ফর্মে লেখা থামার কতক্ষণ পর সেভ হবে</label>
+          <input type="number" min="5" max="300" value={inc.captureDelaySeconds}
+            onChange={(e) => setI('captureDelaySeconds', e.target.value)} />
+          <label>WhatsApp রিকভারি মেসেজ (খালি রাখলে ডিফল্ট মেসেজ যাবে — {'{name}'}, {'{product}'}, {'{site}'} বদলে আসল মান বসবে)</label>
+          <textarea value={inc.whatsappTemplate} onChange={(e) => setI('whatsappTemplate', e.target.value)} rows={4} />
+          <p style={{ margin: '4px 0' }}>
+            <button type="button" className="btn" onClick={() => setI('whatsappTemplate', DEFAULT_WHATSAPP_TEMPLATE)}>
+              ডিফল্ট মেসেজ ফিরিয়ে আনুন
+            </button>
+          </p>
+          <label>আপনার WhatsApp নম্বর (শুধু নিজের রেফারেন্সের জন্য)</label>
+          <input value={inc.businessWhatsapp} onChange={(e) => setI('businessWhatsapp', e.target.value)} placeholder="01XXXXXXXXX" />
+          <label>পুরনো লিড কতদিন রাখবেন (দিন) — এর বেশি পুরনো অপেক্ষমাণ লিড অটো মুছে যাবে</label>
+          <input type="number" min="1" max="365" value={inc.retentionDays}
+            onChange={(e) => setI('retentionDays', e.target.value)} />
+          <h4 style={{ margin: '16px 0 6px' }}>Telegram অ্যালার্ট (নতুন লিড এলে)</h4>
+          <label>Bot Token</label>
+          <input value={inc.telegramBotToken} onChange={(e) => setI('telegramBotToken', e.target.value)}
+            placeholder={telegramTokenSet ? '•••••• সেট করা আছে — বদলাতে নতুন টোকেন লিখুন' : 'যেমন: 123456:ABC-DEF…'} autoComplete="off" />
+          <label>Chat ID</label>
+          <input value={inc.telegramChatId} onChange={(e) => setI('telegramChatId', e.target.value)} placeholder="যেমন: 123456789" />
+          <label>
+            <input type="checkbox" checked={!!inc.telegramAlertNewLead} onChange={(e) => setI('telegramAlertNewLead', e.target.checked)} style={{ width: 'auto', marginRight: 8 }} />
+            নতুন ইনকমপ্লিট লিড এলেই Telegram-এ অ্যালার্ট পাঠান
+          </label>
+          <p className="muted">নিজের Telegram বট বানিয়ে (BotFather) টোকেন ও Chat ID বসান — অ্যালার্ট আপনার নিজের বট থেকেই যাবে।</p>
         </div>
         {msg && <p className="ok">{msg}</p>}
         <button className="btn" type="submit">সেভ করুন</button>

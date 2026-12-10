@@ -7,7 +7,9 @@ import {
   listProductsByUser, createProduct, updateProductForUser, deleteProductForUser,
   listOrdersByUser, updateOrderStatusForUser,
   listDepositsByUser, createDeposit, listLedgerByUser, updateUser,
+  listIncompleteLeadsByUser, updateIncompleteLeadForUser, deleteIncompleteLeadForUser,
 } from '@/lib/store';
+import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
 import { buildSections, uniqueSlug } from '@/lib/templates';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
@@ -41,6 +43,18 @@ export async function GET(req, { params }) {
   if (resource === 'pages') return NextResponse.json({ pages: await listPagesByUser(user.id) });
   if (resource === 'products') return NextResponse.json({ products: await listProductsByUser(user.id) });
   if (resource === 'orders') return NextResponse.json({ orders: await listOrdersByUser(user.id) });
+  if (resource === 'incomplete') {
+    // Phase 6B: the tenant's captured incomplete-order leads, newest
+    // first, plus the effective WhatsApp template for recovery links.
+    const leads = await listIncompleteLeadsByUser(user.id);
+    const counts = { pending: 0, converted: 0, discarded: 0 };
+    for (const l of leads) if (counts[l.status] !== undefined) counts[l.status] += 1;
+    return NextResponse.json({
+      leads, counts,
+      whatsappTemplate: effectiveWhatsappTemplate(getIncompleteSettings(user)),
+      shopName: user.shopName || '',
+    });
+  }
   if (resource === 'wallet') {
     return NextResponse.json({
       balance: user.walletBalance,
@@ -111,6 +125,17 @@ export async function PATCH(req, { params }) {
     const order = await updateOrderStatusForUser(body.id, user.id, String(body.status || 'pending'));
     return order ? NextResponse.json({ order }) : err('অর্ডার পাওয়া যায়নি।', 404);
   }
+  if (resource === 'incomplete') {
+    // Discard / restore only — 'converted' is terminal (set by the
+    // order endpoint, never by hand).
+    const status = String(body.status || '');
+    if (status !== 'discarded' && status !== 'pending') return err('অবৈধ স্ট্যাটাস।');
+    const current = (await listIncompleteLeadsByUser(user.id)).find((l) => l.id === body.id);
+    if (!current) return err('লিড পাওয়া যায়নি।', 404);
+    if (current.status === 'converted') return err('কনভার্টেড লিড বদলানো যায় না।');
+    const lead = await updateIncompleteLeadForUser(body.id, user.id, { status });
+    return lead ? NextResponse.json({ lead }) : err('লিড পাওয়া যায়নি।', 404);
+  }
   if (resource === 'settings') {
     const patch = {};
     if (body.shopName != null) patch.shopName = String(body.shopName).trim();
@@ -147,6 +172,35 @@ export async function PATCH(req, { params }) {
         if ('blockedPhones' in p) next.blockedPhones = String(p.blockedPhones || '').slice(0, 2000);
         mods.protection = next;
       }
+      const inc = body.modules.incomplete;
+      if (inc && typeof inc === 'object') {
+        // Phase 6B: incomplete-orders module config. The bot token is
+        // a secret: it is masked ('') in API responses, so an empty
+        // submitted token means "keep the existing one" (the courier
+        // pattern); an explicit null clears it.
+        const next = { ...(mods.incomplete || {}) };
+        for (const k of ['enabled', 'telegramAlertNewLead']) {
+          if (k in inc) next[k] = !!inc[k];
+        }
+        if ('captureDelaySeconds' in inc) {
+          const n = Number(inc.captureDelaySeconds);
+          next.captureDelaySeconds = Number.isFinite(n) && n > 0 ? Math.min(300, Math.max(5, Math.trunc(n))) : 30;
+        }
+        if ('retentionDays' in inc) {
+          const n = Number(inc.retentionDays);
+          next.retentionDays = Number.isFinite(n) && n > 0 ? Math.min(365, Math.trunc(n)) : 30;
+        }
+        if ('whatsappTemplate' in inc) next.whatsappTemplate = String(inc.whatsappTemplate || '').slice(0, 1000);
+        if ('businessWhatsapp' in inc) next.businessWhatsapp = String(inc.businessWhatsapp || '').slice(0, 32);
+        if ('telegramChatId' in inc) next.telegramChatId = String(inc.telegramChatId || '').slice(0, 64);
+        if ('telegramBotToken' in inc) {
+          if (inc.telegramBotToken === null) next.telegramBotToken = '';
+          else if (String(inc.telegramBotToken || '').trim()) {
+            next.telegramBotToken = String(inc.telegramBotToken).trim().slice(0, 200);
+          }
+        }
+        mods.incomplete = next;
+      }
       patch.modules = mods;
     }
     return NextResponse.json({ user: publicUser(await updateUser(user.id, patch)) });
@@ -166,6 +220,10 @@ export async function DELETE(req, { params }) {
   if (resource === 'products') {
     return (await deleteProductForUser(id, user.id))
       ? NextResponse.json({ ok: true }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
+  }
+  if (resource === 'incomplete') {
+    return (await deleteIncompleteLeadForUser(id, user.id))
+      ? NextResponse.json({ ok: true }) : err('লিড পাওয়া যায়নি।', 404);
   }
   return err('পাওয়া যায়নি।', 404);
 }

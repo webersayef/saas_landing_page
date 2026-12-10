@@ -428,3 +428,136 @@ order read এখন normalize করে, write-ও canonical মানেই �
   নোট: JSON মোডে পুরনো user রেকর্ডে নতুন courier কীগুলো settings
   প্রথম সেভের পরেই আসে (Supabase মোডে userFromRow ডিফল্ট merge করে;
   settings UI সব জায়গায় `|| ''` guard ব্যবহার করে)।
+
+## Phase 6B — Incomplete Orders (demo থেকে পোর্ট)
+
+সোর্স: `~/workspace/nextjs-landing-demo` (PORT-MAP §2 অনুযায়ী)।
+সবকিছু **per-tenant**: capture শুধু ওই পেজের মালিকের তালিকাতেই যায়,
+conversion/config/Telegram — সবই tenant-scoped।
+
+### মডেল / সিদ্ধান্ত
+- Lead status: `pending` (ক্যাপচার হওয়া, actionable) → `converted`
+  (আসল অর্ডার এসেছে) / `discarded` (tenant বাদ দিয়েছে)। Demo-র
+  contacted/fake/no_response স্ট্যাটাসগুলো এই ফেজে নেওয়া হয়নি —
+  SaaS ড্যাশবোর্ডে তিন-ট্যাব (অপেক্ষমাণ/কনভার্টেড/বাদ দেওয়া) মডেলই
+  যথেষ্ট; লাগলে পরে যোগ করা যাবে।
+- **Converted + discarded দুটোই capture-এর জন্য terminal:** demo-তে
+  শুধু converted immutable ছিল; discarded-কেও একই নিয়ম দেওয়া হয়েছে
+  যাতে খোলা থাকা checkout ট্যাব tenant-এর বাদ দেওয়া লিড ফিরিয়ে
+  আনতে না পারে।
+- **Module ডিফল্ট ON** (6A protection-এর মতোই যুক্তি: demo-তে
+  opt-in, SaaS tenant non-technical বলে ডিফল্ট চালু; Settings থেকে
+  বন্ধ করা যায়)।
+- **Phone:** demo raw phone validate করে; SaaS অর্ডার ফ্লোর মতোই
+  capture-এও আগে normalize (+880/স্পেস/ড্যাশ → 01… ফর্ম), তারপর
+  validate — যাতে capture ও order একই phone সংরক্ষণ করে এবং
+  phone-fallback conversion মিলতে পারে।
+- **Items/subtotal:** demo client items পাঠায় ও server recompute
+  করে; SaaS পেজে একটাই product বলে client শুধু quantity পাঠায়,
+  items + subtotal server-ই page-এর product থেকে বানায় (client-এর
+  পাঠানো দাম পড়াই হয় না)।
+- **{site} placeholder:** demo-তে window.location.host; SaaS-এ
+  tenant-এর shopName (multi-tenant হোস্ট অর্থহীন বলে)।
+- **Abuse posture (demo parity):** আলাদা rate-limiter নেই — demo-র
+  মতোই bound হলো (tenant, session) upsert: একটা ব্রাউজার সেশন যত
+  বারই পোস্ট করুক, একটাই lead row দখল করতে পারে; সাথে কঠোর
+  validation + field length-cap + subscription-locked হলে 410।
+- **Telegram all-orders alert** (demo-র দ্বিতীয় toggle) এই ফেজে
+  নেওয়া হয়নি — শুধু new-lead alert; settings-এ জায়গা রাখা আছে।
+
+### নতুন ফাইল
+- `lib/incomplete.js` — pure: `getIncompleteSettings` (user.modules
+  .incomplete ওপর defaults + clamp), `DEFAULT_WHATSAPP_TEMPLATE`
+  (demo থেকে হুবহু), `effectiveWhatsappTemplate`,
+  `whatsappDigits` (01… → 8801…), `buildWhatsappLink`
+  ({name}/{product}/{site}/{phone}/{total} placeholder)
+- `lib/telegram.js` — demo-র sendTelegramMessage পোর্ট: per-tenant
+  {token, chatId} প্যারামিটার, কখনো throw করে না, config না থাকলে
+  silently skip, `TELEGRAM_API_BASE` env override (tests)
+- `app/api/public/incomplete/route.js` — capture endpoint: body
+  text-first parse (beacon-compatible), slug → tenant resolve,
+  locked/suspended → 410, module gate → 403, retention fire-and-
+  forget, sessionId 8–80 / নাম ≥2 / phone validate, server-side
+  items+subtotal, upsert, created হলে + toggle থাকলে Telegram
+- `app/dashboard/incomplete/page.js` — tenant ড্যাশবোর্ড: তিন ট্যাব
+  (count সহ), সম্ভাব্য মূল্য (pending subtotal-এর যোগ), প্রতি লিডে
+  নাম/ফোন (tel:)/ঠিকানা/items/মোট/পেজ/সময় + status chip,
+  WhatsApp রিকভারি লিংক, বাদ দিন / পুনরুদ্ধার / মুছুন
+- `tests/phase6b.test.mjs` — নতুন ৮টি টেস্ট (নিচে)
+
+### বদলেছে
+- `lib/store.js` — নতুন resource `incompleteLeads` (JSON EMPTY-তে
+  যোগ): leadFromRow/leadToRow; `upsertIncompleteLeadForUser`
+  (session-keyed, terminal-status skip), `getIncompleteLeadBy
+  SessionForUser`, `findIncompleteLeadByPhoneForUser` (newest
+  pending; same-ms tie-তে later-insert জেতে — deterministic),
+  `listIncompleteLeadsByUser`, `updateIncompleteLeadForUser`,
+  `deleteIncompleteLeadForUser`, `deleteStaleIncompleteLeads
+  ForUser` (retention) — সব userId-scoped, দুই backend-এই
+- `lib/auth-server.js` — publicUser এখন modules.incomplete-এর
+  telegramBotToken মাস্ক করে (clone করে) + `incompleteTelegram
+  TokenSet` ফ্ল্যাগ (courier "…Set" pattern)
+- `components/OrderForm.js` — silent capture (demo-র হুবহু
+  mechanism): localStorage `ioc_session_id` mint/restore,
+  name ≥2 + valid phone হলেই payload, configured delay-তে
+  debounce POST (signature dedupe), pagehide-এ sendBeacon,
+  অর্ডার সফল হলে `ioc_completed_session` ফ্ল্যাগ + order POST-এ
+  sessionId পাঠানো; capture সবসময় fire-and-forget
+- `components/SectionRenderer.js`, `app/s/[slug]/page.js` —
+  owner-এর capture config ({enabled, delaySeconds}) prop দিয়ে
+  OrderForm পর্যন্ত; locked পেজে আগের মতোই ফর্ম আসে না
+- `app/api/public/order/route.js` — অর্ডার সেভের পর auto-convert:
+  sessionId মিললে সেই lead, না মিললে একই phone-এর newest pending
+  lead → converted + convertedOrderId; best-effort try/catch —
+  অর্ডার কখনো আটকায় না
+- `app/api/me/[resource]/route.js` — নতুন resource `incomplete`:
+  GET (leads + counts + effective WhatsApp template + shopName),
+  PATCH (discard/restore; converted terminal), DELETE; settings
+  PATCH-এ modules.incomplete whitelist (toggles, delay 5–300
+  clamp, retention 1–365, template ≤1000, bot token keep-on-empty
+  / null-এ clear)
+- `app/dashboard/settings/page.js` — "ইনকমপ্লিট অর্ডার" কার্ড:
+  on/off, capture delay, WhatsApp template + ডিফল্ট ফিরিয়ে আনার
+  বাটন, business WhatsApp (reference), retention days, Telegram
+  bot token (masked placeholder) / chat ID / new-lead alert toggle
+- `app/dashboard/layout.js` — নেভে "ইনকমপ্লিট অর্ডার" আইটেম
+- `supabase-saas-setup.sql` — নতুন টেবিল `saas_incomplete_leads`
+  (id, user_id FK cascade, page_id FK set null, page_slug,
+  session_id, customer_name, phone, address, items jsonb,
+  subtotal, status, converted_order_id FK set null, created_at,
+  updated_at) + user index + **unique (user_id, session_id)**
+  index — idempotent, পুরনো ডাটাবেসে ফাইলটা আবার রান করলেই হবে
+- `tests/supabase.test.mjs` — fake PostgREST-এ `saas_incomplete
+  _leads` টেবিল + 6B round-trip টেস্ট (upsert/refresh/convert/
+  isolation/row mapping)
+
+### যাচাই (2026-12-10)
+- `npm test` — **73/73 পাস** (আগের 64 + phase6b 8 + supabase 6B 1):
+  config defaults/clamps, WhatsApp link (default template fallback,
+  placeholder, 880 conversion, invalid phone → ''), upsert
+  create→refresh (একটাই row), converted/discarded terminal,
+  **per-tenant isolation (একই session অন্য দোকানে আলাদা lead,
+  cross-tenant patch/delete অসম্ভব)**, session→phone দুই স্তরের
+  conversion lookup, retention (stale pending মুছে যায়, converted
+  থাকে), Telegram payload (stubbed fetch — URL/body হুবহু,
+  unconfigured-তে skip, failure-তে no-throw), Supabase round-trip
+- `npm run build` — সবুজ; নতুন রুট /dashboard/incomplete ও
+  /api/public/incomplete কম্পাইল হয়েছে
+- লোকাল প্রোডাকশন স্মোক (curl; demo-shop + দ্বিতীয় tenant
+  shop-two): ① capture POST → demo tenant-এর লিস্টে lead
+  (subtotal server-recomputed ৳2500 = 1250×2) ② একই phone+session
+  shop-two-তে capture → আলাদা lead (৳800), demo-র তালিকায় আসেনি
+  ③ ভুল phone → 400, অজানা slug → 404 ④ sessionId সহ আসল অর্ডার
+  → lead **converted** (convertedOrderId সেট) ⑤ sessionId ছাড়া
+  অন্য phone-এ অর্ডার → phone-fallback-এ **converted** ⑥ tenant2-র
+  lead অপরিবর্তিত pending ⑦ /dashboard/incomplete ও settings পেজ
+  200; public পেজের flight payload-এ capture config
+  (delaySeconds: 30) OrderForm পর্যন্ত পৌঁছেছে। স্মোক শেষে
+  data/store.json ব্যাকআপ থেকে হুবহু রিস্টোর (diff যাচাই)।
+- যাচাই হয়নি: আসল Telegram delivery (token/chat ছাড়া পাঠানো
+  যায় না — payload stubbed fetch দিয়েই টেস্ট, demo-তেও একই
+  অবস্থা); ব্রাউজারে capture-এর আসল debounce/beacon আচরণ ও
+  incomplete পেজের ভিজ্যুয়াল চেক (এই স্যান্ডবক্সে Chromium নেই —
+  আগের ফেজগুলোর মতোই মূল এজেন্টের ব্রাউজার লাগবে)। Client-side
+  capture কোড demo-র যাচাইকৃত implementation থেকে হুবহু পোর্ট
+  করা, শুধু payload-এর shape SaaS endpoint অনুযায়ী।

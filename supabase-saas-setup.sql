@@ -132,6 +132,31 @@ create table if not exists saas_email_outbox (
   created_at timestamptz not null default now()
 );
 
+-- Incomplete-order leads (Phase 6B): silent checkout captures, one
+-- row per (tenant, browser session). Written by the public capture
+-- endpoint, read/recovered from the tenant dashboard. A lead whose
+-- customer later completes an order flips to 'converted' with the
+-- order id; 'discarded' is the tenant throwing it away.
+create table if not exists saas_incomplete_leads (
+  id uuid primary key,
+  user_id uuid not null references saas_users(id) on delete cascade,
+  page_id uuid references saas_pages(id) on delete set null,
+  page_slug text,
+  session_id text not null,
+  customer_name text not null default '',
+  phone text not null default '',
+  address text not null default '',
+  items jsonb not null default '[]'::jsonb, -- [{productId, name, price, quantity}] snapshot
+  subtotal integer not null default 0, -- recomputed server-side at capture time
+  status text not null default 'pending', -- pending | converted | discarded
+  converted_order_id uuid references saas_orders(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists saas_incomplete_leads_user_idx on saas_incomplete_leads(user_id);
+create unique index if not exists saas_incomplete_leads_session_idx
+  on saas_incomplete_leads(user_id, session_id);
+
 -- Site settings (Phase 5): ONE row, id = 'global'. The whole settings
 -- record (pricing override, support contacts, announcement,
 -- registration switch) lives in the `data` jsonb so new keys never
