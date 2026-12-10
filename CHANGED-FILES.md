@@ -182,3 +182,110 @@
   তার নিচে দুই কলাম — বামে সেকশন কার্ডের তালিকা (প্রতিটিতে নাম, ↑ ↓,
   লুকান/দেখান, মুছুন + ফিল্ড ফর্ম), নতুন-সেকশন কার্ড ও সেভ কার্ড;
   ডানে sticky লাইভ-প্রিভিউ কার্ড (iframe)। মোবাইলে প্রিভিউ নিচে আসে।
+
+## Phase 5 — Super Admin সম্প্রসারণ (প্রাইসিং ম্যানেজমেন্ট + ওভারভিউ + সিস্টেম সেটিংস)
+
+মূল চাহিদা: সব প্যাক-প্রাইস এখন Super Admin প্যানেল থেকেই বদলানো যায় —
+কোড ছোঁয়ার দরকার নেই। দাম স্টোরের settings রেকর্ডে থাকে, `lib/plans.js`
+শুধু ডিফল্ট/ফলব্যাক। দাম বদলালে নতুন বিলিং হিসাব ও সব দাম-দেখানো জায়গায়
+সাথে সাথে প্রযোজ্য হয়; **আগে কেটে নেওয়া চার্জ (লেজার এন্ট্রি) কখনো
+বদলায় না** — রেট্রোঅ্যাক্টিভ কোনো পরিবর্তন হয় না।
+
+### ডাটা মডেল
+- নতুন settings রেকর্ড (একটাই, গ্লোবাল): `{ pricing, pricingUpdatedAt,
+  supportPhone, supportWhatsApp, announcement, registrationOpen, updatedAt }`
+  - JSON ব্যাকএন্ড: store অবজেক্টে `settings` কী (না থাকলে null = সব ডিফল্ট)
+  - Supabase: নতুন টেবিল `saas_settings (id text pk, data jsonb, updated_at)`
+    — একটাই রো `id='global'`, পুরো রেকর্ড `data` jsonb-তে, তাই ভবিষ্যতে
+    নতুন কী যোগ করতে মাইগ্রেশন লাগে না। `supabase-saas-setup.sql`-এ
+    `create table if not exists` (idempotent) যোগ হয়েছে — Supabase
+    ডাটাবেসে ফাইলটা একবার আবার রান করতে হবে।
+
+### নতুন ফাইল
+- `lib/settings.js` — settings-এর সেমান্টিকস (সার্ভার-ওনলি): `getSettings`
+  (ডিফল্টসহ effective), `getEffectivePricing`, `savePricing` (validate →
+  persist), `saveSiteSettings`, `isRegistrationOpen`
+- `tests/settings.test.mjs` — নতুন ৭টি টেস্ট (নিচে যাচাই দেখুন)
+
+### বদলেছে
+- `lib/plans.js` — pure হেল্পার যোগ: `DEFAULT_PRICING`, `priceWithPricing(pricing, n)`,
+  `validatePricing` (৫টি দামই ধনাত্মক পূর্ণ সংখ্যা না হলে বাংলা এরর),
+  `mergePricing` (stored মান key-ভিত্তিতে ডিফল্টের ওপর বসে — আংশিক/ভাঙা
+  stored config-ও billing ভাঙতে পারে না)। `priceForPageCount(n)` API
+  অপরিবর্তিত (ডিফল্ট-ভিত্তিক), পুরনো টেস্ট হুবহু পাস।
+- `lib/store.js` — `getSiteSettings` / `updateSiteSettings` (দুই ব্যাকএন্ড;
+  merge সেমান্টিকস, updatedAt অটো); JSON EMPTY-তে `settings: null`
+- `lib/billing.js` — `runBillingCycle` রান-প্রতি একবার effective pricing
+  পড়ে `priceWithPricing` দিয়ে চার্জ করে
+- `app/page.js` — হোমপেজ এখন async + `force-dynamic`: ৫টি কার্ডের দাম ও
+  আনলিমিটেড লাইনের দাম effective config থেকে
+- `app/dashboard/layout.js` — মাসিক খরচ effective pricing দিয়ে; announcement
+  থাকলে main-এর একদম উপরে amber ব্যানার; সাইডবারের নিচে সাপোর্ট ব্লক
+  (ফোন tel: লিংক, WhatsApp wa.me লিংক — সেট থাকলেই দেখায়)
+- `app/dashboard/page.js`, `app/api/me/[resource]/route.js` (overview) —
+  মাসিক দাম effective pricing দিয়ে
+- `app/login/page.js`, `app/register/page.js` — async + force-dynamic;
+  AuthForm-এ `startPrice` prop (register-এ `registrationClosed`-ও)
+- `components/AuthForm.js` — ব্র্যান্ড প্যানেলের শুরুর দাম prop থেকে
+  (না দিলে ডিফল্ট); registration বন্ধ থাকলে ফর্মের বদলে
+  "রেজিস্ট্রেশন আপাতত বন্ধ আছে" কার্ড + লগইন লিংক
+- `lib/auth-flow.js` — `registerWithVerification` সবার আগে registration
+  switch চেক করে: বন্ধ থাকলে 403 + বাংলা মেসেজ + `registrationClosed: true`,
+  কোনো ইউজার তৈরি হয় না (লগইন আগের মতোই চলে)
+- `app/api/super/data/route.js` — stats-এ যোগ: `expiringSoon` (সাসপেন্ড
+  ছাড়া, paidThrough এখন থেকে ৭ দিনের মধ্যে), `monthDepositTotal` +
+  `monthDepositCount` (চলতি ক্যালেন্ডার মাসের approved ডিপোজিট); সাথে
+  পুরো `settings` অবজেক্ট (effective pricing + pricingUpdatedAt + বাকি ফিল্ড)
+- `app/api/super/action/route.js` — নতুন অ্যাকশন `savePricing`
+  (validation ব্যর্থ হলে বাংলা এরর) ও `saveSettings`; আগের সব অ্যাকশন
+  (approveDeposit/rejectDeposit/extendUser/setSuspended/setPaidThrough/
+  runBilling) অপরিবর্তিত
+- `app/super/page.js` — ওভারভিউতে ২টি নতুন stat কার্ড (৭ দিনে মেয়াদ শেষ
+  হবে এমন ইউজার, এই মাসের অনুমোদিত ডিপোজিট); "প্রাইসিং" কার্ড — বাংলা
+  লেবেলে ৫টি নম্বর ফিল্ড (১ পেজ/২ পেজ/৩ পেজ/৪ পেজ/আনলিমিটেড), সেভ বাটন,
+  এরর/সাফল্য মেসেজ, "সর্বশেষ আপডেট" সময়; "সিস্টেম সেটিংস" কার্ড —
+  সাপোর্ট ফোন, WhatsApp, ঘোষণা (textarea), রেজিস্ট্রেশন চালু/বন্ধ চেকবক্স
+- `supabase-saas-setup.sql` — `saas_settings` টেবিল (উপরে)
+- `tests/supabase.test.mjs` — fake PostgREST-এ `saas_settings` টেবিল +
+  settings রাউন্ড-ট্রিপ টেস্ট (insert → patch-merge, একটাই রো থাকে)
+
+### যাচাই (2026-12-10)
+- `npm test` — **49/49 পাস** (আগের 41 + settings 7 + supabase settings 1):
+  ডিফল্ট ফলব্যাক, pricing সেভ→রিড-ব্যাক + pricingUpdatedAt, validation
+  রিজেক্ট (0/ঋণাত্মক/ভগ্নাংশ/জাঙ্ক/অসম্পূর্ণ — effective config অক্ষত),
+  mergePricing-এর gap-fill, **বদলানো দামে (২ পেজ = ৳600) বিলিং ডিডাকশন**,
+  site settings রাউন্ড-ট্রিপ, registration বন্ধে 403 রিজেক্ট + ইউজার
+  তৈরি না হওয়া + আবার খুললে সাইনআপ সফল
+- `npm run build` — সবুজ; `/`, `/login`, `/register` এখন ƒ (dynamic)
+- লোকাল প্রোডাকশন সার্ভারে curl স্মোক (সুপার লগইন cookie দিয়ে):
+  savePricing p1=321/p2=555 → হোমপেজের কার্ডে ৳321/৳555/৳750/৳1000/৳1500
+  লাইভ; অবৈধ দাম (p1=0) → বাংলা এররে রিজেক্ট; ডেমো ইউজারের paidThrough
+  অতীতে বসিয়ে runBilling → **৳321-ই কেটেছে** (ওয়ালেট 1000 → 679);
+  announcement "স্মোক ঘোষণা XYZ" + সাপোর্ট ফোন/WhatsApp ডেমো ড্যাশবোর্ডের
+  HTML-এ হাজির, মাসিক খরচও ৳321; registration বন্ধ → register API 403 +
+  `/register` পেজে বন্ধ-নোটিশ। শেষে API দিয়েই ডিফল্ট দাম/খালি announcement/
+  registration-open ফিরিয়ে দেওয়া হয়, তারপর সার্ভার থামিয়ে
+  `data/store.json` স্মোক-পূর্ব ব্যাকআপ থেকে হুবহু রিস্টোর (diff যাচাই)।
+- স্ক্রিনশট: super-pricing.png তোলা যায়নি — এই স্যান্ডবক্সে Chromium
+  বাইনারি (`/opt/meta-chromium/chrome`) managed browser-এর বাইরে
+  "Hatch WebGL domain policy is required" ত্রুটিতে বন্ধ হয়ে যায়
+  (আগের ফেজগুলোর মতোই); মূল এজেন্টের ব্রাউজার দিয়ে তুলতে হবে।
+
+### Addendum (2026-12-10) — settings রিড fail-safe
+লাইভ Supabase-এ `saas_settings` টেবিল এখনো তৈরি হয়নি (setup SQL আবার
+রান করা বাকি) — টেবিল না থাকলে settings রিড throw করে হোমপেজ/বিলিং
+ভেঙে দিত। ফিক্স:
+- `lib/store.js` — `getSiteSettings`-এর Supabase ব্রাঞ্চ এখন try/catch:
+  রিড এরর (টেবিল missing / PostgREST এরর) হলে throw না করে `null`
+  রিটার্ন → `lib/settings.js` ডিফল্ট প্রাইসিং + registrationOpen=true
+  দিয়ে চালিয়ে যায়। সাইট কখনো settings টেবিলের জন্য ডাউন হবে না।
+  `updateSiteSettings` (রাইট) আগের মতোই এরর throw করে।
+- `app/api/super/action/route.js` — `savePricing`/`saveSettings`
+  ব্রাঞ্চে try/catch: রাইট ব্যর্থ হলে non-JSON 500 crash-এর বদলে
+  বাংলা JSON এরর ("সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে…") —
+  /super UI-এর বিদ্যমান `d.error` মেসেজ জায়গাতেই দেখায়।
+- `tests/supabase.test.mjs` — নতুন টেস্ট: fake PostgREST থেকে
+  `saas_settings` টেবিল সরিয়ে আসল missing-table অবস্থায়
+  `getSettings()` ডিফল্ট প্রাইসিং + registrationOpen=true রিটার্ন
+  করে, throw করে না (টেবিল ফিরিয়ে আনলে stored রেকর্ড আবার পড়ে)।
+- যাচাই: `npm test` — **50/50 পাস** (আগের 49 + নতুন 1); `npm run build` — সবুজ।

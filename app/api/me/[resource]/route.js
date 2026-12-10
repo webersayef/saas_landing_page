@@ -11,7 +11,8 @@ import {
 import { buildSections, uniqueSlug } from '@/lib/templates';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
-import { priceForPageCount } from '@/lib/plans';
+import { priceWithPricing } from '@/lib/plans';
+import { getEffectivePricing } from '@/lib/settings';
 
 const err = (msg, status = 400) => NextResponse.json({ error: msg }, { status });
 
@@ -33,7 +34,7 @@ export async function GET(req, { params }) {
       status: getSubscriptionStatus(user),
       pageCount: pages.length,
       orderCount: orders.length,
-      monthlyPrice: priceForPageCount(pages.length),
+      monthlyPrice: priceWithPricing(await getEffectivePricing(), pages.length),
       recentOrders: orders.slice(0, 5),
     });
   }

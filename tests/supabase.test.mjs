@@ -11,7 +11,7 @@ import http from 'node:http';
 
 const tables = {
   saas_users: [], saas_pages: [], saas_products: [], saas_orders: [],
-  saas_ledger: [], saas_deposits: [], saas_email_outbox: [],
+  saas_ledger: [], saas_deposits: [], saas_email_outbox: [], saas_settings: [],
 };
 
 function matches(row, searchParams) {
@@ -58,7 +58,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-let store, billing, passwords, templates;
+let store, billing, passwords, templates, settings, plans;
 const DAY = 86400000;
 
 before(async () => {
@@ -67,6 +67,8 @@ before(async () => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake-service-role-key';
   process.env.SESSION_SECRET = 'test-secret';
   store = await import('../lib/store.js');
+  settings = await import('../lib/settings.js');
+  plans = await import('../lib/plans.js');
   billing = await import('../lib/billing.js');
   passwords = await import('../lib/passwords.js');
   templates = await import('../lib/templates.js');
@@ -174,6 +176,47 @@ test('supabase: auth fields round-trip (verify code + login lockout state)', asy
   const plain = await makeUser(0, 30);
   assert.equal(plain.emailVerified, true);
   assert.equal(plain.status, 'active');
+});
+
+test('supabase: site settings record round-trip (insert then patch-merge)', async () => {
+  assert.equal(await store.getSiteSettings(), null);
+  const first = await store.updateSiteSettings({ announcement: 'হ্যালো', registrationOpen: false });
+  assert.equal(first.announcement, 'হ্যালো');
+  assert.ok(first.updatedAt);
+  const second = await store.updateSiteSettings({ supportPhone: '01700000000' });
+  // Merge semantics: earlier keys survive a later partial patch, and
+  // there is still exactly ONE settings row.
+  assert.equal(second.announcement, 'হ্যালো');
+  assert.equal(second.registrationOpen, false);
+  assert.equal(second.supportPhone, '01700000000');
+  const got = await store.getSiteSettings();
+  assert.equal(got.supportPhone, '01700000000');
+  assert.equal(tables.saas_settings.length, 1);
+  assert.equal(tables.saas_settings[0].id, 'global');
+});
+
+test('supabase: missing saas_settings table degrades reads to defaults (fail-safe)', async () => {
+  // Simulate the live DB before the owner re-runs supabase-saas-setup.sql:
+  // the table does not exist, so PostgREST answers 404 and sb() throws.
+  // getSiteSettings/getSettings must swallow that and serve defaults —
+  // the homepage and billing must never go down over a settings read.
+  const saved = tables.saas_settings;
+  delete tables.saas_settings;
+  try {
+    assert.equal(await store.getSiteSettings(), null); // no throw
+    const s = await settings.getSettings();
+    assert.deepEqual(s.pricing, plans.DEFAULT_PRICING);
+    assert.equal(s.registrationOpen, true);
+    assert.equal(s.announcement, '');
+    assert.equal(await settings.isRegistrationOpen(), true);
+    const eff = await settings.getEffectivePricing();
+    assert.equal(plans.priceWithPricing(eff, 2), 500);
+    assert.equal(plans.priceWithPricing(eff, 7), 1500);
+  } finally {
+    tables.saas_settings = saved;
+  }
+  // Table restored → the stored record reads back again.
+  assert.equal((await store.getSiteSettings()).supportPhone, '01700000000');
 });
 
 test('supabase: billing deduction via fake PostgREST', async () => {

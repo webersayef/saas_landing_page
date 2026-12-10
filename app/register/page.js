@@ -1,2 +1,18 @@
 import AuthForm from '@/components/AuthForm';
-export default function RegisterPage() { return <AuthForm mode="register" />; }
+import { priceWithPricing } from '@/lib/plans';
+import { getSettings } from '@/lib/settings';
+
+// Start price + the registration open/close switch follow the
+// Super-Admin settings — render per request so changes apply at once.
+export const dynamic = 'force-dynamic';
+
+export default async function RegisterPage() {
+  const settings = await getSettings();
+  return (
+    <AuthForm
+      mode="register"
+      startPrice={priceWithPricing(settings.pricing, 1)}
+      registrationClosed={!settings.registrationOpen}
+    />
+  );
+}

@@ -1,11 +1,13 @@
 // Super-admin actions: deposit approve/reject, user extend/suspend,
-// set paidThrough (expiry simulation for tests), run billing now.
+// set paidThrough (expiry simulation for tests), run billing now,
+// pricing + site settings saves (Phase 5).
 import { NextResponse } from 'next/server';
 import { isSuperAuthed } from '@/lib/auth-server';
 import {
   setDepositStatus, approveDeposit, updateUser, getUserById,
 } from '@/lib/store';
 import { runBillingCycle } from '@/lib/billing';
+import { savePricing, saveSiteSettings } from '@/lib/settings';
 
 const err = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
 
@@ -43,6 +45,27 @@ export async function POST(req) {
   if (body.action === 'runBilling') {
     const summary = await runBillingCycle(null, new Date());
     return NextResponse.json({ ok: true, summary });
+  }
+  if (body.action === 'savePricing') {
+    // New prices apply to future billing + all price displays; charges
+    // already in the ledger are never rewritten.
+    try {
+      const r = await savePricing(body.pricing || {});
+      if (!r.ok) return err(r.error);
+      return NextResponse.json({ ok: true, pricing: r.pricing });
+    } catch {
+      // Write failures (e.g. saas_settings table missing) must reach the
+      // /super UI as a readable JSON error, not a non-JSON 500 crash.
+      return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে। (saas_settings টেবিল তৈরি আছে কিনা যাচাই করুন।)', 500);
+    }
+  }
+  if (body.action === 'saveSettings') {
+    try {
+      await saveSiteSettings(body.settings || {});
+      return NextResponse.json({ ok: true });
+    } catch {
+      return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে। (saas_settings টেবিল তৈরি আছে কিনা যাচাই করুন।)', 500);
+    }
   }
   return err('অজানা অ্যাকশন।');
 }

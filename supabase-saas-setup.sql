@@ -111,5 +111,16 @@ create table if not exists saas_email_outbox (
   created_at timestamptz not null default now()
 );
 
+-- Site settings (Phase 5): ONE row, id = 'global'. The whole settings
+-- record (pricing override, support contacts, announcement,
+-- registration switch) lives in the `data` jsonb so new keys never
+-- need a migration. Written/read by lib/store.js (getSiteSettings /
+-- updateSiteSettings); semantics + defaults in lib/settings.js.
+create table if not exists saas_settings (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
 -- The app connects with the service_role key (server-side only), so RLS
 -- stays disabled here exactly like the existing SHERA IT projects.

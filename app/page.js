@@ -1,6 +1,11 @@
 import Link from 'next/link';
-import { PLANS, priceForPageCount } from '@/lib/plans';
+import { priceWithPricing } from '@/lib/plans';
+import { getEffectivePricing } from '@/lib/settings';
 import { TEMPLATES } from '@/lib/templates';
+
+// Prices come from the Super-Admin-editable config — render per request
+// so a price change shows on the homepage immediately.
+export const dynamic = 'force-dynamic';
 
 const FEATURES = [
   ['🖱️', '১-ক্লিকে ল্যান্ডিং পেজ', 'রেডি টেমপ্লেট বেছে প্রোডাক্ট বসালেই পেজ লাইভ — কোডিং বা ডিজাইনের ঝামেলা নেই।'],
@@ -64,8 +69,9 @@ function DashboardMock() {
   );
 }
 
-export default function Home() {
-  const prices = [priceForPageCount(1), priceForPageCount(2), priceForPageCount(3), priceForPageCount(4), priceForPageCount(5)];
+export default async function Home() {
+  const pricing = await getEffectivePricing();
+  const prices = [1, 2, 3, 4, 5].map((n) => priceWithPricing(pricing, n));
   return (
     <div className="mkt">
       <header className="mkt-header">
@@ -169,7 +175,7 @@ export default function Home() {
       <section className="mkt-section" id="pricing">
         <div className="mkt-wrap">
           <h2>সহজ প্যাকেজ — পেজ অনুযায়ী দাম</h2>
-          <p className="lead">যতটা পেজ লাগবে, ততটাই পেমেন্ট। লুকানো চার্জ নেই। ৫টি বা তার বেশি পেজ হলে ৳{PLANS.unlimitedPrice}/মাসে আনলিমিটেড।</p>
+          <p className="lead">যতটা পেজ লাগবে, ততটাই পেমেন্ট। লুকানো চার্জ নেই। ৫টি বা তার বেশি পেজ হলে ৳{pricing.unlimitedPrice}/মাসে আনলিমিটেড।</p>
           <div className="price-grid">
             {prices.map((price, i) => (
               <div className={`price-card${i === 1 ? ' pop' : ''}`} key={i}>

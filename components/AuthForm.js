@@ -14,9 +14,10 @@ function GoogleIcon() {
   );
 }
 
-export default function AuthForm({ mode }) {
+export default function AuthForm({ mode, startPrice, registrationClosed = false }) {
   const router = useRouter();
   const isRegister = mode === 'register';
+  const start = startPrice != null ? startPrice : priceForPageCount(1);
   const [view, setView] = useState('auth'); // auth | verify
   const [form, setForm] = useState({ name: '', shopName: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -121,7 +122,7 @@ export default function AuthForm({ mode }) {
           <li>নিজস্ব ড্যাশবোর্ড — ফোন থেকেও চলে</li>
         </ul>
         <div className="auth-price-note">
-          💰 শুরু মাত্র <b>৳{priceForPageCount(1)}/মাসে</b> — ওয়ালেটে আগাম জমা রাখলে প্রতি মাসে অটো-নবায়ন।
+          💰 শুরু মাত্র <b>৳{start}/মাসে</b> — ওয়ালেটে আগাম জমা রাখলে প্রতি মাসে অটো-নবায়ন।
         </div>
       </aside>
 
@@ -153,6 +154,18 @@ export default function AuthForm({ mode }) {
                 <button type="button" className="auth-link-btn" onClick={() => { setView('auth'); setError(''); setSuccess(''); }}>
                   ← অন্য ইমেইল ব্যবহার করুন
                 </button>
+              </p>
+            </>
+          ) : isRegister && registrationClosed ? (
+            <>
+              <h1>রেজিস্ট্রেশন আপাতত বন্ধ আছে</h1>
+              <p className="sub">
+                দুঃখিত — এই মুহূর্তে নতুন অ্যাকাউন্ট খোলা বন্ধ রাখা হয়েছে।
+                কিছুদিন পর আবার চেষ্টা করুন। যাদের আগেই অ্যাকাউন্ট আছে, তারা আগের মতোই লগইন করতে পারবেন।
+              </p>
+              <a className="btn" href="/login" style={{ display: 'block', textAlign: 'center' }}>লগইন করুন</a>
+              <p style={{ textAlign: 'center', margin: '14px 0 0' }}>
+                <a href="/" className="muted" style={{ fontSize: 13.5 }}>← হোমপেজে ফিরুন</a>
               </p>
             </>
           ) : (

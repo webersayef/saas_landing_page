@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { requireTenantUser } from '@/lib/auth-server';
 import { countPagesByUser } from '@/lib/store';
-import { priceForPageCount } from '@/lib/plans';
+import { priceWithPricing } from '@/lib/plans';
+import { getSettings } from '@/lib/settings';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
 import LogoutButton from '@/components/LogoutButton';
 
@@ -18,7 +19,9 @@ const NAV = [
 
 export default async function DashboardLayout({ children }) {
   const user = await requireTenantUser();
-  const monthlyPrice = priceForPageCount(await countPagesByUser(user.id));
+  const settings = await getSettings();
+  const monthlyPrice = priceWithPricing(settings.pricing, await countPagesByUser(user.id));
+  const waDigits = settings.supportWhatsApp.replace(/\D/g, '');
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
       <aside style={{
@@ -40,8 +43,25 @@ export default async function DashboardLayout({ children }) {
           <div>মাসিক খরচ: <b>৳{monthlyPrice}</b></div>
         </div>
         <div style={{ marginTop: 18 }}><LogoutButton /></div>
+        {(settings.supportPhone || settings.supportWhatsApp) && (
+          <div style={{
+            marginTop: 20, paddingTop: 14, fontSize: 13.5, lineHeight: 1.7,
+            borderTop: '1px solid rgba(255,255,255,0.25)',
+          }}>
+            <div style={{ fontWeight: 700 }}>সাপোর্ট</div>
+            {settings.supportPhone && (
+              <div>📞 <a href={`tel:${settings.supportPhone}`} style={{ color: '#fff' }}>{settings.supportPhone}</a></div>
+            )}
+            {settings.supportWhatsApp && (
+              <div>💬 <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer" style={{ color: '#fff' }}>
+                WhatsApp: {settings.supportWhatsApp}</a>
+              </div>
+            )}
+          </div>
+        )}
       </aside>
       <main style={{ flex: 1, padding: '24px 26px', maxWidth: 1020 }}>
+        {settings.announcement && <div className="banner amber">📢 {settings.announcement}</div>}
         <SubscriptionBanner user={user} monthlyPrice={monthlyPrice} />
         {children}
       </main>
