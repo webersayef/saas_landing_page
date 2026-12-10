@@ -18,6 +18,11 @@ export default function SuperPage() {
     supportPhone: '', supportWhatsApp: '', announcement: '', registrationOpen: true,
   });
   const [settingsMsg, setSettingsMsg] = useState('');
+  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', role: 'support', permissions: [] });
+  const [adminMsg, setAdminMsg] = useState('');
+
+  const me = data?.me;
+  const can = (p) => !!me?.permissions?.includes(p);
 
   async function load() {
     const res = await fetch('/api/super/data');
@@ -41,6 +46,14 @@ export default function SuperPage() {
   }
   useEffect(() => { load(); }, []);
 
+  // When the role select changes, prefill the permission checkboxes
+  // from that role's preset (the master can still adjust them).
+  useEffect(() => {
+    const preset = data?.adminMeta?.rolePresets?.[adminForm.role]?.permissions;
+    if (preset) setAdminForm((f) => ({ ...f, permissions: [...preset] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminForm.role, data?.adminMeta]);
+
   async function savePricing(e) {
     e.preventDefault();
     setPriceMsg('');
@@ -63,6 +76,7 @@ export default function SuperPage() {
 
   async function runBilling() {
     const d = await action({ action: 'runBilling' });
+    if (d.error) return setMsg(d.error);
     setMsg(`বিলিং রান হয়েছে — কাটা হয়েছে ${d.summary?.deducted?.length || 0} জনের, ব্যালেন্স কম ${d.summary?.insufficient?.length || 0} জনের।`);
     load();
   }
@@ -72,148 +86,318 @@ export default function SuperPage() {
     setMsg('মেয়াদ অতীতে বসানো হয়েছে (লক অবস্থা)। পাবলিক পেজ চেক করুন।');
     load();
   }
+  async function logout() {
+    await fetch('/api/super/logout', { method: 'POST' });
+    window.location.href = '/super/login';
+  }
+
+  async function createAdmin(e) {
+    e.preventDefault();
+    setAdminMsg('');
+    const d = await action({ action: 'createAdmin', ...adminForm });
+    if (d.error) return setAdminMsg(d.error);
+    setAdminMsg('নতুন অ্যাডমিন তৈরি হয়েছে — তিনি এখন নিজের ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।');
+    setAdminForm({ name: '', email: '', password: '', role: 'support', permissions: [] });
+    load();
+  }
+  async function toggleAdmin(a) {
+    const d = await action({ action: 'setAdminStatus', adminId: a.id, disabled: a.status !== 'disabled' });
+    if (d.error) return setAdminMsg(d.error);
+    load();
+  }
+  async function resetAdminPw(a) {
+    const pw = window.prompt(`${a.name} (${a.email})-এর নতুন পাসওয়ার্ড দিন (কমপক্ষে ৮ অক্ষর):`);
+    if (!pw) return;
+    const d = await action({ action: 'resetAdminPassword', adminId: a.id, password: pw });
+    setAdminMsg(d.error || 'পাসওয়ার্ড রিসেট হয়েছে।');
+    load();
+  }
+  async function deleteAdminRow(a) {
+    if (!window.confirm(`${a.name} (${a.email})-কে স্থায়ীভাবে মুছে ফেলবেন?`)) return;
+    const d = await action({ action: 'deleteAdmin', adminId: a.id });
+    if (d.error) return setAdminMsg(d.error);
+    load();
+  }
+  async function applyRole(a, role) {
+    const preset = data?.adminMeta?.rolePresets?.[role]?.permissions || [];
+    const d = await action({ action: 'updateAdmin', adminId: a.id, role, permissions: preset });
+    if (d.error) return setAdminMsg(d.error);
+    load();
+  }
 
   if (!data) return <main style={{ padding: 30 }}><p>লোড হচ্ছে…</p></main>;
   const s = data.stats;
+  const labels = data.adminMeta?.permissionLabels || {};
   return (
     <main style={{ maxWidth: 1060, margin: '0 auto', padding: '28px 20px' }}>
-      <h1>Super Admin</h1>
-      <div className="grid cols3">
-        <div className="card"><h2>{s.users}</h2><p className="muted">ইউজার</p></div>
-        <div className="card"><h2>{s.pages}</h2><p className="muted">মোট পেজ</p></div>
-        <div className="card"><h2>{s.orders}</h2><p className="muted">মোট অর্ডার</p></div>
-        <div className="card"><h2>৳{s.walletTotal}</h2><p className="muted">সব ওয়ালেটের মোট ব্যালেন্স</p></div>
-        <div className="card"><h2>{s.pendingDeposits}</h2><p className="muted">পেন্ডিং ডিপোজিট</p></div>
-        <div className="card"><h2>{s.expiringSoon}</h2><p className="muted">৭ দিনের মধ্যে মেয়াদ শেষ হবে (ইউজার)</p></div>
-        <div className="card"><h2>৳{s.monthDepositTotal}</h2><p className="muted">এই মাসের অনুমোদিত ডিপোজিট ({s.monthDepositCount}টি)</p></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <h1>Super Admin</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="muted">
+            লগইন করেছেন: <strong>{me?.name}</strong>
+            {me?.kind === 'master' ? ' (মাস্টার)' : me?.email ? ` (${me.email})` : ''}
+          </span>
+          <button className="btn secondary small" onClick={logout}>লগআউট</button>
+        </div>
       </div>
 
-      <div className="card">
-        <h3>বিলিং</h3>
-        <button className="btn" onClick={runBilling}>এখনই বিলিং রান করুন</button>
-        {msg && <p className="ok">{msg}</p>}
-      </div>
+      {s && (
+        <div className="grid cols3">
+          <div className="card"><h2>{s.users}</h2><p className="muted">ইউজার</p></div>
+          <div className="card"><h2>{s.pages}</h2><p className="muted">মোট পেজ</p></div>
+          <div className="card"><h2>{s.orders}</h2><p className="muted">মোট অর্ডার</p></div>
+          <div className="card"><h2>৳{s.walletTotal}</h2><p className="muted">সব ওয়ালেটের মোট ব্যালেন্স</p></div>
+          <div className="card"><h2>{s.pendingDeposits}</h2><p className="muted">পেন্ডিং ডিপোজিট</p></div>
+          <div className="card"><h2>{s.expiringSoon}</h2><p className="muted">৭ দিনের মধ্যে মেয়াদ শেষ হবে (ইউজার)</p></div>
+          <div className="card"><h2>৳{s.monthDepositTotal}</h2><p className="muted">এই মাসের অনুমোদিত ডিপোজিট ({s.monthDepositCount}টি)</p></div>
+        </div>
+      )}
 
-      <div className="card">
-        <h3>প্রাইসিং (প্যাকেজের দাম)</h3>
-        <p className="muted">
-          এখানে দাম বদলালেই হোমপেজ, ড্যাশবোর্ড ও পরের বিলিং থেকে নতুন দাম চলবে —
-          আগের কেটে নেওয়া চার্জ বদলাবে না।
-          {data.settings?.pricingUpdatedAt && (
-            <> সর্বশেষ আপডেট: {new Date(data.settings.pricingUpdatedAt).toLocaleString('bn-BD')}।</>
-          )}
-        </p>
-        <form onSubmit={savePricing}>
-          <div className="grid cols3">
-            {[['p1', '১ পেজ (৳/মাস)'], ['p2', '২ পেজ (৳/মাস)'], ['p3', '৩ পেজ (৳/মাস)'],
-              ['p4', '৪ পেজ (৳/মাস)'], ['unlimited', 'আনলিমিটেড পেজ (৳/মাস)']].map(([k, label]) => (
-              <div key={k}>
-                <label>{label}</label>
-                <input type="number" min="1" step="1" required value={priceForm[k]}
-                  onChange={(e) => setPriceForm({ ...priceForm, [k]: e.target.value })} />
-              </div>
-            ))}
-          </div>
-          {priceMsg && <p className={priceMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{priceMsg}</p>}
-          <p><button className="btn" type="submit">প্রাইসিং সেভ করুন</button></p>
-        </form>
-      </div>
+      {can('billing') && (
+        <div className="card">
+          <h3>বিলিং</h3>
+          <button className="btn" onClick={runBilling}>এখনই বিলিং রান করুন</button>
+          {msg && <p className="ok">{msg}</p>}
+        </div>
+      )}
 
-      <div className="card">
-        <h3>সিস্টেম সেটিংস</h3>
-        <form onSubmit={saveSettings}>
-          <label>সাপোর্ট ফোন নম্বর (ইউজার ড্যাশবোর্ডে দেখাবে)</label>
-          <input value={settingsForm.supportPhone} placeholder="যেমন: 01700000000"
-            onChange={(e) => setSettingsForm({ ...settingsForm, supportPhone: e.target.value })} />
-          <label>সাপোর্ট WhatsApp নম্বর</label>
-          <input value={settingsForm.supportWhatsApp} placeholder="যেমন: 8801700000000"
-            onChange={(e) => setSettingsForm({ ...settingsForm, supportWhatsApp: e.target.value })} />
-          <label>ঘোষণা (সব ইউজারের ড্যাশবোর্ডের উপরে দেখাবে — খালি রাখলে দেখাবে না)</label>
-          <textarea rows={2} value={settingsForm.announcement}
-            onChange={(e) => setSettingsForm({ ...settingsForm, announcement: e.target.value })} />
-          <p>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
-              <input type="checkbox" style={{ width: 'auto' }} checked={settingsForm.registrationOpen}
-                onChange={(e) => setSettingsForm({ ...settingsForm, registrationOpen: e.target.checked })} />
-              নতুন রেজিস্ট্রেশন চালু আছে
-            </label>
+      {can('pricing') && data.settings && (
+        <div className="card">
+          <h3>প্রাইসিং (প্যাকেজের দাম)</h3>
+          <p className="muted">
+            এখানে দাম বদলালেই হোমপেজ, ড্যাশবোর্ড ও পরের বিলিং থেকে নতুন দাম চলবে —
+            আগের কেটে নেওয়া চার্জ বদলাবে না।
+            {data.settings?.pricingUpdatedAt && (
+              <> সর্বশেষ আপডেট: {new Date(data.settings.pricingUpdatedAt).toLocaleString('bn-BD')}।</>
+            )}
           </p>
-          {settingsMsg && <p className={settingsMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{settingsMsg}</p>}
-          <p><button className="btn" type="submit">সেটিংস সেভ করুন</button></p>
-        </form>
-      </div>
+          <form onSubmit={savePricing}>
+            <div className="grid cols3">
+              {[['p1', '১ পেজ (৳/মাস)'], ['p2', '২ পেজ (৳/মাস)'], ['p3', '৩ পেজ (৳/মাস)'],
+                ['p4', '৪ পেজ (৳/মাস)'], ['unlimited', 'আনলিমিটেড পেজ (৳/মাস)']].map(([k, label]) => (
+                <div key={k}>
+                  <label>{label}</label>
+                  <input type="number" min="1" step="1" required value={priceForm[k]}
+                    onChange={(e) => setPriceForm({ ...priceForm, [k]: e.target.value })} />
+                </div>
+              ))}
+            </div>
+            {priceMsg && <p className={priceMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{priceMsg}</p>}
+            <p><button className="btn" type="submit">প্রাইসিং সেভ করুন</button></p>
+          </form>
+        </div>
+      )}
 
-      <div className="card">
-        <h3>ডিপোজিট রিকোয়েস্ট</h3>
-        {data.deposits.length === 0 && <p className="muted">কোনো ডিপোজিট নেই।</p>}
-        <table>
-          <thead><tr><th>ইউজার</th><th>মাধ্যম</th><th>TrxID</th><th>পরিমাণ</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
-          <tbody>
-            {data.deposits.map((d) => (
-              <tr key={d.id}>
-                <td>{d.userEmail}</td><td>{d.method}</td><td>{d.trxId}</td><td>৳{d.amount}</td><td>{d.status}</td>
-                <td>
-                  {d.status === 'pending' && (<>
-                    <button className="btn small" onClick={async () => { await action({ action: 'approveDeposit', id: d.id }); load(); }}>অনুমোদন</button>{' '}
-                    <button className="btn danger small" onClick={async () => { await action({ action: 'rejectDeposit', id: d.id }); load(); }}>বাতিল</button>
-                  </>)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {can('settings') && data.settings && (
+        <div className="card">
+          <h3>সিস্টেম সেটিংস</h3>
+          <form onSubmit={saveSettings}>
+            <label>সাপোর্ট ফোন নম্বর (ইউজার ড্যাশবোর্ডে দেখাবে)</label>
+            <input value={settingsForm.supportPhone} placeholder="যেমন: 01700000000"
+              onChange={(e) => setSettingsForm({ ...settingsForm, supportPhone: e.target.value })} />
+            <label>সাপোর্ট WhatsApp নম্বর</label>
+            <input value={settingsForm.supportWhatsApp} placeholder="যেমন: 8801700000000"
+              onChange={(e) => setSettingsForm({ ...settingsForm, supportWhatsApp: e.target.value })} />
+            <label>ঘোষণা (সব ইউজারের ড্যাশবোর্ডের উপরে দেখাবে — খালি রাখলে দেখাবে না)</label>
+            <textarea rows={2} value={settingsForm.announcement}
+              onChange={(e) => setSettingsForm({ ...settingsForm, announcement: e.target.value })} />
+            <p>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
+                <input type="checkbox" style={{ width: 'auto' }} checked={settingsForm.registrationOpen}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, registrationOpen: e.target.checked })} />
+                নতুন রেজিস্ট্রেশন চালু আছে
+              </label>
+            </p>
+            {settingsMsg && <p className={settingsMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{settingsMsg}</p>}
+            <p><button className="btn" type="submit">সেটিংস সেভ করুন</button></p>
+          </form>
+        </div>
+      )}
 
-      <div className="card">
-        <h3>কাস্টম ডোমেইন</h3>
-        <p className="muted">
-          VERCEL_API_TOKEN সেট না থাকলে, "অপেক্ষমাণ" ডোমেইনগুলো Vercel প্রজেক্টে
-          (Settings → Domains) হাতে যোগ করতে হবে — নাহলে DNS ঠিক থাকলেও ডোমেইনটি
-          সার্ভারে চালু হবে না।
-        </p>
-        {(!data.customDomains || data.customDomains.length === 0) && <p className="muted">কোনো কাস্টম ডোমেইন যোগ হয়নি।</p>}
-        {data.customDomains?.length > 0 && (
+      {can('deposits') && (
+        <div className="card">
+          <h3>ডিপোজিট রিকোয়েস্ট</h3>
+          {data.deposits.length === 0 && <p className="muted">কোনো ডিপোজিট নেই।</p>}
           <table>
-            <thead><tr><th>ডোমেইন</th><th>স্ট্যাটাস</th><th>পেজ</th><th>ইউজার</th><th>যোগ হয়েছে</th></tr></thead>
+            <thead><tr><th>ইউজার</th><th>মাধ্যম</th><th>TrxID</th><th>পরিমাণ</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
             <tbody>
-              {data.customDomains.map((d) => (
-                <tr key={d.hostname}>
-                  <td>{d.hostname}</td>
-                  <td>{d.status === 'active' ? '✅ সক্রিয়' : '⏳ অপেক্ষমাণ'}</td>
-                  <td>{d.pageTitle} <span className="muted">(/s/{d.slug})</span></td>
-                  <td>{d.userEmail}</td>
-                  <td>{d.addedAt ? new Date(d.addedAt).toLocaleDateString('bn-BD') : ''}</td>
+              {data.deposits.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.userEmail}</td><td>{d.method}</td><td>{d.trxId}</td><td>৳{d.amount}</td><td>{d.status}</td>
+                  <td>
+                    {d.status === 'pending' && (<>
+                      <button className="btn small" onClick={async () => { await action({ action: 'approveDeposit', id: d.id }); load(); }}>অনুমোদন</button>{' '}
+                      <button className="btn danger small" onClick={async () => { await action({ action: 'rejectDeposit', id: d.id }); load(); }}>বাতিল</button>
+                    </>)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="card">
-        <h3>ইউজার তালিকা</h3>
-        <table>
-          <thead><tr><th>নাম / ইমেইল</th><th>স্ট্যাটাস</th><th>পেজ</th><th>মেয়াদ</th><th>ওয়ালেট</th><th>অ্যাকশন</th></tr></thead>
-          <tbody>
-            {data.users.map((u) => (
-              <tr key={u.id}>
-                <td>{u.name}<br /><span className="muted">{u.email}</span></td>
-                <td>{u.suspended ? '⛔ সাসপেন্ডেড' : u.status}</td>
-                <td>{u.pageCount}</td>
-                <td>{new Date(u.paidThrough).toLocaleDateString('bn-BD')}</td>
-                <td>৳{u.walletBalance}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn secondary small" onClick={async () => { await action({ action: 'extendUser', userId: u.id }); load(); }}>+৩০ দিন</button>{' '}
-                  <button className="btn secondary small" onClick={async () => { await action({ action: 'setSuspended', userId: u.id, suspended: !u.suspended }); load(); }}>
-                    {u.suspended ? 'চালু করুন' : 'সাসপেন্ড'}
-                  </button>{' '}
-                  <button className="btn danger small" onClick={() => simulateExpiry(u.id)}>মেয়াদ শেষ টেস্ট</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {can('domains') && (
+        <div className="card">
+          <h3>কাস্টম ডোমেইন</h3>
+          <p className="muted">
+            VERCEL_API_TOKEN সেট না থাকলে, "অপেক্ষমাণ" ডোমেইনগুলো Vercel প্রজেক্টে
+            (Settings → Domains) হাতে যোগ করতে হবে — নাহলে DNS ঠিক থাকলেও ডোমেইনটি
+            সার্ভারে চালু হবে না।
+          </p>
+          {(!data.customDomains || data.customDomains.length === 0) && <p className="muted">কোনো কাস্টম ডোমেইন যোগ হয়নি।</p>}
+          {data.customDomains?.length > 0 && (
+            <table>
+              <thead><tr><th>ডোমেইন</th><th>স্ট্যাটাস</th><th>পেজ</th><th>ইউজার</th><th>যোগ হয়েছে</th></tr></thead>
+              <tbody>
+                {data.customDomains.map((d) => (
+                  <tr key={d.hostname}>
+                    <td>{d.hostname}</td>
+                    <td>{d.status === 'active' ? '✅ সক্রিয়' : '⏳ অপেক্ষমাণ'}</td>
+                    <td>{d.pageTitle} <span className="muted">(/s/{d.slug})</span></td>
+                    <td>{d.userEmail}</td>
+                    <td>{d.addedAt ? new Date(d.addedAt).toLocaleDateString('bn-BD') : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {(can('usersView') || can('users')) && (
+        <div className="card">
+          <h3>ইউজার তালিকা</h3>
+          <table>
+            <thead><tr><th>নাম / ইমেইল</th><th>স্ট্যাটাস</th><th>পেজ</th><th>মেয়াদ</th><th>ওয়ালেট</th>{can('users') && <th>অ্যাকশন</th>}</tr></thead>
+            <tbody>
+              {data.users.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.name}<br /><span className="muted">{u.email}</span></td>
+                  <td>{u.suspended ? '⛔ সাসপেন্ডেড' : u.status}</td>
+                  <td>{u.pageCount}</td>
+                  <td>{new Date(u.paidThrough).toLocaleDateString('bn-BD')}</td>
+                  <td>৳{u.walletBalance}</td>
+                  {can('users') && (
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button className="btn secondary small" onClick={async () => { await action({ action: 'extendUser', userId: u.id }); load(); }}>+৩০ দিন</button>{' '}
+                      <button className="btn secondary small" onClick={async () => { await action({ action: 'setSuspended', userId: u.id, suspended: !u.suspended }); load(); }}>
+                        {u.suspended ? 'চালু করুন' : 'সাসপেন্ড'}
+                      </button>{' '}
+                      <button className="btn danger small" onClick={() => simulateExpiry(u.id)}>মেয়াদ শেষ টেস্ট</button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {can('admins') && data.admins && (
+        <div className="card">
+          <h3>অ্যাডমিন টিম</h3>
+          <p className="muted">
+            টিমের প্রত্যেকে নিজের ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করবেন — মাস্টার পাসওয়ার্ড
+            কারো সাথে শেয়ার করার দরকার নেই। কার কোন কাজের অনুমতি থাকবে, তা এখান থেকেই ঠিক হয়।
+            "অ্যাডমিন টিম ম্যানেজমেন্ট" অনুমতিটি কোনো রোলেই থাকে না — শুধু মাস্টার নিজে, অথবা
+            যাকে তিনি আলাদাভাবে ওই একটি অনুমতি দেবেন, তিনিই টিম বদলাতে পারবেন।
+          </p>
+          {adminMsg && <p className={adminMsg.includes('হয়েছে') || adminMsg.includes('রিসেট') ? 'ok' : 'error'}>{adminMsg}</p>}
+          {data.admins.length === 0 && <p className="muted">এখনো কোনো টিম অ্যাডমিন নেই।</p>}
+          {data.admins.length > 0 && (
+            <table>
+              <thead><tr><th>নাম / ইমেইল</th><th>রোল</th><th>অনুমতি</th><th>স্ট্যাটাস</th><th>শেষ লগইন</th><th>অ্যাকশন</th></tr></thead>
+              <tbody>
+                {data.admins.map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.name}<br /><span className="muted">{a.email}</span></td>
+                    <td>
+                      <select value={a.role} onChange={(e) => applyRole(a, e.target.value)}>
+                        {Object.entries(data.adminMeta?.rolePresets || {}).map(([k, r]) => (
+                          <option key={k} value={k}>{r.label}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td><span className="muted">{(a.permissions || []).map((p) => labels[p] || p).join(', ') || '—'}</span></td>
+                    <td>{a.status === 'disabled' ? '⛔ নিষ্ক্রিয়' : '✅ সক্রিয়'}</td>
+                    <td>{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString('bn-BD') : '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button className="btn secondary small" onClick={() => toggleAdmin(a)}>
+                        {a.status === 'disabled' ? 'সক্রিয় করুন' : 'নিষ্ক্রিয় করুন'}
+                      </button>{' '}
+                      <button className="btn secondary small" onClick={() => resetAdminPw(a)}>পাসওয়ার্ড রিসেট</button>{' '}
+                      <button className="btn danger small" onClick={() => deleteAdminRow(a)}>মুছুন</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <h4>নতুন অ্যাডমিন যোগ করুন</h4>
+          <form onSubmit={createAdmin}>
+            <div className="grid cols3">
+              <div>
+                <label>নাম</label>
+                <input required value={adminForm.name} onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })} />
+              </div>
+              <div>
+                <label>ইমেইল</label>
+                <input type="email" required value={adminForm.email} onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })} />
+              </div>
+              <div>
+                <label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label>
+                <input type="password" required minLength={8} value={adminForm.password} onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })} />
+              </div>
+              <div>
+                <label>রোল</label>
+                <select value={adminForm.role} onChange={(e) => setAdminForm({ ...adminForm, role: e.target.value })}>
+                  {Object.entries(data.adminMeta?.rolePresets || {}).map(([k, r]) => (
+                    <option key={k} value={k}>{r.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <label>অনুমতি (রোল বদলালে প্রিসেট অনুযায়ী বসে — হাতে বদলাতেও পারবেন)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px' }}>
+              {Object.entries(labels).map(([k, label]) => (
+                <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 500 }}>
+                  <input type="checkbox" style={{ width: 'auto' }} checked={adminForm.permissions.includes(k)}
+                    onChange={(e) => setAdminForm({
+                      ...adminForm,
+                      permissions: e.target.checked
+                        ? [...adminForm.permissions, k]
+                        : adminForm.permissions.filter((p) => p !== k),
+                    })} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p><button className="btn" type="submit">অ্যাডমিন তৈরি করুন</button></p>
+          </form>
+        </div>
+      )}
+
+      {can('admins') && data.activity && (
+        <div className="card">
+          <h3>অ্যাক্টিভিটি লগ (সাম্প্রতিক)</h3>
+          {data.activity.length === 0 && <p className="muted">এখনো কোনো অ্যাক্টিভিটি রেকর্ড হয়নি।</p>}
+          {data.activity.length > 0 && (
+            <table>
+              <thead><tr><th>সময়</th><th>কে</th><th>কাজ</th></tr></thead>
+              <tbody>
+                {data.activity.map((e) => (
+                  <tr key={e.id}>
+                    <td style={{ whiteSpace: 'nowrap' }}>{new Date(e.createdAt).toLocaleString('bn-BD')}</td>
+                    <td>{e.actorKind === 'master' ? '👑 মাস্টার' : e.actorName}</td>
+                    <td>{e.detail || e.action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
     </main>
   );
 }

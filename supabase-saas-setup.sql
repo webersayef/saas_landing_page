@@ -180,5 +180,37 @@ create unique index if not exists saas_pages_custom_domain_idx
   on saas_pages ((custom_domain->>'hostname'))
   where custom_domain is not null;
 
+-- Super admins (Phase 8): named staff accounts for the /super area —
+-- the master login (env SUPER_ADMIN_PASSWORD) stays as-is; these are
+-- the additional per-person logins with limited permissions
+-- (lib/admins.js). failed_logins / lock_until mirror the tenant
+-- login throttling (5 fails → 10-minute lock).
+create table if not exists saas_admins (
+  id uuid primary key,
+  name text not null default '',
+  email text not null unique,
+  password_hash text not null,
+  role text not null default 'custom', -- full | support | accountant | custom
+  permissions jsonb not null default '[]'::jsonb, -- permission keys (lib/admins.js)
+  status text not null default 'active', -- active | disabled
+  failed_logins integer not null default 0,
+  lock_until timestamptz,
+  last_login_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- Super-admin activity log (Phase 8): who did what in /super
+-- (actor_kind 'master' = the env-password login, actor_id null then).
+create table if not exists saas_admin_activity (
+  id uuid primary key,
+  actor_kind text not null default 'admin', -- master | admin
+  actor_id uuid,
+  actor_name text not null default '',
+  action text not null default '',
+  detail text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists saas_admin_activity_created_idx on saas_admin_activity(created_at);
+
 -- The app connects with the service_role key (server-side only), so RLS
 -- stays disabled here exactly like the existing SHERA IT projects.

@@ -12,7 +12,7 @@ import http from 'node:http';
 const tables = {
   saas_users: [], saas_pages: [], saas_products: [], saas_orders: [],
   saas_ledger: [], saas_deposits: [], saas_email_outbox: [], saas_settings: [],
-  saas_incomplete_leads: [],
+  saas_incomplete_leads: [], saas_admins: [], saas_admin_activity: [],
 };
 
 function matches(row, searchParams) {
@@ -354,4 +354,37 @@ test('supabase: custom domain round-trip + platform-wide lookup (Phase 7)', asyn
   await store.updatePageForUser(pageA.id, a.id, { customDomain: null });
   assert.equal(await store.getPageByCustomDomain('sb-shop.example.com'), null);
   assert.equal((await store.getPageByIdForUser(pageB.id, b.id)).customDomain, null);
+});
+
+test('supabase: admins + activity round-trip (Phase 8)', async () => {
+  const created = await store.createAdmin({
+    name: 'SB অ্যাডমিন', email: 'sb-admin@test.dev',
+    passwordHash: passwords.hashPassword('admin-pass-1'),
+    role: 'accountant', permissions: ['overview', 'deposits', 'billing'],
+  });
+  assert.equal(tables.saas_admins.length, 1);
+  const byEmail = await store.getAdminByEmail('sb-admin@test.dev');
+  assert.equal(byEmail.id, created.id);
+  assert.deepEqual(byEmail.permissions, ['overview', 'deposits', 'billing']);
+  assert.ok(passwords.verifyPassword('admin-pass-1', byEmail.passwordHash));
+  const patched = await store.updateAdmin(created.id, { status: 'disabled', failedLogins: 3 });
+  assert.equal(patched.status, 'disabled');
+  assert.equal(patched.failedLogins, 3);
+  assert.equal((await store.listAdmins()).length, 1);
+  await store.logAdminActivity({
+    actorKind: 'admin', actorId: created.id, actorName: 'SB অ্যাডমিন',
+    action: 'approveDeposit', detail: 'ডিপোজিট অনুমোদন — টেস্ট',
+  });
+  await store.logAdminActivity({
+    actorKind: 'master', actorId: null, actorName: 'মাস্টার অ্যাডমিন',
+    action: 'createAdmin', detail: 'নতুন অ্যাডমিন — টেস্ট',
+  });
+  const log = await store.listAdminActivity(10);
+  assert.equal(log.length, 2);
+  assert.equal(log[0].action, 'createAdmin'); // newest first
+  assert.equal(log[0].actorKind, 'master');
+  assert.equal(log[1].actorId, created.id);
+  await store.deleteAdmin(created.id);
+  assert.equal(await store.getAdminById(created.id), null);
+  assert.equal(tables.saas_admins.length, 0);
 });
