@@ -46,10 +46,11 @@ before(() => { try { fs.unlinkSync(tmp); } catch {} store.resetStoreCache(); });
 test('priceForPageCount tiers', () => {
   assert.equal(priceForPageCount(0), 0);
   assert.equal(priceForPageCount(1), 299);
-  assert.equal(priceForPageCount(2), 399);
-  assert.equal(priceForPageCount(3), 649);
-  assert.equal(priceForPageCount(4), 899);
-  assert.equal(priceForPageCount(5), 1149);
+  assert.equal(priceForPageCount(2), 500);
+  assert.equal(priceForPageCount(3), 750);
+  assert.equal(priceForPageCount(4), 1000);
+  assert.equal(priceForPageCount(5), 1500);
+  assert.equal(priceForPageCount(10), 1500);
 });
 
 /* passwords */

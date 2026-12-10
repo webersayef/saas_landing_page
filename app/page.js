@@ -23,6 +23,8 @@ const PRICE_FEATURES = [
   ['১-ক্লিকে ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'নিজস্ব ড্যাশবোর্ড', 'Pixel সেটআপ'],
   ['১-ক্লিকে ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'নিজস্ব ড্যাশবোর্ড', 'Pixel + কুরিয়ার সেটআপ'],
   ['১-ক্লিকে ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'নিজস্ব ড্যাশবোর্ড', 'Pixel + কুরিয়ার + অগ্রাধিকার সাপোর্ট'],
+  ['১-ক্লিকে ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'নিজস্ব ড্যাশবোর্ড', 'Pixel + কুরিয়ার + অগ্রাধিকার সাপোর্ট'],
+  ['আনলিমিটেড ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'নিজস্ব ড্যাশবোর্ড', 'Pixel + কুরিয়ার + অগ্রাধিকার সাপোর্ট'],
 ];
 
 const FAQS = [
@@ -63,7 +65,7 @@ function DashboardMock() {
 }
 
 export default function Home() {
-  const prices = [priceForPageCount(1), priceForPageCount(2), priceForPageCount(3)];
+  const prices = [priceForPageCount(1), priceForPageCount(2), priceForPageCount(3), priceForPageCount(4), priceForPageCount(5)];
   return (
     <div className="mkt">
       <header className="mkt-header">
@@ -167,12 +169,12 @@ export default function Home() {
       <section className="mkt-section" id="pricing">
         <div className="mkt-wrap">
           <h2>সহজ প্যাকেজ — পেজ অনুযায়ী দাম</h2>
-          <p className="lead">যতটা পেজ লাগবে, ততটাই পেমেন্ট। লুকানো চার্জ নেই। এরপর প্রতি অতিরিক্ত পেজ মাত্র +৳{PLANS.extraPagePrice}/মাস।</p>
+          <p className="lead">যতটা পেজ লাগবে, ততটাই পেমেন্ট। লুকানো চার্জ নেই। ৫টি বা তার বেশি পেজ হলে ৳{PLANS.unlimitedPrice}/মাসে আনলিমিটেড।</p>
           <div className="price-grid">
             {prices.map((price, i) => (
               <div className={`price-card${i === 1 ? ' pop' : ''}`} key={i}>
                 {i === 1 && <span className="price-tag">জনপ্রিয়</span>}
-                <h3>{['স্টার্টার', 'গ্রোথ', 'বিজনেস'][i]} — {['১', '২', '৩'][i]}টি পেজ</h3>
+                <h3>{['স্টার্টার', 'গ্রোথ', 'বিজনেস', 'প্রো', 'আনলিমিটেড'][i]} — {['১টি পেজ', '২টি পেজ', '৩টি পেজ', '৪টি পেজ', 'আনলিমিটেড পেজ'][i]}</h3>
                 <div className="price-amt">৳{price}<small>/মাস</small></div>
                 <ul>
                   {PRICE_FEATURES[i].map((f) => <li key={f}>{f}</li>)}
