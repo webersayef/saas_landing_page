@@ -10,6 +10,7 @@ import { SECTIONS, SECTION_TYPES } from '@/lib/templates';
 import {
   addSection, removeSection, moveSection, toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
+import { dnsInstructionsFor } from '@/lib/custom-domain';
 
 async function api(path, opts) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -119,6 +120,117 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   );
 }
 
+// Phase 7: connect this page's own custom domain (one per page).
+// Attach → 'pending' + the exact DNS records to set → যাচাই করুন runs
+// the server-side DNS check and flips it to 'active'.
+function DomainCard({ pageId, initial }) {
+  const [cd, setCd] = useState(initial || null);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
+  const [vercelAuto, setVercelAuto] = useState(true);
+
+  async function attach(e) {
+    e.preventDefault();
+    setBusy(true); setMsg(''); setErrMsg('');
+    const data = await api('/api/me/domains', {
+      method: 'POST', body: JSON.stringify({ pageId, domain: input }),
+    });
+    setBusy(false);
+    if (data.error) return setErrMsg(data.error);
+    setCd(data.customDomain);
+    setVercelAuto(!!data.vercelAutoAttach);
+    setInput('');
+    setMsg('ডোমেইন যোগ হয়েছে। এখন নিচের DNS রেকর্ডগুলো আপনার ডোমেইনের রেজিস্ট্রারে বসান, তারপর "যাচাই করুন" চাপুন।');
+  }
+  async function verify() {
+    setBusy(true); setMsg(''); setErrMsg('');
+    const data = await api('/api/me/domains', {
+      method: 'PATCH', body: JSON.stringify({ pageId }),
+    });
+    setBusy(false);
+    if (data.error) return setErrMsg(data.error);
+    setCd(data.customDomain);
+    setVercelAuto(!!data.vercelAutoAttach);
+    setMsg(data.message || '');
+  }
+  async function removeDomain() {
+    if (!confirm('কাস্টম ডোমেইনটি সরিয়ে ফেলবেন? এরপর ডোমেইনটিতে পেজ আর খুলবে না।')) return;
+    setBusy(true); setMsg(''); setErrMsg('');
+    const data = await api('/api/me/domains', {
+      method: 'DELETE', body: JSON.stringify({ pageId }),
+    });
+    setBusy(false);
+    if (data.error) return setErrMsg(data.error);
+    setCd(null);
+    setMsg('কাস্টম ডোমেইন সরানো হয়েছে।');
+  }
+
+  const instructions = cd ? dnsInstructionsFor(cd.hostname) : null;
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>কাস্টম ডোমেইন</h3>
+      {!cd ? (
+        <form onSubmit={attach}>
+          <p className="muted" style={{ marginTop: 0 }}>
+            নিজের কেনা ডোমেইনে এই পেজটি চালান — যেমন yourshop.com। ফ্রি সাবডোমেইন
+            (নাম.funnelbd.com) আগের মতোই থাকবে।
+          </p>
+          <label>আপনার ডোমেইন</label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input value={input} onChange={(e) => setInput(e.target.value)}
+              placeholder="yourshop.com" style={{ flex: 1, minWidth: 200 }} />
+            <button className="btn" type="submit" disabled={busy || !input.trim()}>
+              {busy ? 'যোগ হচ্ছে…' : 'ডোমেইন যোগ করুন'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p style={{ marginTop: 0 }}>
+            <b>{cd.hostname}</b>
+            {cd.status === 'active'
+              ? <span className="chip chip-ok">সক্রিয়</span>
+              : <span className="chip chip-warn">অপেক্ষমাণ — DNS যাচাই বাকি</span>}
+          </p>
+          <p className="muted">
+            আপনার ডোমেইনের রেজিস্ট্রারে (যেখান থেকে ডোমেইন কিনেছেন) এই DNS রেকর্ডগুলো বসান:
+          </p>
+          <table>
+            <thead><tr><th>টাইপ</th><th>নাম (Name)</th><th>মান (Value)</th><th></th></tr></thead>
+            <tbody>
+              {instructions.records.map((r, i) => (
+                <tr key={i}><td><b>{r.type}</b></td><td>{r.name}</td><td>{r.value}</td><td className="muted">{r.note}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {!vercelAuto && (
+            <p className="muted">
+              নোট: DNS বসানোর পর ডোমেইনটি সার্ভারে চালু হতে কিছুটা সময় লাগতে পারে —
+              দেরি হলে সাপোর্টে জানান।
+            </p>
+          )}
+          {cd.lastCheckedAt && (
+            <p className="muted">সর্বশেষ যাচাই: {new Date(cd.lastCheckedAt).toLocaleString('bn-BD')}</p>
+          )}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn" onClick={verify} disabled={busy}>
+              {busy ? 'যাচাই হচ্ছে…' : 'যাচাই করুন'}
+            </button>
+            {cd.status === 'active' && (
+              <a className="btn secondary" href={`https://${cd.hostname}`} target="_blank" rel="noreferrer">ডোমেইনে দেখুন ↗</a>
+            )}
+            <button type="button" className="btn danger" onClick={removeDomain} disabled={busy}>ডোমেইন সরান</button>
+          </div>
+        </>
+      )}
+      {msg && <p className="ok">{msg}</p>}
+      {errMsg && <p className="error">{errMsg}</p>}
+    </div>
+  );
+}
+
 export default function EditPage({ params }) {
   const { id } = use(params);
   const [page, setPage] = useState(undefined); // undefined = loading, null = not found
@@ -190,6 +302,8 @@ export default function EditPage({ params }) {
           লাইভ লিংক: <a href={`/s/${page.slug}`} target="_blank" rel="noreferrer">/s/{page.slug}</a>
         </p>
       </div>
+
+      <DomainCard pageId={page.id} initial={page.customDomain || null} />
 
       <div className="editor-layout">
         <div>

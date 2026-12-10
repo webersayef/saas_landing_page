@@ -561,3 +561,137 @@ conversion/config/Telegram — সবই tenant-scoped।
   আগের ফেজগুলোর মতোই মূল এজেন্টের ব্রাউজার লাগবে)। Client-side
   capture কোড demo-র যাচাইকৃত implementation থেকে হুবহু পোর্ট
   করা, শুধু payload-এর shape SaaS endpoint অনুযায়ী।
+
+## Phase 7 — কাস্টম ডোমেইন কানেক্ট (দোকান মালিকের নিজের ডোমেইন)
+
+প্রতি পেজে **একটি** কাস্টম ডোমেইন (যেমন yourshop.com বা
+www.yourshop.com) — পেজ রেকর্ডেই থাকে:
+`customDomain = { hostname, status: 'pending'|'active', addedAt,
+lastCheckedAt }` (না থাকলে null)। একই ডোমেইন পুরো প্ল্যাটফর্মে
+**একটিমাত্র** পেজেই থাকতে পারে (attach-এর সময় অ্যাপ চেক +
+ডাটাবেসে partial unique index ব্যাকস্টপ)। Phase 3-র ফ্রি
+সাবডোমেইন (নাম.funnelbd.com) ও /s/[slug] হুবহু আগের মতোই।
+
+### হোস্টনেম নিয়ম (normalizeHostname)
+- lowercase, আশেপাশের স্পেস ও শেষের একটা ডট বাদ; **যেভাবে লেখা
+  হয়েছে সেভাবেই সেভ** — yourshop.com আর www.yourshop.com দুটি
+  আলাদা কানেক্টযোগ্য হোস্টনেম, পেজে যেকোনো একটা
+- বাতিল: http://-সহ URL, পাথ, পোর্ট, স্পেস, আন্ডারস্কোর, IP,
+  localhost, এক-লেবেলের নাম, ভাঙা TLD; আর **funnelbd.com ও তার
+  যেকোনো সাবডোমেইন** (ওটা ফ্রি সাবডোমেইন সিস্টেমের — কাস্টম
+  ডোমেইন হিসেবে নয়)
+
+### DNS নির্দেশনা (মালিককে যা দেখানো হয়)
+- apex (yourshop.com): **A @ → 216.198.79.1** (+ চাইলে www-র জন্য
+  CNAME www → cname.vercel-dns.com)
+- www / অন্য সাবডোমেইন (shop.example.com): **CNAME <নাম> →
+  cname.vercel-dns.com**
+
+### যাচাই (verify) ও Vercel attach
+- "যাচাই করুন" → সার্ভার-সাইড DNS চেক (node:dns): A রেকর্ডে
+  216.198.79.1 থাকলে, অথবা CNAME টার্গেট Vercel DNS-এর দিকে হলে
+  (cname.vercel-dns.com বা <hash>.vercel-dns-<nnn>.com) → status
+  **active**; নইলে pending-ই থাকে, lastCheckedAt আপডেট হয়
+- Vercel API attach: **শুধু `VERCEL_API_TOKEN` env সেট থাকলেই**
+  (সাথে `VERCEL_PROJECT_ID`, টিম হলে `VERCEL_TEAM_ID`) — attach ও
+  সফল verify-তে POST /v10/projects/{id}/domains। **টোকেন না থাকলে
+  gracefully skip** — তখন ডোমেইনটি Vercel ড্যাশবোর্ডে (Project →
+  Settings → Domains) **একবার হাতে যোগ করা মালিকের (সুপার
+  অ্যাডমিনের) ম্যানুয়াল কাজ**; সেই কাজের জন্যই /super-এ সব
+  কাস্টম ডোমেইনের তালিকা (pending আগে) থাকে। টোকেন ছাড়া DNS
+  ফ্লো পুরোপুরি চলে — শুধু Vercel-এর দিকের রেজিস্ট্রেশনটা হাতে
+  করতে হয়।
+
+### নতুন ফাইল
+- `lib/custom-domain.js` — pure: `normalizeHostname` (উপরের
+  নিয়ম + বাংলা এরর), `dnsInstructionsFor`, `pointsToVercel`
+  (A/CNAME verdict; trailing-dot ও vercel-dns-<nnn> ফর্মসহ),
+  `isCustomDomainCandidate` (middleware কোন হোস্টে lookup করবে),
+  VERCEL_A_IP / VERCEL_CNAME_TARGET ধ্রুবক
+- `lib/domain-check.js` — server-only: `checkDomainDns`
+  (injectable resolver — টেস্টে stub), `attachDomainToVercel`
+  (injectable fetch; টোকেন না থাকলে {skipped:true}, কখনো throw
+  করে না), `vercelAttachConfigured`
+- `app/api/me/domains/route.js` — tenant API: POST attach
+  (validate → uniqueness 409 → pending সেভ → Vercel attach
+  চেষ্টা, instructions + vercel ফলাফলসহ রেসপন্স), PATCH verify
+  (DNS চেক → status/lastCheckedAt + বাংলা বার্তা), DELETE detach।
+  সব হ্যান্ডলার `getPageByIdForUser` দিয়ে — অন্যের পেজ = 404
+- `app/api/domains/lookup/route.js` — middleware-এর internal
+  lookup: `?host=` → ACTIVE ডোমেইন হলে `{ slug }`, নইলে 404;
+  শুধু slug-ই ফেরত যায়; Cache-Control s-maxage=60 (404-তে 30)
+- `tests/phase7.test.mjs` — নতুন ৯টি টেস্ট (নিচে)
+
+### বদলেছে
+- `lib/store.js` — page রেকর্ডে customDomain (pageFromRow/
+  pageToRow-তে `custom_domain` jsonb; createPage-তে ডিফল্ট
+  null); নতুন `getPageByCustomDomain(hostname)` — platform-wide
+  লুকআপ (Supabase-তে `custom_domain->>hostname` eq ফিল্টার,
+  JSON-তে find); status নির্বিশেষে পেজ ফেরত দেয়, routing-এর
+  active-শর্ত lookup রাউটে
+- `middleware.js` — slug রেজোলিউশন দুই ধাপে: Phase 3 সাবডোমেইন
+  (pure), নইলে কাস্টম-ডোমেইন ক্যান্ডিডেট হোস্টে lookup। এরপরের
+  আচরণ দুই ক্ষেত্রেই এক: `/` → /s/<slug> rewrite, /api/* ও
+  ফাইল-জাতীয় পাথ পাস-থ্রু, বাকি পাথ 307 → রুট ডোমেইন।
+  **ট্রেডঅফ (নথিভুক্ত):** middleware store পড়তে পারে না বলে
+  internal /api/domains/lookup-এ fetch; fetch যায় অ্যাপের নিজের
+  বেস URL-এ (APP_URL → VERCEL_URL → request origin — কাস্টম
+  হোস্টে নয়, তাই DNS ছড়ানোর আগেও রেজোলিউশন কাজ করে);
+  per-instance মেমরি ক্যাশ (active 60s / unknown 30s) — নতুন
+  active বা সদ্য-সরানো ডোমেইন কোনো instance-এ ~60s পর্যন্ত
+  দেরি/অতিরিক্ত চলতে পারে
+- `app/dashboard/pages/[id]/edit/page.js` — টাইটেল কার্ডের নিচে
+  "কাস্টম ডোমেইন" কার্ড: ডোমেইন ইনপুট → যোগ হলে status chip
+  (অপেক্ষমাণ/সক্রিয়), DNS রেকর্ডের টেবিল, শেষ যাচাইয়ের সময়,
+  "যাচাই করুন" ও "ডোমেইন সরান" বাটন; Vercel অটো-attach না থাকলে
+  সাপোর্টে জানানোর নোট
+- `app/api/super/data/route.js` — `customDomains` তালিকা
+  (hostname, status, পেজ, মালিকের ইমেইল, তারিখ; pending আগে)
+- `app/super/page.js` — "কাস্টম ডোমেইন" কার্ড: তালিকা + টোকেন
+  না থাকলে Vercel ড্যাশবোর্ডে হাতে যোগ করার নির্দেশনা
+- `supabase-saas-setup.sql` — `saas_pages`-এ `custom_domain
+  jsonb` (create table-এ + `add column if not exists` alter) ও
+  partial unique index `saas_pages_custom_domain_idx`
+  ((custom_domain->>'hostname'), custom_domain not null হলে) —
+  idempotent, পুরনো ডাটাবেসে ফাইলটা আবার রান করতে হবে
+- `tests/supabase.test.mjs` — fake PostgREST-এ `->>` json
+  ফিল্টার সাপোর্ট + custom domain round-trip টেস্ট (attach →
+  lookup → status flip → detach + cross-tenant overwrite আটকানো)
+- `.env.example` — VERCEL_API_TOKEN / VERCEL_PROJECT_ID /
+  VERCEL_TEAM_ID-এর ব্যাখ্যা
+
+### যাচাই (2026-12-10)
+- `npm test` — **83/83 পাস** (আগের 73 + phase7 9 + supabase
+  round-trip 1): hostname validation/normalize (URL/পাথ/IP/
+  platform-হোস্ট বাতিলসহ), DNS instructions-এর আকার, verdict
+  (A-IP, cname.vercel-dns.com, <hash>.vercel-dns-017.com,
+  trailing dot), stubbed resolver-এ checkDomainDns (NXDOMAIN-এ
+  throw নয়), stubbed fetch-এ Vercel attach (skip/ok/error),
+  middleware candidate gate, store-এ attach → uniqueness
+  (cross-tenant ও একই tenant-এর দ্বিতীয় পেজেও conflict) →
+  isolation → flip → detach, Supabase (fake) round-trip
+- `npm run build` — সবুজ; নতুন রুট /api/me/domains ও
+  /api/domains/lookup কম্পাইল হয়েছে
+- লোকাল প্রোডাকশন স্মোক (curl; demo + দ্বিতীয় tenant;
+  APP_URL=localhost:3100): ① owner attach → pending + www-তে
+  CNAME নির্দেশনা + vercel {skipped} (টোকেন নেই) ② অন্য tenant
+  demo-র পেজে attach/detach → **404** ③ একই ডোমেইন দ্বিতীয়
+  পেজে → **409** ④ URL-ফর্মের ডোমেইন → 400 ⑤ verify (আসল DNS
+  Vercel-এ নয়) → pending-ই থাকে, lastCheckedAt সেট, বাংলা
+  বার্তা ⑥ pending অবস্থায় Host: testshop.example.com →
+  হোমপেজ (শপ নয়) ⑦ store-এ status active করে রিস্টার্টের পর
+  একই Host → **ডেমো শপ** (title + প্রোডাক্ট), /login → 307 →
+  funnelbd.com/login, lookup রাউট {slug} / অজানা হোস্টে 404
+  ⑧ অচেনা হোস্ট → হোমপেজ fall-through; demo-shop.funnelbd.com
+  (Phase 3) ও funnelbd.com আগের মতোই ⑨ /super data-তে pending
+  ডোমেইনের তালিকা (পেজ + মালিকের ইমেইলসহ) ⑩ owner detach →
+  customDomain null। স্মোক শেষে data/store.json ব্যাকআপ থেকে
+  হুবহু রিস্টোর (diff যাচাই)।
+- যাচাই হয়নি / প্রোডাকশনে ম্যানুয়াল: আসল Vercel API attach
+  (টোকেন নেই — stubbed fetch-এই টেস্ট; টোকেন না বসালে প্রতিটি
+  ডোমেইন Vercel ড্যাশবোর্ডে একবার হাতে যোগ করা বাকি থাকে,
+  /super তালিকা সেজন্যই); আসল রেজিস্ট্রারের DNS দিয়ে end-to-end
+  (স্মোকে status হাতে active করা — DNS চেকের সত্যিকারের সফল
+  পথ stubbed resolver টেস্টে কভার); ব্রাউজারে DomainCard-এর
+  ক্লিক-ফ্লো (আগের ফেজগুলোর মতোই এই স্যান্ডবক্সে Chromium নেই —
+  UI ঠিক যে API কল করে, সেই API-ই স্মোকে পুরো যাচাই হয়েছে)।

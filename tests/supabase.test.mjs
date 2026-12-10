@@ -20,6 +20,12 @@ function matches(row, searchParams) {
     if (key === 'select' || key === 'order' || key === 'limit' || key === 'offset') continue;
     const m = /^eq\.(.*)$/.exec(val);
     if (!m) return false;
+    // jsonb text extraction filter: custom_domain->>hostname=eq.<host>
+    if (key.includes('->>')) {
+      const [col, field] = key.split('->>');
+      if (String(row[col]?.[field] ?? '') !== m[1]) return false;
+      continue;
+    }
     if (String(row[key] ?? '') !== m[1]) return false;
   }
   return true;
@@ -316,4 +322,36 @@ test('supabase: billing deduction via fake PostgREST', async () => {
   assert.ok((await store.listLedgerByUser(user.id))
     .some((e) => e.type === 'subscription' && e.amount === -299 && e.balanceAfter === 701));
   assert.ok((await store.listOutbox()).some((m) => m.userId === user.id && m.kind === 'subscription_paid'));
+});
+
+test('supabase: custom domain round-trip + platform-wide lookup (Phase 7)', async () => {
+  const a = await makeUser(0, 30);
+  const b = await makeUser(0, 30);
+  const pageA = await makePage(a, 'sb-dom-a');
+  const pageB = await makePage(b, 'sb-dom-b');
+  assert.equal(pageA.customDomain, null);
+  const cd = {
+    hostname: 'sb-shop.example.com', status: 'pending',
+    addedAt: new Date().toISOString(), lastCheckedAt: null,
+  };
+  const updated = await store.updatePageForUser(pageA.id, a.id, { customDomain: cd });
+  assert.equal(updated.customDomain.hostname, 'sb-shop.example.com');
+  assert.equal(updated.customDomain.status, 'pending');
+  // Lookup by the jsonb hostname resolves the page platform-wide…
+  const found = await store.getPageByCustomDomain('sb-shop.example.com');
+  assert.equal(found.id, pageA.id);
+  assert.equal(found.userId, a.id);
+  assert.equal(await store.getPageByCustomDomain('nobody.example.com'), null);
+  // …and tenant B cannot overwrite tenant A's page record.
+  assert.equal(await store.updatePageForUser(pageA.id, b.id, { customDomain: null }), null);
+  const stillThere = await store.getPageByCustomDomain('sb-shop.example.com');
+  assert.equal(stillThere.customDomain.status, 'pending');
+  // Status flip + detach round-trip through the row mapping.
+  await store.updatePageForUser(pageA.id, a.id, {
+    customDomain: { ...cd, status: 'active', lastCheckedAt: new Date().toISOString() },
+  });
+  assert.equal((await store.getPageByCustomDomain('sb-shop.example.com')).customDomain.status, 'active');
+  await store.updatePageForUser(pageA.id, a.id, { customDomain: null });
+  assert.equal(await store.getPageByCustomDomain('sb-shop.example.com'), null);
+  assert.equal((await store.getPageByIdForUser(pageB.id, b.id)).customDomain, null);
 });

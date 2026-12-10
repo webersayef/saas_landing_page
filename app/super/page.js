@@ -165,6 +165,32 @@ export default function SuperPage() {
       </div>
 
       <div className="card">
+        <h3>কাস্টম ডোমেইন</h3>
+        <p className="muted">
+          VERCEL_API_TOKEN সেট না থাকলে, "অপেক্ষমাণ" ডোমেইনগুলো Vercel প্রজেক্টে
+          (Settings → Domains) হাতে যোগ করতে হবে — নাহলে DNS ঠিক থাকলেও ডোমেইনটি
+          সার্ভারে চালু হবে না।
+        </p>
+        {(!data.customDomains || data.customDomains.length === 0) && <p className="muted">কোনো কাস্টম ডোমেইন যোগ হয়নি।</p>}
+        {data.customDomains?.length > 0 && (
+          <table>
+            <thead><tr><th>ডোমেইন</th><th>স্ট্যাটাস</th><th>পেজ</th><th>ইউজার</th><th>যোগ হয়েছে</th></tr></thead>
+            <tbody>
+              {data.customDomains.map((d) => (
+                <tr key={d.hostname}>
+                  <td>{d.hostname}</td>
+                  <td>{d.status === 'active' ? '✅ সক্রিয়' : '⏳ অপেক্ষমাণ'}</td>
+                  <td>{d.pageTitle} <span className="muted">(/s/{d.slug})</span></td>
+                  <td>{d.userEmail}</td>
+                  <td>{d.addedAt ? new Date(d.addedAt).toLocaleDateString('bn-BD') : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="card">
         <h3>ইউজার তালিকা</h3>
         <table>
           <thead><tr><th>নাম / ইমেইল</th><th>স্ট্যাটাস</th><th>পেজ</th><th>মেয়াদ</th><th>ওয়ালেট</th><th>অ্যাকশন</th></tr></thead>

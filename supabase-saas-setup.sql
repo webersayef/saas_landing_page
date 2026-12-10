@@ -47,6 +47,7 @@ create table if not exists saas_pages (
   template_id text not null default 'classic-sales',
   product_id uuid,
   sections jsonb not null default '[]'::jsonb,
+  custom_domain jsonb, -- Phase 7: {hostname, status, addedAt, lastCheckedAt} or null
   created_at timestamptz not null default now()
 );
 create index if not exists saas_pages_user_idx on saas_pages(user_id);
@@ -167,6 +168,17 @@ create table if not exists saas_settings (
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+-- Custom domain (Phase 7) for databases created before it existed
+-- (idempotent — safe to re-run the whole file). The jsonb holds
+-- {hostname, status: 'pending'|'active', addedAt, lastCheckedAt};
+-- one domain may belong to only ONE page platform-wide — the app
+-- checks before attaching, and this partial unique index on the
+-- stored hostname is the database-level backstop.
+alter table saas_pages add column if not exists custom_domain jsonb;
+create unique index if not exists saas_pages_custom_domain_idx
+  on saas_pages ((custom_domain->>'hostname'))
+  where custom_domain is not null;
 
 -- The app connects with the service_role key (server-side only), so RLS
 -- stays disabled here exactly like the existing SHERA IT projects.

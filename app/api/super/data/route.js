@@ -27,10 +27,26 @@ export async function GET() {
     (d) => d.status === 'approved' && new Date(d.createdAt) >= monthStart,
   );
   const settings = await getSettings();
+  const allPages = await listAllPages();
+  // Phase 7: every connected custom domain (pending first) — without a
+  // Vercel API token these must be added to the Vercel project by hand,
+  // so the owner works from this list.
+  const customDomains = allPages
+    .filter((p) => p.customDomain?.hostname)
+    .map((p) => ({
+      hostname: p.customDomain.hostname,
+      status: p.customDomain.status,
+      addedAt: p.customDomain.addedAt || null,
+      lastCheckedAt: p.customDomain.lastCheckedAt || null,
+      pageTitle: p.title,
+      slug: p.slug,
+      userEmail: users.find((u) => u.id === p.userId)?.email || '',
+    }))
+    .sort((a, b) => (a.status === b.status ? 0 : a.status === 'pending' ? -1 : 1));
   return NextResponse.json({
     stats: {
       users: users.length,
-      pages: (await listAllPages()).length,
+      pages: allPages.length,
       orders: (await listAllOrders()).length,
       walletTotal: users.reduce((s, u) => s + u.walletBalance, 0),
       pendingDeposits: deposits.filter((d) => d.status === 'pending').length,
@@ -55,5 +71,6 @@ export async function GET() {
       ...d,
       userEmail: users.find((u) => u.id === d.userId)?.email || '',
     })),
+    customDomains,
   });
 }
