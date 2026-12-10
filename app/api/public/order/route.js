@@ -8,11 +8,12 @@
 // for the invoice, CSV export and courier send.
 import { NextResponse } from 'next/server';
 import {
-  getPageBySlug, getProductById, createOrder, getUserById,
+  getPageBySlug, listProductsByUser, createOrder, getUserById,
   findRecentOrderByPhoneForUser,
   getIncompleteLeadBySessionForUser, findIncompleteLeadByPhoneForUser,
   updateIncompleteLeadForUser,
 } from '@/lib/store';
+import { orderableProducts, priceOrderLine } from '@/lib/products';
 import { getSubscriptionStatus } from '@/lib/billing';
 import {
   normalizeBdPhone, getProtectionSettings, evaluateProtection,
@@ -51,17 +52,24 @@ export async function POST(req) {
     return NextResponse.json(payload, { status: verdict.status });
   }
 
-  const product = page.productId ? await getProductById(page.productId) : null;
-  const qty = Math.max(1, Number(body.quantity) || 1);
-  const items = product
-    ? [{ productId: product.id, name: product.name, price: product.price, quantity: qty }]
-    : [];
-  const subtotal = product ? product.price * qty : 0;
+  // Phase 9: price the line from the page's sellable products —
+  // attached list when present, else the legacy single product —
+  // with the variation + offer-price recompute in lib/products.js.
+  // The client's productId/variants/quantity are the only inputs;
+  // a product the page does not sell, or a missing/invalid variant
+  // choice, is a 400 with the demo's Bangla wording.
+  const sellable = orderableProducts(page, await listProductsByUser(page.userId));
+  const priced = priceOrderLine(sellable, {
+    productId: body.productId, variants: body.variants, quantity: body.quantity,
+  });
+  if (!priced.ok) {
+    return NextResponse.json({ error: priced.error }, { status: 400 });
+  }
   const order = await createOrder({
-    userId: page.userId, pageId: page.id, productId: product?.id || null,
+    userId: page.userId, pageId: page.id, productId: priced.product?.id || null,
     customerName: body.customerName, phone, address: body.address,
-    quantity: qty, total: subtotal,
-    items, subtotal, deliveryCharge: 0, ip,
+    quantity: priced.quantity, total: priced.subtotal,
+    items: [priced.item], subtotal: priced.subtotal, deliveryCharge: 0, ip,
   });
 
   // Phase 6B: Incomplete Orders auto-conversion (the demo's

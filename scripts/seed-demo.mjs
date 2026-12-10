@@ -17,8 +17,19 @@ const user = await createUser({
   passwordHash: hashPassword('demo1234'),
 });
 await creditWallet(user.id, 1000, 'deposit', 'ডেমো ব্যালেন্স (seed)', null);
+// Phase 9: the demo product exercises the full shape — subtitle,
+// regular + offer price, a size variation with a price delta.
 const product = await createProduct({
-  userId: user.id, name: 'ডেমো প্রোডাক্ট', price: 1250, imageUrl: '',
+  userId: user.id, name: 'ডেমো প্রোডাক্ট', subtitle: 'সেরা মানের গ্যারান্টি',
+  description: 'এটি একটি ডেমো প্রোডাক্ট — ড্যাশবোর্ড থেকে নিজের প্রোডাক্ট দিয়ে বদলে নিন।',
+  price: 1250, regularPrice: 1800, imageUrl: '', stock: null, status: 'active',
+  variants: [{
+    name: 'সাইজ',
+    options: [
+      { label: 'স্ট্যান্ডার্ড', price_delta: 0, sku: '' },
+      { label: 'বড়', price_delta: 150, sku: '' },
+    ],
+  }],
 });
 if (!(await getPageBySlug('demo-shop'))) {
   await createPage({

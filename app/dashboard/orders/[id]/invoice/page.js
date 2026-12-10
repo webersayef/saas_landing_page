@@ -58,7 +58,7 @@ export default function InvoicePage() {
           <tbody>
             {t.lines.map((l, i) => (
               <tr key={i}>
-                <td>{l.name}</td><td>৳{l.price}</td><td>{l.quantity}</td><td>৳{l.price * l.quantity}</td>
+                <td>{l.name}{l.variant && <div className="muted">{l.variant}</div>}</td><td>৳{l.price}</td><td>{l.quantity}</td><td>৳{l.price * l.quantity}</td>
               </tr>
             ))}
           </tbody>

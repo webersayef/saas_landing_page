@@ -46,21 +46,60 @@ create table if not exists saas_pages (
   slug text not null unique,
   template_id text not null default 'classic-sales',
   product_id uuid,
+  product_ids jsonb not null default '[]'::jsonb, -- Phase 9: attached products, in attach order
   sections jsonb not null default '[]'::jsonb,
   custom_domain jsonb, -- Phase 7: {hostname, status, addedAt, lastCheckedAt} or null
   created_at timestamptz not null default now()
 );
 create index if not exists saas_pages_user_idx on saas_pages(user_id);
+alter table saas_pages add column if not exists product_ids jsonb not null default '[]'::jsonb;
 
 create table if not exists saas_products (
   id uuid primary key,
   user_id uuid not null references saas_users(id) on delete cascade,
   name text not null default '',
-  price integer not null default 0,
-  image_url text not null default '',
+  subtitle text not null default '', -- Phase 9
+  description text not null default '', -- Phase 9
+  price integer not null default 0, -- Phase 9: the OFFER price
+  regular_price integer not null default 0, -- Phase 9: struck-through price (0 = none)
+  image_url text not null default '', -- mirror of images[0]
+  images jsonb not null default '[]'::jsonb, -- Phase 9: gallery; [0] is the main image
+  variants jsonb not null default '[]'::jsonb, -- Phase 9: [{name, options:[{label, price_delta, sku}]}]
+  stock integer, -- Phase 9: null = untracked/unlimited
+  status text not null default 'active', -- Phase 9: active | hidden
+  sort integer not null default 0, -- Phase 9
   created_at timestamptz not null default now()
 );
 create index if not exists saas_products_user_idx on saas_products(user_id);
+alter table saas_products add column if not exists subtitle text not null default '';
+alter table saas_products add column if not exists description text not null default '';
+alter table saas_products add column if not exists regular_price integer not null default 0;
+alter table saas_products add column if not exists images jsonb not null default '[]'::jsonb;
+alter table saas_products add column if not exists variants jsonb not null default '[]'::jsonb;
+alter table saas_products add column if not exists stock integer;
+alter table saas_products add column if not exists status text not null default 'active';
+alter table saas_products add column if not exists sort integer not null default 0;
+
+-- Phase 9: media library — one row per uploaded file; the bytes
+-- live in the "saas-media" Storage bucket under "<user_id>/…".
+create table if not exists saas_media (
+  id uuid primary key,
+  user_id uuid not null references saas_users(id) on delete cascade,
+  name text not null default '',
+  url text not null default '',
+  storage_path text not null default '',
+  size integer not null default 0,
+  content_type text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists saas_media_user_idx on saas_media(user_id);
+
+-- Phase 9: the public Storage bucket for tenant uploads. The app
+-- degrades gracefully until this has run (uploads answer with a
+-- clear "storage not enabled yet" message; nothing else breaks).
+insert into storage.buckets (id, name, public)
+values ('saas-media', 'saas-media', true)
+on conflict (id) do nothing;
 
 create table if not exists saas_orders (
   id uuid primary key,

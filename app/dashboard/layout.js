@@ -12,6 +12,7 @@ const NAV = [
   ['/dashboard', 'ওভারভিউ'],
   ['/dashboard/pages', 'আমার পেজ'],
   ['/dashboard/products', 'প্রোডাক্ট'],
+  ['/dashboard/media', 'মিডিয়া'],
   ['/dashboard/orders', 'অর্ডার'],
   ['/dashboard/incomplete', 'ইনকমপ্লিট অর্ডার'],
   ['/dashboard/wallet', 'ওয়ালেট'],

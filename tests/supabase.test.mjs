@@ -13,6 +13,7 @@ const tables = {
   saas_users: [], saas_pages: [], saas_products: [], saas_orders: [],
   saas_ledger: [], saas_deposits: [], saas_email_outbox: [], saas_settings: [],
   saas_incomplete_leads: [], saas_admins: [], saas_admin_activity: [],
+  saas_media: [],
 };
 
 function matches(row, searchParams) {
@@ -387,4 +388,51 @@ test('supabase: admins + activity round-trip (Phase 8)', async () => {
   await store.deleteAdmin(created.id);
   assert.equal(await store.getAdminById(created.id), null);
   assert.equal(tables.saas_admins.length, 0);
+});
+
+test('supabase: phase9 rich product + page attachments round-trip', async () => {
+  const u = await makeUser();
+  const p = await store.createProduct({
+    userId: u.id, name: 'রিচ প্রোডাক্ট', subtitle: 'সাবটাইটেল', description: 'বিবরণ',
+    price: 1250, regularPrice: 1800, images: ['/1.jpg', '/2.jpg'],
+    variants: [{ name: 'সাইজ', options: [{ label: 'বড়', price_delta: 150, sku: 'B' }] }],
+    stock: 5, status: 'active', sort: 2,
+  });
+  const got = await store.getProductByIdForUser(p.id, u.id);
+  assert.equal(got.subtitle, 'সাবটাইটেল');
+  assert.equal(got.regularPrice, 1800);
+  assert.deepEqual(got.images, ['/1.jpg', '/2.jpg']);
+  assert.equal(got.imageUrl, '/1.jpg');
+  assert.equal(got.variants[0].options[0].price_delta, 150);
+  assert.equal(got.stock, 5);
+  assert.equal(got.sort, 2);
+
+  const patched = await store.updateProductForUser(p.id, u.id, { status: 'hidden', stock: null });
+  assert.equal(patched.status, 'hidden');
+  assert.equal(patched.stock, null);
+
+  const page = await store.createPage({
+    userId: u.id, title: 'P9', slug: `sb-p9-${seq}`, templateId: 'classic-sales',
+    productId: p.id, productIds: [p.id],
+    sections: templates.buildSections('classic-sales', p),
+  });
+  assert.deepEqual(page.productIds, [p.id]);
+  const repatched = await store.updatePageForUser(page.id, u.id, { productIds: [] });
+  assert.deepEqual(repatched.productIds, []);
+});
+
+test('supabase: phase9 media records round-trip + tenant scoping', async () => {
+  const u1 = await makeUser();
+  const u2 = await makeUser();
+  const m = await store.createMedia({
+    userId: u1.id, name: 'ছবি.png', url: 'https://x/storage/saas-media/a.png',
+    path: `${u1.id}/a.png`, size: 123, contentType: 'image/png',
+  });
+  assert.equal(m.url, 'https://x/storage/saas-media/a.png');
+  assert.deepEqual((await store.listMediaByUser(u1.id)).map((x) => x.id), [m.id]);
+  assert.deepEqual(await store.listMediaByUser(u2.id), []);
+  assert.equal(await store.getMediaByIdForUser(m.id, u2.id), null);
+  assert.equal(await store.deleteMediaForUser(m.id, u2.id), false);
+  assert.equal(await store.deleteMediaForUser(m.id, u1.id), true);
+  assert.equal(tables.saas_media.length, 0);
 });

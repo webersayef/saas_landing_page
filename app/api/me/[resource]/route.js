@@ -10,6 +10,7 @@ import {
   listIncompleteLeadsByUser, updateIncompleteLeadForUser, deleteIncompleteLeadForUser,
 } from '@/lib/store';
 import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
+import { cleanProductInput } from '@/lib/products';
 import { buildSections, uniqueSlug } from '@/lib/templates';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
@@ -76,20 +77,33 @@ export async function POST(req, { params }) {
     // 1-click create: template + product + shop name → live page.
     const title = String(body.title || user.shopName || 'আমার শপ').trim();
     const slug = await uniqueSlug(body.slug || title, async (s) => !!(await getPageBySlug(s)));
+    const mine = await listProductsByUser(user.id);
     const product = body.productId
-      ? (await listProductsByUser(user.id)).find((p) => p.id === body.productId) || null
+      ? mine.find((p) => p.id === body.productId) || null
       : null;
+    // Phase 9: optional attach list at creation — ids must be the
+    // owner's own products; unknown ids are dropped.
+    const productIds = Array.isArray(body.productIds)
+      ? body.productIds.filter((id) => mine.some((p) => p.id === id)).slice(0, 50)
+      : [];
+    const firstProduct = productIds.length
+      ? mine.find((p) => p.id === productIds[0]) || product
+      : product;
     const page = await createPage({
       userId: user.id, title, slug,
       templateId: body.templateId || 'classic-sales',
       productId: product?.id || null,
-      sections: buildSections(body.templateId || 'classic-sales', product),
+      productIds,
+      sections: buildSections(body.templateId || 'classic-sales', firstProduct),
     });
     return NextResponse.json({ page });
   }
   if (resource === 'products') {
-    if (!body.name) return err('প্রোডাক্টের নাম দিন।');
-    return NextResponse.json({ product: await createProduct({ userId: user.id, ...body }) });
+    // Phase 9: the full product form — validated by lib/products.js
+    // (gallery/variants/stock caps, integer taka) before the store.
+    const v = cleanProductInput(body);
+    if (!v.ok) return err(v.error);
+    return NextResponse.json({ product: await createProduct({ userId: user.id, ...v.product }) });
   }
   if (resource === 'wallet') {
     // Deposit request (bKash/Nagad + TrxID) — super admin approves.
@@ -111,6 +125,18 @@ export async function PATCH(req, { params }) {
     const patch = {};
     if (body.title != null) patch.title = String(body.title).trim();
     if (body.productId !== undefined) patch.productId = body.productId || null;
+    if (body.productIds !== undefined) {
+      // Phase 9 attach list: every id must be one of the owner's
+      // OWN products — attaching another tenant's product (or a
+      // made-up id) is rejected, never silently stored.
+      if (!Array.isArray(body.productIds)) return err('প্রোডাক্ট তালিকা সঠিক নয়।');
+      const mine = await listProductsByUser(user.id);
+      const ids = body.productIds.map((x) => String(x));
+      if (ids.length > 50 || ids.some((id) => !mine.some((p) => p.id === id))) {
+        return err('শুধু নিজের প্রোডাক্টই সংযুক্ত করা যাবে।');
+      }
+      patch.productIds = [...new Set(ids)];
+    }
     // Sections are sanitised server-side: unknown types and malformed
     // entries are dropped, so bad data can never reach the public page.
     if (Array.isArray(body.sections)) patch.sections = sanitizeSections(body.sections);
@@ -118,7 +144,9 @@ export async function PATCH(req, { params }) {
     return page ? NextResponse.json({ page }) : err('পেজ পাওয়া যায়নি।', 404);
   }
   if (resource === 'products') {
-    const product = await updateProductForUser(body.id, user.id, body);
+    const v = cleanProductInput(body, { partial: true });
+    if (!v.ok) return err(v.error);
+    const product = await updateProductForUser(body.id, user.id, v.product);
     return product ? NextResponse.json({ product }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
   }
   if (resource === 'orders') {

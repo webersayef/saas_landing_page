@@ -10,16 +10,19 @@
 // a capture can only ever land on that page owner's list; the
 // tenant's module gate is checked next; every field is validated
 // and length-capped; the items/subtotal are RECOMPUTED server-side
-// from the page's product (the client sends only a quantity — its
-// totals are never trusted). Abuse bound: the (tenant, session)
-// upsert means one browser session can only ever occupy ONE lead
-// row, however often it posts. The client ignores all failures, so
-// any unexpected error is a plain 500 { ok:false }.
+// from the page's sellable products (Phase 9: attached list or the
+// legacy single product, variation + offer price included — the
+// client sends only productId/variants/quantity; its totals are
+// never trusted). Abuse bound: the (tenant, session) upsert means
+// one browser session can only ever occupy ONE lead row, however
+// often it posts. The client ignores all failures, so any
+// unexpected error is a plain 500 { ok:false }.
 import { NextResponse } from 'next/server';
 import {
-  getPageBySlug, getProductById, getUserById,
+  getPageBySlug, listProductsByUser, getUserById,
   upsertIncompleteLeadForUser, deleteStaleIncompleteLeadsForUser,
 } from '@/lib/store';
+import { orderableProducts, priceOrderLine } from '@/lib/products';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { getIncompleteSettings } from '@/lib/incomplete';
@@ -81,16 +84,17 @@ export async function POST(req) {
     }
     const address = String(body.address || '').trim().slice(0, 500);
 
-    // Items + subtotal are built HERE from the page's product — the
-    // SaaS page carries exactly one product (Phase 6A order model),
-    // so the client's quantity is the only cart input.
-    const product = page.productId ? await getProductById(page.productId) : null;
-    const qtyRaw = Math.trunc(Number(body.quantity));
-    const quantity = Number.isFinite(qtyRaw) ? Math.min(99, Math.max(1, qtyRaw)) : 1;
-    const items = product
-      ? [{ productId: product.id, name: product.name, price: product.price, quantity }]
-      : [];
-    const subtotal = items.reduce((s, it) => s + it.price * it.quantity, 0);
+    // Items + subtotal are built HERE via the same recompute the
+    // order endpoint uses (lib/products.js priceOrderLine). A lead
+    // whose product/variant pick does not resolve still saves —
+    // with no items — because capture must never fail the visitor;
+    // the phone number is the recovery value.
+    const sellable = orderableProducts(page, await listProductsByUser(page.userId));
+    const priced = priceOrderLine(sellable, {
+      productId: body.productId, variants: body.variants, quantity: body.quantity,
+    });
+    const items = priced.ok ? [priced.item] : [];
+    const subtotal = priced.ok ? priced.subtotal : 0;
 
     const result = await upsertIncompleteLeadForUser({
       userId: owner.id, pageId: page.id, pageSlug: page.slug, sessionId,

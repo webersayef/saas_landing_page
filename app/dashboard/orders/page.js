@@ -152,7 +152,12 @@ export default function OrdersPage() {
                     <td>{o.address}</td>
                     <td>
                       {Array.isArray(o.items) && o.items.length
-                        ? o.items.map((it, i) => <div key={i}>{it.name} × {it.quantity}</div>)
+                        ? o.items.map((it, i) => (
+                          <div key={i}>
+                            {it.name} × {it.quantity}
+                            {it.variant && <div className="muted">{it.variant}</div>}
+                          </div>
+                        ))
                         : `× ${o.quantity}`}
                     </td>
                     <td>৳{o.total}</td>

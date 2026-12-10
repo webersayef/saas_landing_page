@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
-import { getPageBySlug, getProductById, getUserById } from '@/lib/store';
+import { getPageBySlug, listProductsByUser, getUserById } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import SectionRenderer from '@/components/SectionRenderer';
 import { visibleSections } from '@/lib/page-sections';
 import { getIncompleteSettings } from '@/lib/incomplete';
+import { orderableProducts, publicProduct } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,14 @@ export default async function PublicPage({ params }) {
     );
   }
 
-  const product = page.productId ? await getProductById(page.productId) : null;
+  // Phase 9: the page's sellable products — the attach list when
+  // present, else the legacy single product (lib/products.js).
+  // Hidden products never reach the storefront; `product` (the
+  // first sellable one) still drives section content fallbacks.
+  const mine = await listProductsByUser(page.userId);
+  const products = orderableProducts(page, mine);
+  const product = products[0] || null;
+  const orderProducts = products.map(publicProduct);
   // Phase 6B: the tenant's incomplete-orders capture config rides
   // down to the order form (inert when the module is off).
   const inc = getIncompleteSettings(owner);
@@ -52,7 +60,8 @@ export default async function PublicPage({ params }) {
         </>
       )}
       {visibleSections(page.sections).map((section, i) => (
-        <SectionRenderer key={i} section={section} page={page} product={product} capture={capture} />
+        <SectionRenderer key={i} section={section} page={page} product={product}
+          products={orderProducts} capture={capture} />
       ))}
       <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
         {owner.shopName || page.title} — ক্যাশ অন ডেলিভারি সারা দেশে

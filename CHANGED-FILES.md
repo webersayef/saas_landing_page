@@ -826,3 +826,167 @@ lastCheckedAt }` (না থাকলে null)। একই ডোমেইন �
   নেই — UI ঠিক যে API কল করে, সেই API-ই স্মোকে পুরো যাচাই হয়েছে);
   আসল Supabase-এ নতুন দুই টেবিল (fake PostgREST-এ রাউন্ড-ট্রিপ
   হয়েছে; লাইভে setup SQL একবার রান করতে হবে)।
+
+## Phase 9 — পূর্ণ প্রোডাক্ট সিস্টেম + মিডিয়া লাইব্রেরি + পেজে প্রোডাক্ট সংযুক্তি
+
+মালিকের অভিযোগ: SaaS-এ প্রোডাক্ট ছিল শুধু নাম/দাম/একটা ছবি —
+মিডিয়া লাইব্রেরি বা ছবি আপলোড ছিল না, পেজে প্রোডাক্ট ঠিকমতো
+সংযুক্ত করার উপায় ছিল না, এডিট ছিল দুর্বল। এই ফেজে ডেমো
+সিস্টেমের (nextjs-landing-demo) প্রোডাক্ট অভিজ্ঞতাই মাপকাঠি —
+একই ফিল্ড, একই ভ্যালিডেশন ক্যাপ, একই ভ্যারিয়েশন-দামের নিয়ম,
+প্রতি-tenant আকারে।
+
+### ডাটা মডেল
+- **প্রোডাক্ট** (store resource `products`; Supabase `saas_products`):
+  নতুন ফিল্ড — `subtitle`, `description`, `regularPrice`
+  (স্ট্রাইক-থ্রু দাম; `price` = অফার দাম), `images[]` (গ্যালারি;
+  প্রথমটাই মূল ছবি, `imageUrl` তার মিরর — দুটো সবসময় সিঙ্ক),
+  `variants` (ডেমোর মডেল: `[{name, options:[{label, price_delta,
+  sku}]}]`), `stock` (null = হিসাব নেই/অসীম), `status`
+  ('active'|'hidden'), `sort`। পুরনো রেকর্ড পড়ার সময় ডিফল্টে
+  ভরে যায় (images ← imageUrl, status ← 'active', stock ← null) —
+  পুরনো প্রোডাক্ট আগের মতোই বিক্রি হয়।
+- **পেজ** (Supabase `saas_pages.product_ids` jsonb): নতুন
+  `productIds` — সংযুক্ত প্রোডাক্টের ক্রমানুসারী তালিকা (ডেমোর
+  page_products জয়েন-টেবিলের বদলে SaaS-এর JSON-কলাম প্যাটার্নে
+  পেজ রেকর্ডেই; sections/custom_domain-এর মতোই)।
+- **মিডিয়া** (নতুন store resource `media`; Supabase `saas_media`):
+  `{ id, userId, name, url, path (storage-রিলেটিভ পাথ), size,
+  contentType, createdAt }` — প্রতি-tenant রেকর্ড; পিকারে কেউ
+  অন্যের ছবি দেখে না।
+
+### মাইগ্রেশন নিয়ম (পেজ → প্রোডাক্ট) — lib/products.js resolvePageProducts
+- `page.productIds` অখালি থাকলে → **সংযুক্ত মোড**: ওই ক্রমেই
+  শুধু সংযুক্ত প্রোডাক্টগুলো পেজে বিক্রি হয়; মুছে-যাওয়া id
+  স্কিপ হয়; একটাও resolve না হলে নিচের লিগ্যাসিতে ফলব্যাক।
+- নাহলে → **লিগ্যাসি মোড**: আগের `page.productId`-র একক
+  প্রোডাক্ট (সব বিদ্যমান পেজ অপরিবর্তিত আচরণে চলবে)।
+- দুই মোডেই `status: 'hidden'` প্রোডাক্ট স্টোরফ্রন্ট/অর্ডারে
+  আসে না (orderableProducts)।
+
+### স্টোরেজ ও SQL (supabase-saas-setup.sql, সব idempotent)
+- `saas_products`-এ নতুন কলামগুলো create-এ + `add column if not
+  exists`; `saas_pages.product_ids`; নতুন টেবিল `saas_media`।
+- **Storage বাকেট**: `insert into storage.buckets ('saas-media',
+  public) on conflict do nothing` — ছবির বাইট Supabase মোডে এই
+  বাকেটে `<userId>/<file>` পাথে যায় (service_role REST)।
+  **SQL রান হওয়ার আগেও সাইট ভাঙে না**: বাকেট না থাকলে আপলোড
+  শুধু পরিষ্কার বাংলা এররে ("মিডিয়া স্টোরেজ এখনো চালু হয়নি")
+  থামে, কোনো রেকর্ড তৈরি হয় না।
+- JSON/লোকাল মোডে বাইট যায় store ফাইলের পাশে
+  `uploads/<userId>/`-তে, সার্ভ হয় `/api/media/file/[userId]/
+  [name]` রুটে (নাম/আইডির কঠোর শেপ-যাচাই — path traversal অসম্ভব)।
+- আপলোড যাচাই: শুধু JPG/PNG/WebP/GIF, সর্বোচ্চ **5 MB**
+  (lib/media.js validateUpload)।
+
+### দাম গণনা (সার্ভার-সাইড, lib/products.js)
+- `priceOrderLine`: পেজের sellable তালিকা থেকে প্রোডাক্ট বাছাই
+  (productId না পাঠালে প্রথমটি — লিগ্যাসি ফর্মের আচরণ),
+  `resolveVariant` — ডেমোর নিয়ম: **প্রতিটা ভ্যারিয়েশন গ্রুপের
+  বৈধ অপশন বাধ্যতামূলক**, unit = অফার দাম + Σ price_delta,
+  qty 1–99 ক্ল্যাম্প, আইটেম স্ন্যাপশটে `variant` টেক্সট
+  ("ওজন: ১ কেজি")। ক্লায়েন্টের পাঠানো দাম কখনো পড়া হয় না।
+- অর্ডার রুট ও ইনকমপ্লিট-ক্যাপচার রুট — দুটোই এখন এই একই
+  recompute ব্যবহার করে (আগে দুটোই শুধু একক productId পড়ত)।
+  প্রোটেকশন/কুলডাউন/Telegram/কনভার্সন লজিক অপরিবর্তিত।
+  ক্যাপচারে প্রোডাক্ট/ভ্যারিয়েশন মিললে না — লিড তবু সেভ হয়
+  (আইটেম ছাড়া), ফোন নম্বরই রিকভারির মূল্য।
+- স্টক: ডেমোর মতোই **শুধু প্রদর্শন** — অর্ডারে ব্লক হয় না।
+
+### নতুন ফাইল
+- `lib/products.js` — প্রোডাক্ট সেমান্টিকস (pure): cleanProductInput
+  (ডেমোর ক্যাপ: গ্যালারি ≤12, গ্রুপ ≤5, অপশন ≤12, পূর্ণ-সংখ্যা
+  টাকা), parseImages/parseVariants, publicProduct,
+  discountPercent, resolveVariant, priceOrderLine,
+  resolvePageProducts, orderableProducts
+- `lib/media.js` — আপলোড যাচাই + স্টোরেজ লেয়ার (Supabase
+  Storage REST / লোকাল ফাইল, graceful degradation)
+- `components/MediaPicker.js` — ডেমোর পিকার পোর্ট (নিজের
+  লাইব্রেরি, মাল্টি-সিলেক্ট, ভেতর থেকেই আপলোড)
+- `app/api/me/upload/route.js` — এক ফাইল/রিকোয়েস্ট আপলোড →
+  স্টোরেজ + মিডিয়া রেকর্ড
+- `app/api/me/media/route.js` — নিজের মিডিয়া তালিকা/মুছুন
+  (রেকর্ড + বাইট)
+- `app/api/media/file/[userId]/[name]/route.js` — লোকাল মোডের
+  আপলোড সার্ভিং
+- `app/dashboard/media/page.js` — মিডিয়া লাইব্রেরি পেজ
+  (গ্রিড, আপলোড, লিংক কপি, মুছুন)
+- `app/dashboard/products/ProductForm.js` — পূর্ণ প্রোডাক্ট ফর্ম
+  (ডেমোর কাঠামো: বেসিক + গ্যালারি ম্যানেজার + ভ্যারিয়েশন
+  এডিটর; লাইভ ছাড়ের %)
+- `app/dashboard/products/new/page.js`,
+  `app/dashboard/products/[id]/edit/page.js` — যোগ/এডিট পেজ
+- `tests/phase9.test.mjs` — নতুন ৮টি টেস্ট
+
+### বদলেছে
+- `lib/store.js` — productFromRow/productToRow (নতুন ফিল্ড +
+  লিগ্যাসি ডিফল্ট), createProduct (পূর্ণ শেপ; পুরনো কলারও চলে),
+  updateProductForUser (জেনেরিক প্যাচ; গ্যালারি বদলালে imageUrl
+  পুনঃderive), page productIds (fromRow/toRow/createPage),
+  media রিসোর্স (createMedia/listMediaByUser/getMediaByIdForUser/
+  deleteMediaForUser, EMPTY.media)
+- `lib/templates.js` — offer ডিফল্টে আসল regularPrice (না থাকলে
+  আগের ×1.4), gallery ডিফল্টে প্রোডাক্টের পুরো গ্যালারি
+- `lib/order-export.js` — invoice লাইনে variant টেক্সট
+- `app/api/me/[resource]/route.js` — products POST/PATCH
+  cleanProductInput দিয়ে যাচাই; pages POST-এ productIds
+  (মালিকানা যাচাইসহ), PATCH-এ productIds (অন্যের প্রোডাক্ট
+  সংযুক্ত করা রিজেক্ট)
+- `app/api/public/order/route.js` — priceOrderLine দিয়ে
+  sellable-সেট থেকে মূল্য; ভুল প্রোডাক্ট/ভ্যারিয়েশন → 400 বাংলা
+- `app/api/public/incomplete/route.js` — একই recompute; payload-এ
+  productId/variants গ্রহণ
+- `app/s/[slug]/page.js` — orderableProducts দিয়ে sellable সেট;
+  OrderForm-এ publicProduct তালিকা
+- `components/SectionRenderer.js` — hero/offer/gallery-তে
+  প্রোডাক্ট ফলব্যাক (সাবটাইটেল, গ্যালারি, আসল regularPrice);
+  orderForm সেকশনে প্রোডাক্ট তালিকা পাস
+- `components/OrderForm.js` — একাধিক প্রোডাক্টে রেডিও চুজার,
+  ভ্যারিয়েশন সিলেক্ট (ডেল্টাসহ দাম), লাইভ মোট; ক্যাপচার
+  payload-এ productId/variants; একক প্রোডাক্ট + ভ্যারিয়েশনহীন
+  ক্ষেত্রে আগের হুবহু ফর্ম
+- `app/dashboard/products/page.js` — তালিকা পুনর্লিখন
+  (থাম্বনেইল, অফার + স্ট্রাইক রেগুলার + ছাড়ের % ব্যাজ, স্টক,
+  স্ট্যাটাস; prompt-এডিট বাদ — এখন পূর্ণ ফর্ম পেজ)
+- `app/dashboard/pages/[id]/edit/page.js` — AttachCard (সংযুক্ত
+  তালিকা: যোগ/সরান/ক্রম বদল; সেভে productIds); imageUrl/images
+  ফিল্ডে মিডিয়া পিকার বাটন
+- `app/dashboard/layout.js` — ন্যাভে "মিডিয়া"
+- `app/dashboard/orders/page.js` + `orders/[id]/invoice/page.js`
+  — আইটেমের নিচে variant টেক্সট
+- `app/globals.css` — Phase 9 স্টাইল (মিডিয়া মোডাল/গ্রিড,
+  গ্যালারি লিস্ট, ভ্যারিয়েশন গ্রুপ, form-grid)
+- `scripts/seed-demo.mjs` — ডেমো প্রোডাক্ট এখন পূর্ণ শেপে
+  (সাবটাইটেল, 1250/1800, সাইজ ভ্যারিয়েশন +150)
+- `supabase-saas-setup.sql` — উপরের কলাম/টেবিল/বাকেট
+- `tests/supabase.test.mjs` — fake-এ saas_media + Phase 9
+  রাউন্ড-ট্রিপ ২টি টেস্ট
+
+### যাচাই (2026-12-10)
+- `npm test` — **104/104 পাস** (আগের 94 + phase9 8 + supabase 2):
+  ফর্ম যাচাই + ছাড়ের %, রিচ/লিগ্যাসি store রাউন্ড-ট্রিপ,
+  অফার+ডেল্টা×qty মূল্য গণনা ও ভ্যারিয়েশন এরর, সংযুক্তি
+  resolution + লিগ্যাসি ফলব্যাক + hidden ফিল্টার, আপলোড যাচাই
+  (টাইপ/5MB) + tenant স্কোপিং + লোকাল স্টোরেজ রাউন্ড-ট্রিপ
+  (traversal রিজেক্ট), অর্ডার স্ন্যাপশটে recompute; Supabase
+  (fake) রিচ প্রোডাক্ট/সংযুক্তি/মিডিয়া রাউন্ড-ট্রিপ
+- `npm run build` — সবুজ; নতুন রুট /api/me/upload, /api/me/media,
+  /api/media/file/[userId]/[name], /dashboard/media,
+  /dashboard/products/new, /dashboard/products/[id]/edit কম্পাইল
+- লোকাল প্রোডাকশন সার্ভারে curl স্মোক (ডেমো tenant): ① লগইন ok
+  ② ছোট PNG আপলোড → ok, tenant-প্রিফিক্স URL; ফাইল GET → 200
+  image/png ③ টেক্সট ফাইল আপলোড → বাংলা এররে রিজেক্ট ④ গ্যালারি
+  (আপলোড-করা ছবি + URL) + ওজন ভ্যারিয়েশন (+200) সহ প্রোডাক্ট
+  তৈরি → পূর্ণ শেপ ফিরেছে ⑤ পেজে সংযুক্ত (PATCH productIds) ok
+  ⑥ পাবলিক পেজে প্রোডাক্টের নাম + **৳900** অফার + স্ট্রাইক
+  **৳1500**; OrderForm-এর payload-এ পুরো গ্যালারি/ভ্যারিয়েশন
+  ⑦ ভ্যারিয়েশন "১ কেজি" × 2 অর্ডার → মোট **৳2200** =
+  (900+200)×2, স্ন্যাপশটে variant "ওজন: ১ কেজি" ⑧ ভুয়া
+  ভ্যারিয়েশন অর্ডার → 400 বাংলা এরর। স্মোক শেষে
+  data/store.json ব্যাকআপ থেকে রিস্টোর + data/uploads মোছা।
+- যাচাই হয়নি: আসল Supabase Storage-এ আপলোড (লাইভে setup SQL
+  আবার রান করে বাকেট তৈরি হলে তবেই পরীক্ষা সম্ভব — তার আগে
+  আপলোড graceful বাংলা এরর দেবে, পরিকল্পনা অনুযায়ী); ব্রাউজারে
+  ড্যাশবোর্ড UI-এর ক্লিক-ফ্লো/ভিজ্যুয়াল (এই স্যান্ডবক্সে
+  Chromium নেই — UI ঠিক যে API কল করে, সেই API-ই স্মোকে যাচাই
+  হয়েছে)।

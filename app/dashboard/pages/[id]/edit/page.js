@@ -11,6 +11,7 @@ import {
   addSection, removeSection, moveSection, toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
 import { dnsInstructionsFor } from '@/lib/custom-domain';
+import MediaPicker from '@/components/MediaPicker';
 
 async function api(path, opts) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -65,6 +66,8 @@ function cleanSections(sections) {
 function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   const kind = fieldKind(sectionType, fieldKey, value);
   const label = FIELD_LABELS[fieldKey] || fieldKey;
+  // Phase 9: image fields can also pick from the media library.
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (kind === 'checkbox') {
     return (
@@ -81,6 +84,14 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
         <label>{label}</label>
         <textarea rows={Math.max(3, lines.length)} value={lines.join('\n')}
           onChange={(e) => onChange(e.target.value.split('\n'))} />
+        {fieldKey === 'images' && (
+          <>
+            <button type="button" className="btn secondary small" style={{ marginTop: 6 }}
+              onClick={() => setPickerOpen(true)}>🖼️ মিডিয়া থেকে বাছুন</button>
+            <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
+              onPick={(urls) => onChange([...lines, ...urls])} />
+          </>
+        )}
       </div>
     );
   }
@@ -116,6 +127,14 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
       <label>{label}</label>
       <input type={kind === 'number' ? 'number' : 'text'} value={value ?? ''}
         onChange={(e) => onChange(kind === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />
+      {fieldKey === 'imageUrl' && kind === 'text' && (
+        <>
+          <button type="button" className="btn secondary small" style={{ marginTop: 6 }}
+            onClick={() => setPickerOpen(true)}>🖼️ মিডিয়া থেকে বাছুন</button>
+          <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
+            onPick={(urls) => { if (urls[0]) onChange(urls[0]); }} />
+        </>
+      )}
     </div>
   );
 }
@@ -231,10 +250,75 @@ function DomainCard({ pageId, initial }) {
   );
 }
 
+// Phase 9: attach products to this page (the demo's page_products
+// model). When the attach list is non-empty the public page sells
+// ONLY the attached products and the order form lets the customer
+// pick among them; when it is empty the page falls back to the
+// legacy single product. Order here = display order.
+function AttachCard({ products, attached, onChange }) {
+  const attachedProducts = attached
+    .map((id) => products.find((p) => p.id === id))
+    .filter(Boolean);
+  const unattached = products.filter((p) => !attached.includes(p.id));
+
+  function move(i, dir) {
+    const next = [...attached];
+    const j = i + dir;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  }
+
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>পেজে সংযুক্ত প্রোডাক্ট</h3>
+      <p className="muted" style={{ marginTop: 0 }}>
+        এখানে প্রোডাক্ট সংযুক্ত করলে পাবলিক পেজে শুধু এই প্রোডাক্টগুলোই দেখা যাবে এবং
+        কাস্টমার অর্ডার ফর্মে এগুলোর মধ্য থেকে বেছে নিতে পারবে। তালিকা খালি রাখলে
+        পেজের একক প্রোডাক্টটিই (থাকলে) বিক্রি হবে। পরিবর্তন "সেভ করুন" বাটনে সেভ হয়।
+      </p>
+      {attachedProducts.length === 0 && (
+        <p className="muted">এখনো কোনো প্রোডাক্ট সংযুক্ত নেই — পেজটি একক প্রোডাক্ট মোডে আছে।</p>
+      )}
+      {attachedProducts.map((p, i) => (
+        <div key={p.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #eee' }}>
+          {(p.images?.[0] || p.imageUrl)
+            ? <img src={p.images?.[0] || p.imageUrl} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8 }} />
+            : <span style={{ fontSize: 22 }}>🛍️</span>}
+          <span style={{ flex: 1 }}>
+            <b>{p.name}</b> <span className="muted">— ৳{p.price}</span>
+            {p.status === 'hidden' && <span className="chip chip-warn">লুকানো — পেজে দেখা যাবে না</span>}
+          </span>
+          <button type="button" className="btn secondary small" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+          <button type="button" className="btn secondary small" disabled={i === attachedProducts.length - 1} onClick={() => move(i, 1)}>↓</button>
+          <button type="button" className="btn danger small" onClick={() => onChange(attached.filter((x) => x !== p.id))}>সরান</button>
+        </div>
+      ))}
+      {unattached.length > 0 && (
+        <p style={{ marginBottom: 0 }}>
+          <select id="attach-product-select" defaultValue="">
+            <option value="">— প্রোডাক্ট বাছুন —</option>
+            {unattached.map((p) => <option key={p.id} value={p.id}>{p.name} — ৳{p.price}</option>)}
+          </select>{' '}
+          <button type="button" className="btn secondary small" onClick={() => {
+            const sel = document.getElementById('attach-product-select');
+            if (sel && sel.value) { onChange([...attached, sel.value]); sel.value = ''; }
+          }}>＋ সংযুক্ত করুন</button>
+        </p>
+      )}
+      {products.length === 0 && (
+        <p className="muted">আগে <a href="/dashboard/products">প্রোডাক্ট পেজ</a> থেকে প্রোডাক্ট যোগ করুন।</p>
+      )}
+    </div>
+  );
+}
+
 export default function EditPage({ params }) {
   const { id } = use(params);
   const [page, setPage] = useState(undefined); // undefined = loading, null = not found
   const [product, setProduct] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [attached, setAttached] = useState([]);
   const [title, setTitle] = useState('');
   const [sections, setSections] = useState([]);
   const [newType, setNewType] = useState(SECTION_TYPES[0]);
@@ -251,10 +335,14 @@ export default function EditPage({ params }) {
       if (found) {
         setTitle(found.title || '');
         setSections(found.sections || []);
-        if (found.productId) {
-          const pr = await api('/api/me/products');
-          setProduct((pr.products || []).find((x) => x.id === found.productId) || null);
-        }
+        setAttached(Array.isArray(found.productIds) ? found.productIds : []);
+        const pr = await api('/api/me/products');
+        const all = pr.products || [];
+        setProducts(all);
+        // Section defaults come from the first attached product,
+        // else the legacy single product.
+        const firstId = (found.productIds && found.productIds[0]) || found.productId;
+        setProduct(all.find((x) => x.id === firstId) || null);
       }
     })();
   }, [id]);
@@ -266,12 +354,15 @@ export default function EditPage({ params }) {
     setSaving(true); setMsg(''); setErrMsg('');
     const data = await api('/api/me/pages', {
       method: 'PATCH',
-      body: JSON.stringify({ id, title: title.trim(), sections: cleanSections(sections) }),
+      body: JSON.stringify({
+        id, title: title.trim(), sections: cleanSections(sections), productIds: attached,
+      }),
     });
     setSaving(false);
     if (data.page) {
       setSections(data.page.sections || []);
       setTitle(data.page.title || '');
+      setAttached(Array.isArray(data.page.productIds) ? data.page.productIds : []);
       setMsg('✅ সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
       setPreviewKey((k) => k + 1);
     } else {
@@ -304,6 +395,8 @@ export default function EditPage({ params }) {
       </div>
 
       <DomainCard pageId={page.id} initial={page.customDomain || null} />
+
+      <AttachCard products={products} attached={attached} onChange={setAttached} />
 
       <div className="editor-layout">
         <div>

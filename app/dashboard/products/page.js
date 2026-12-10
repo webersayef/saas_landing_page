@@ -1,5 +1,10 @@
 'use client';
+// Product list (Phase 9): thumbnail, offer + regular price with
+// the discount %, stock and status at a glance; add/edit go to
+// the full ProductForm pages (the old prompt-based edit is gone).
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { discountPercent } from '@/lib/products';
 
 async function api(path, opts) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -8,7 +13,6 @@ async function api(path, opts) {
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ name: '', price: '', imageUrl: '' });
 
   async function load() {
     const d = await api('/api/me/products');
@@ -16,19 +20,6 @@ export default function ProductsPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function create(e) {
-    e.preventDefault();
-    await api('/api/me/products', { method: 'POST', body: JSON.stringify({ ...form, price: Number(form.price) }) });
-    setForm({ name: '', price: '', imageUrl: '' });
-    load();
-  }
-  async function edit(p) {
-    const name = prompt('প্রোডাক্টের নাম', p.name); if (name == null) return;
-    const price = prompt('দাম (টাকা)', p.price); if (price == null) return;
-    const imageUrl = prompt('ছবির লিংক (URL)', p.imageUrl); if (imageUrl == null) return;
-    await api('/api/me/products', { method: 'PATCH', body: JSON.stringify({ id: p.id, name, price: Number(price), imageUrl }) });
-    load();
-  }
   async function remove(p) {
     if (!confirm(`"${p.name}" মুছে ফেলবেন?`)) return;
     await api('/api/me/products', { method: 'DELETE', body: JSON.stringify({ id: p.id }) });
@@ -37,29 +28,44 @@ export default function ProductsPage() {
 
   return (
     <>
-      <h1>প্রোডাক্ট</h1>
-      <div className="card">
-        <h3>নতুন প্রোডাক্ট যোগ করুন</h3>
-        <form onSubmit={create}>
-          <label>নাম</label>
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-          <label>দাম (টাকা)</label>
-          <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
-          <label>ছবির লিংক (URL)</label>
-          <input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://…" />
-          <p><button className="btn" type="submit">যোগ করুন</button></p>
-        </form>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <h1 style={{ marginRight: 'auto' }}>প্রোডাক্ট</h1>
+        <Link className="btn" href="/dashboard/products/new">＋ নতুন প্রোডাক্ট</Link>
       </div>
-      {products.map((p) => (
-        <div className="card" key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <div><b>{p.name}</b> — ৳{p.price}{p.imageUrl && <> — <a href={p.imageUrl} target="_blank" rel="noreferrer">ছবি</a></>}</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn secondary small" onClick={() => edit(p)}>এডিট</button>
-            <button className="btn danger small" onClick={() => remove(p)}>মুছুন</button>
+      {products.map((p) => {
+        const discount = discountPercent(p);
+        const thumb = (p.images && p.images[0]) || p.imageUrl || '';
+        return (
+          <div className="card" key={p.id} style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+            {thumb
+              ? <img src={thumb} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10 }} />
+              : <div style={{ width: 64, height: 64, borderRadius: 10, background: '#ede9fe', display: 'grid', placeItems: 'center', fontSize: 24 }}>🛍️</div>}
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <b>{p.name}</b>
+              {p.status === 'hidden' && <span className="chip chip-warn">লুকানো</span>}
+              {p.subtitle && <div className="muted">{p.subtitle}</div>}
+              <div>
+                <b>৳{p.price}</b>
+                {p.regularPrice > p.price && (
+                  <> <s className="muted">৳{p.regularPrice}</s> <span className="chip chip-ok">-{discount}%</span></>
+                )}
+                <span className="muted">
+                  {' '}· স্টক: {p.stock === null || p.stock === undefined ? 'অসীম' : (p.stock === 0 ? 'শেষ' : p.stock)}
+                  {Array.isArray(p.variants) && p.variants.length > 0 && <> · {p.variants.length}টি ভ্যারিয়েশন গ্রুপ</>}
+                  {Array.isArray(p.images) && p.images.length > 1 && <> · {p.images.length}টি ছবি</>}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Link className="btn secondary small" href={`/dashboard/products/${p.id}/edit`}>এডিট</Link>
+              <button className="btn danger small" onClick={() => remove(p)}>মুছুন</button>
+            </div>
           </div>
-        </div>
-      ))}
-      {products.length === 0 && <p className="muted">এখনো কোনো প্রোডাক্ট যোগ হয়নি।</p>}
+        );
+      })}
+      {products.length === 0 && (
+        <p className="muted">এখনো কোনো প্রোডাক্ট যোগ হয়নি। "নতুন প্রোডাক্ট" বাটনে ক্লিক করে প্রথম প্রোডাক্টটি যোগ করুন।</p>
+      )}
     </>
   );
 }
