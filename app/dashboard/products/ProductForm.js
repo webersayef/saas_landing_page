@@ -13,7 +13,7 @@ import MediaPicker from '@/components/MediaPicker';
 import { discountPercent } from '@/lib/products';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
   return res.json();
 }
 

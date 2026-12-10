@@ -22,7 +22,7 @@ export default function IncompletePage() {
   const [msg, setMsg] = useState('');
 
   async function load() {
-    const res = await fetch('/api/me/incomplete');
+    const res = await fetch('/api/me/incomplete', { cache: 'no-store' });
     const d = await res.json().catch(() => ({}));
     setLeads(d.leads || []);
     setCounts(d.counts || { pending: 0, converted: 0, discarded: 0 });

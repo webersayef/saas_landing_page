@@ -4,8 +4,11 @@ import Link from 'next/link';
 import { TEMPLATES } from '@/lib/templates';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  // Phase 13: cache:'no-store' — the post-mutation refetch must never
+  // be answered from the browser HTTP cache (deleted/created items
+  // otherwise look unchanged until a manual reload).
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
 export default function PagesPage() {
@@ -13,18 +16,25 @@ export default function PagesPage() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ title: '', slug: '', templateId: 'classic-sales', productId: '' });
   const [msg, setMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   async function load() {
     const p = await api('/api/me/pages');
     const pr = await api('/api/me/products');
-    setPages(p.pages || []);
-    setProducts(pr.products || []);
+    if (p.error) setErrMsg(p.error);
+    else setPages(p.pages || []);
+    if (!pr.error) setProducts(pr.products || []);
   }
   useEffect(() => { load(); }, []);
 
   async function create(e) {
     e.preventDefault();
+    setMsg('');
+    setErrMsg('');
     const data = await api('/api/me/pages', { method: 'POST', body: JSON.stringify(form) });
+    // Phase 13: a failed create used to fail in total silence (no
+    // message at all) — the server's error is now always shown.
+    if (data.error) return setErrMsg(data.error);
     if (data.page) {
       setMsg(`পেজ তৈরি হয়েছে! লাইভ লিংক: /s/${data.page.slug}`);
       setForm({ title: '', slug: '', templateId: 'classic-sales', productId: '' });
@@ -39,7 +49,12 @@ export default function PagesPage() {
   }
   async function remove(page) {
     if (!confirm(`"${page.title}" পেজটি মুছে ফেলবেন?`)) return;
-    await api('/api/me/pages', { method: 'DELETE', body: JSON.stringify({ id: page.id }) });
+    setErrMsg('');
+    const data = await api('/api/me/pages', { method: 'DELETE', body: JSON.stringify({ id: page.id }) });
+    if (data.error) return setErrMsg(data.error);
+    // Optimistic local removal + authoritative refetch — the item
+    // leaves the screen immediately, reload or not.
+    setPages((prev) => prev.filter((x) => x.id !== page.id));
     load();
   }
 
@@ -78,6 +93,7 @@ export default function PagesPage() {
           </select>
           <p><button className="btn" type="submit">পেজ তৈরি করুন</button></p>
           {msg && <p className="ok">{msg}</p>}
+          {errMsg && <p className="error">{errMsg}</p>}
         </form>
       </div>
       {pages.map((p) => (

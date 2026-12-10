@@ -12,7 +12,20 @@ import { getPageByIdForUser, getPageByCustomDomain, updatePageForUser } from '@/
 import { normalizeHostname, dnsInstructionsFor } from '@/lib/custom-domain';
 import { checkDomainDns, attachDomainToVercel, vercelAttachConfigured } from '@/lib/domain-check';
 
-const err = (msg, status = 400) => NextResponse.json({ error: msg }, { status });
+// Phase 13: no-store responses + throws surface as Bangla JSON
+// errors, never unhandled HTML 500s (see app/api/me/[resource]).
+const J = (data, init) => NextResponse.json(data, {
+  ...init,
+  headers: { 'Cache-Control': 'no-store', ...((init && init.headers) || {}) },
+});
+const err = (msg, status = 400) => J({ error: msg }, { status });
+const guard = (fn) => async (...args) => {
+  try {
+    return await fn(...args);
+  } catch {
+    return err('সার্ভারে সমস্যা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন।', 500);
+  }
+};
 
 async function ownPage(user, pageId) {
   if (!pageId) return null;
@@ -32,7 +45,7 @@ function present(page) {
   };
 }
 
-export async function POST(req) {
+async function postHandler(req) {
   const user = await getTenantUser();
   if (!user) return err('লগইন করুন।', 401);
   const body = await req.json().catch(() => ({}));
@@ -62,10 +75,10 @@ export async function POST(req) {
   // Vercel project right away; without one it stays a manual step and
   // the /super pending list shows it. Failure never blocks the attach.
   const vercel = await attachDomainToVercel(hostname);
-  return NextResponse.json({ ...present(updated), vercel });
+  return J({ ...present(updated), vercel });
 }
 
-export async function PATCH(req) {
+async function patchHandler(req) {
   const user = await getTenantUser();
   if (!user) return err('লগইন করুন।', 401);
   const body = await req.json().catch(() => ({}));
@@ -86,7 +99,7 @@ export async function PATCH(req) {
   // Once DNS proves the domain points at Vercel, make sure it is also
   // registered on the project (no-op without a token).
   const vercel = check.ok ? await attachDomainToVercel(cd.hostname) : null;
-  return NextResponse.json({
+  return J({
     ...present(updated),
     check,
     vercel,
@@ -96,7 +109,7 @@ export async function PATCH(req) {
   });
 }
 
-export async function DELETE(req) {
+async function deleteHandler(req) {
   const user = await getTenantUser();
   if (!user) return err('লগইন করুন।', 401);
   const body = await req.json().catch(() => ({}));
@@ -104,5 +117,11 @@ export async function DELETE(req) {
   if (!page) return err('পেজ পাওয়া যায়নি।', 404);
   const updated = await updatePageForUser(page.id, user.id, { customDomain: null });
   if (!updated) return err('পেজ পাওয়া যায়নি।', 404);
-  return NextResponse.json({ page: updated, customDomain: null });
+  return J({ page: updated, customDomain: null });
 }
+
+export const POST = guard(postHandler);
+
+export const PATCH = guard(patchHandler);
+
+export const DELETE = guard(deleteHandler);

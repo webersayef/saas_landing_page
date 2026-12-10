@@ -1333,3 +1333,113 @@ Next.js 15.5 ডায়নামিক রুট প্যারাম পে�
   normalizeSlug দুই রূপেই (encoded/decoded) কাজ করে, তাই
   আচরণ আলাদা হলেও ফিক্সটি নিরাপদ।
 - কোনো SQL পরিবর্তন নেই (স্লাগ আগের মতোই `slug` কলামে)।
+
+## Phase 13 — লাইভ সাইটের তিনটি ব্যর্থতার ফিক্স (টেমপ্লেট ইম্পোর্ট / ডিলিট-স্টেল / মিডিয়া আপলোড)
+
+মালিক লাইভ সাইটে (funnelbd.com, Supabase ব্যাকএন্ড) পরীক্ষা করে
+তিনটি ব্যর্থতা জানান। লোকাল JSON মোডে UI-এর হুবহু API কল দিয়ে
+তিনটি ফ্লোই নিখুঁত চলে (স্মোক যাচাই) — অর্থাৎ বাগগুলো
+Supabase-মোড/লাইভ পরিবেশেই ছিল। প্রতিটির মূল কারণ আলাদা:
+
+### উপসর্গ ১ — টেমপ্লেট ইম্পোর্ট হয় না (কিছুই ঘটে না)
+- **মূল কারণ (দুই স্তর):** (ক) লাইভ Supabase DB-তে **Phase 9-এর
+  SQL ব্লক কখনো রান হয়নি** — `saas_pages.product_ids` কলাম নেই,
+  অথচ `createPage` প্রতিবার ওই কলামসহ insert পাঠায় → আসল
+  PostgREST 400 PGRST204 ("Could not find the 'product_ids'
+  column") দেয় → store throw করে। (খ) POST /api/me/pages-এ
+  কোনো try/catch ছিল না → throwটি unhandled HTML 500 হয়ে বেরোয়
+  → ড্যাশবোর্ডের `res.json()` HTML-এ throw করে → create()
+  নিঃশব্দে মরে — মালিক পর্দায় **কিছুই** দেখেন না। সব টেমপ্লেটই
+  এভাবে ব্যর্থ (শুধু নতুন দুটি নয়)।
+- **প্রমাণ:** strict fake PostgREST (স্কিমা setup SQL থেকে
+  পার্স করা; অজানা কলামে PGRST204, অজানা টেবিলে 404) দিয়ে
+  Phase 9-পূর্ববর্তী লাইভ-DB অনুকরণে হুবহু একই এরর
+  রিপ্রোডিউস হয়েছে; পূর্ণ স্কিমায় একই কল সফল। পুরনো
+  tests/supabase.test.mjs-এর fake যেকোনো কলাম মেনে নিত বলেই
+  এই drift টেস্টে ধরা পড়েনি।
+- **কোড ফিক্স:** [resource] রুটের সব হ্যান্ডলার `guard()`-এ
+  মোড়া — যেকোনো store throw এখন বাংলা JSON 500; pages পেজের
+  create() এখন `data.error` পর্দায় দেখায়। **লাইভে আসল
+  আনলক:** setup SQL-এর Phase 9 ব্লকটি লাইভ DB-তে রান করতে হবে
+  (idempotent ফাইল পুরোটা আবার রান করলেই হবে) — কোড দিয়ে
+  অনুপস্থিত কলাম পূরণ করা যায় না; ফিক্সের কাজ হলো ব্যর্থতা
+  আর কখনো নিঃশব্দ না থাকা।
+
+### উপসর্গ ২ — ডিলিটের পর নাম পর্দায় থেকে যায়, reload লাগে
+- **মূল কারণ:** GET /api/me/* রেসপন্সে **কোনো Cache-Control
+  হেডারই ছিল না** (প্রোডাকশন সার্ভারে curl -I দিয়ে যাচাই)।
+  ডিলিটের ঠিক পরের `load()` fetchটি ব্রাউজার তার HTTP ক্যাশ
+  থেকে ডিলিট-পূর্বের তালিকাই ফেরত দেয়; manual reload ক্যাশ
+  বাইপাস করে বলে তখন ঠিক দেখায়। pages/products/media/
+  incomplete — সব তালিকাতেই একই অবস্থা ছিল।
+- **ফিক্স:** সব tenant-API রেসপন্সে `Cache-Control: no-store`
+  ([resource], media, upload, courier, domains রুটে J হেল্পার /
+  NO_STORE_HEADERS); ড্যাশবোর্ডের সব fetch হেল্পারে
+  `cache: 'no-store'`; ডিলিট হ্যান্ডলারগুলো এখন optimistic
+  local removal + এরর চেক করে (ব্যর্থ ডিলিট আর সফল সেজে
+  থাকে না)।
+
+### উপসর্গ ৩ — মিডিয়া আপলোড হয় না
+- **মূল কারণ:** Storage-এ বাইট আপলোড **সফল** হয় (বাকেট আছে,
+  storeUpload-এর Storage REST কল — POST
+  /storage/v1/object/saas-media/<userId>/<file>, service_role
+  হেডার — আসল API কন্ট্র্যাক্টের সঙ্গে হুবহু মেলে; strict
+  fake-এ যাচাই)। ব্যর্থতা তার পরের ধাপে: `saas_media` টেবিলটাই
+  লাইভ DB-তে নেই (একই অরান-হওয়া Phase 9 ব্লক) → createMedia
+  throw → upload রুটে try/catch না থাকায় HTML 500 → UI শুধু
+  জেনেরিক "আপলোড করা যায়নি" দেখায়; বাইটগুলো বাকেটে অরফান
+  হয়ে পড়ে থাকত।
+- **ফিক্স:** upload রুটে createMedia guard — ব্যর্থ হলে
+  `deleteStoredFile` দিয়ে অরফান বাইট মুছে পরিষ্কার বাংলা
+  JSON 500; media রুটেও guard + no-store। লাইভ আনলক উপসর্গ
+  ১-এর একই SQL রান।
+
+### নতুন ফাইল
+- `lib/http.js` — NO_STORE_HEADERS + noStore() হেল্পার
+- `tests/phase13.test.mjs` — নতুন ৪টি টেস্ট (নিচে)
+
+### বদলেছে
+- `app/api/me/[resource]/route.js` — J (no-store) + guard()
+  সব হ্যান্ডলারে
+- `app/api/me/media/route.js` — J + guard
+- `app/api/me/upload/route.js` — createMedia guard + অরফান
+  বাইট cleanup + no-store
+- `app/api/me/courier/route.js`, `app/api/me/domains/route.js`
+  — no-store (+ domains-এ guard)
+- `app/dashboard/pages/page.js` — create/remove/load-এ এরর
+  প্রদর্শন, optimistic removal, cache:'no-store'
+- `app/dashboard/products/page.js`, `app/dashboard/media/page.js`
+  — একই প্যাটার্ন (media load-এ এররে তালিকা অক্ষত)
+- `app/dashboard/incomplete/page.js`,
+  `app/dashboard/pages/[id]/edit/page.js`,
+  `app/dashboard/products/ProductForm.js`,
+  `app/dashboard/orders/page.js`, `app/dashboard/wallet/page.js`,
+  `app/dashboard/settings/page.js`, `components/MediaPicker.js`
+  — fetch-এ cache:'no-store'
+
+### যাচাই (2026-12-10)
+- `npm test` — **135/135 পাস** (আগের 131 + phase13 নতুন 4):
+  strict fake (স্কিমা SQL থেকে পার্স; PGRST204/42P01 এরর
+  শেপসহ) — ① পূর্ণ স্কিমায় UI-আকৃতির পুরো ফ্লো: rich
+  প্রোডাক্ট → salat-hijab পেজ (৯ সেকশন, productIds, delivery
+  রাউন্ড-ট্রিপ) → ডিলিট → পরের লিস্ট কলেই অনুপস্থিত →
+  Storage কন্ট্র্যাক্ট (পাথ/হেডার/public URL হুবহু) +
+  মিডিয়া রেকর্ড → লিস্ট → ডিলিট ② Phase 9-পূর্ববর্তী
+  স্কিমা অনুকরণে তিনটি লাইভ ব্যর্থতাই হুবহু রিপ্রোডিউস
+  (product_ids/subtitle PGRST204, saas_media 404) — এবং
+  সেগুলো throw হয়ে surface হয়, নিঃশব্দ সাফল্য নয়
+  ③ বাকেট না থাকলে storageMissing graceful এরর
+  ④ noStore হেল্পার Cache-Control পিন করে
+- `npm run build` — সবুজ
+- লোকাল প্রোডাকশন স্মোক (JSON মোড, UI-এর হুবহু কল): salat-
+  hijab ইম্পোর্ট → ৯ সেকশনসহ পেজ; GET pages/products/media —
+  তিনটিতেই `cache-control: no-store` হেডার এখন আছে (আগে
+  ছিলই না); প্রোডাক্ট ডিলিট → সাথে সাথে লিস্ট খালি; PNG
+  আপলোড → মিডিয়া লিস্টে হাজির। স্মোক শেষে data/store.json
+  ব্যাকআপ থেকে হুবহু রিস্টোর (diff যাচাই) + data/uploads মোছা।
+- **অযাচাইকৃত / প্যারেন্টের জন্য বাকি:** আসল লাইভ DB-তে
+  Phase 9 SQL ব্লক রান করা (Supabase SQL Editor-এ
+  supabase-saas-setup.sql পুরোটা আবার রান — idempotent) —
+  এটা ছাড়া লাইভে উপসর্গ ১ ও ৩ থাকবেই, তবে এখন থেকে
+  ব্যর্থতা পর্দায় বাংলা এরর হিসেবে দেখা যাবে, নিঃশব্দে নয়।
+  ব্রাউজারে আসল ক্লিক-ফ্লো এই স্যান্ডবক্সে যাচাই হয়নি।

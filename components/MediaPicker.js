@@ -17,7 +17,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/me/media');
+      const res = await fetch('/api/me/media', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || 'load failed');
       setItems(Array.isArray(data.media) ? data.media : []);

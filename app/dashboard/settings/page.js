@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/me/settings').then((r) => r.json()).then((d) => {
+    fetch('/api/me/settings', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
       if (d.user) {
         setForm({
           shopName: d.user.shopName || '',

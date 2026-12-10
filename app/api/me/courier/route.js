@@ -8,7 +8,11 @@ import { getTenantUser } from '@/lib/auth-server';
 import { getOrderByIdForUser } from '@/lib/store';
 import { sendOrderToCourier, defaultCourierProvider } from '@/lib/courier';
 
-const err = (msg, status = 400) => NextResponse.json({ error: msg }, { status });
+const J = (data, init) => NextResponse.json(data, {
+  ...init,
+  headers: { 'Cache-Control': 'no-store', ...((init && init.headers) || {}) },
+});
+const err = (msg, status = 400) => J({ error: msg }, { status });
 
 export async function POST(req) {
   const user = await getTenantUser();
@@ -17,7 +21,7 @@ export async function POST(req) {
   const order = body.id ? await getOrderByIdForUser(String(body.id), user.id) : null;
   if (!order) return err('অর্ডার পাওয়া যায়নি।', 404);
   if (order.courierStatus === 'sent') {
-    return NextResponse.json({
+    return J({
       ok: false, skipped: true,
       error: `ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে (${order.courierProvider}: ${order.courierConsignmentId})।`,
       order,
@@ -28,5 +32,5 @@ export async function POST(req) {
     : defaultCourierProvider(user.courier);
   const result = await sendOrderToCourier(order, provider, user.courier || {});
   const fresh = await getOrderByIdForUser(order.id, user.id);
-  return NextResponse.json({ ok: result.ok, result, order: fresh });
+  return J({ ok: result.ok, result, order: fresh });
 }

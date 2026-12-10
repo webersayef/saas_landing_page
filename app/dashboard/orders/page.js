@@ -17,13 +17,13 @@ export default function OrdersPage() {
   const [busyId, setBusyId] = useState('');
 
   async function load() {
-    const res = await fetch('/api/me/orders');
+    const res = await fetch('/api/me/orders', { cache: 'no-store' });
     const d = await res.json();
     setOrders(d.orders || []);
   }
   useEffect(() => {
     load();
-    fetch('/api/me/settings').then((r) => r.json()).then((d) => {
+    fetch('/api/me/settings', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
       if (d.user) {
         setBlockedPhones(getProtectionSettings(d.user).blockedPhones || '');
         setCourierSet(d.user.courierSet || {});

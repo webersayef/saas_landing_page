@@ -15,7 +15,7 @@ import { getPageDelivery } from '@/lib/checkout';
 import MediaPicker from '@/components/MediaPicker';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
   return res.json();
 }
 

@@ -18,14 +18,36 @@ import { getSubscriptionStatus } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing } from '@/lib/settings';
 
-const err = (msg, status = 400) => NextResponse.json({ error: msg }, { status });
+// Phase 13: every tenant-API response is explicitly no-store — the
+// GET lists used to ship without any Cache-Control header, so the
+// browser answered the post-delete refetch from its HTTP cache and
+// deleted items stayed on screen until a manual reload.
+const J = (data, init) => NextResponse.json(data, {
+  ...init,
+  headers: { 'Cache-Control': 'no-store', ...((init && init.headers) || {}) },
+});
+const err = (msg, status = 400) => J({ error: msg }, { status });
+
+// Phase 13: a store failure (e.g. PostgREST rejecting a write
+// because the live DB is missing a column) used to escape as an
+// unhandled HTML 500 — the dashboard's res.json() then threw and
+// the action failed in TOTAL silence (the "template won't import"
+// symptom). Handlers are wrapped so any throw becomes a Bangla
+// JSON error the UI can actually show.
+const guard = (fn) => async (...args) => {
+  try {
+    return await fn(...args);
+  } catch {
+    return err('সার্ভারে সমস্যা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন।', 500);
+  }
+};
 
 async function authed() {
   const user = await getTenantUser();
   return user;
 }
 
-export async function GET(req, { params }) {
+async function getHandler(req, { params }) {
   const user = await authed();
   if (!user) return err('লগইন করুন।', 401);
   const { resource } = await params;
@@ -33,7 +55,7 @@ export async function GET(req, { params }) {
   if (resource === 'overview') {
     const pages = await listPagesByUser(user.id);
     const orders = await listOrdersByUser(user.id);
-    return NextResponse.json({
+    return J({
       user: publicUser(user),
       status: getSubscriptionStatus(user),
       pageCount: pages.length,
@@ -42,33 +64,33 @@ export async function GET(req, { params }) {
       recentOrders: orders.slice(0, 5),
     });
   }
-  if (resource === 'pages') return NextResponse.json({ pages: await listPagesByUser(user.id) });
-  if (resource === 'products') return NextResponse.json({ products: await listProductsByUser(user.id) });
-  if (resource === 'orders') return NextResponse.json({ orders: await listOrdersByUser(user.id) });
+  if (resource === 'pages') return J({ pages: await listPagesByUser(user.id) });
+  if (resource === 'products') return J({ products: await listProductsByUser(user.id) });
+  if (resource === 'orders') return J({ orders: await listOrdersByUser(user.id) });
   if (resource === 'incomplete') {
     // Phase 6B: the tenant's captured incomplete-order leads, newest
     // first, plus the effective WhatsApp template for recovery links.
     const leads = await listIncompleteLeadsByUser(user.id);
     const counts = { pending: 0, converted: 0, discarded: 0 };
     for (const l of leads) if (counts[l.status] !== undefined) counts[l.status] += 1;
-    return NextResponse.json({
+    return J({
       leads, counts,
       whatsappTemplate: effectiveWhatsappTemplate(getIncompleteSettings(user)),
       shopName: user.shopName || '',
     });
   }
   if (resource === 'wallet') {
-    return NextResponse.json({
+    return J({
       balance: user.walletBalance,
       deposits: await listDepositsByUser(user.id),
       ledger: await listLedgerByUser(user.id),
     });
   }
-  if (resource === 'settings') return NextResponse.json({ user: publicUser(user) });
+  if (resource === 'settings') return J({ user: publicUser(user) });
   return err('পাওয়া যায়নি।', 404);
 }
 
-export async function POST(req, { params }) {
+async function postHandler(req, { params }) {
   const user = await authed();
   if (!user) return err('লগইন করুন।', 401);
   const { resource } = await params;
@@ -105,26 +127,26 @@ export async function POST(req, { params }) {
       productIds, delivery,
       sections: buildSections(body.templateId || 'classic-sales', firstProduct),
     });
-    return NextResponse.json({ page });
+    return J({ page });
   }
   if (resource === 'products') {
     // Phase 9: the full product form — validated by lib/products.js
     // (gallery/variants/stock caps, integer taka) before the store.
     const v = cleanProductInput(body);
     if (!v.ok) return err(v.error);
-    return NextResponse.json({ product: await createProduct({ userId: user.id, ...v.product }) });
+    return J({ product: await createProduct({ userId: user.id, ...v.product }) });
   }
   if (resource === 'wallet') {
     // Deposit request (bKash/Nagad + TrxID) — super admin approves.
     if (!body.amount || Number(body.amount) <= 0 || !body.trxId || !body.method) {
       return err('পরিমাণ, মাধ্যম ও TrxID দিন।');
     }
-    return NextResponse.json({ deposit: await createDeposit({ userId: user.id, ...body }) });
+    return J({ deposit: await createDeposit({ userId: user.id, ...body }) });
   }
   return err('পাওয়া যায়নি।', 404);
 }
 
-export async function PATCH(req, { params }) {
+async function patchHandler(req, { params }) {
   const user = await authed();
   if (!user) return err('লগইন করুন।', 401);
   const { resource } = await params;
@@ -163,17 +185,17 @@ export async function PATCH(req, { params }) {
     // entries are dropped, so bad data can never reach the public page.
     if (Array.isArray(body.sections)) patch.sections = sanitizeSections(body.sections);
     const page = await updatePageForUser(body.id, user.id, patch);
-    return page ? NextResponse.json({ page }) : err('পেজ পাওয়া যায়নি।', 404);
+    return page ? J({ page }) : err('পেজ পাওয়া যায়নি।', 404);
   }
   if (resource === 'products') {
     const v = cleanProductInput(body, { partial: true });
     if (!v.ok) return err(v.error);
     const product = await updateProductForUser(body.id, user.id, v.product);
-    return product ? NextResponse.json({ product }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
+    return product ? J({ product }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
   }
   if (resource === 'orders') {
     const order = await updateOrderStatusForUser(body.id, user.id, String(body.status || 'pending'));
-    return order ? NextResponse.json({ order }) : err('অর্ডার পাওয়া যায়নি।', 404);
+    return order ? J({ order }) : err('অর্ডার পাওয়া যায়নি।', 404);
   }
   if (resource === 'incomplete') {
     // Discard / restore only — 'converted' is terminal (set by the
@@ -184,7 +206,7 @@ export async function PATCH(req, { params }) {
     if (!current) return err('লিড পাওয়া যায়নি।', 404);
     if (current.status === 'converted') return err('কনভার্টেড লিড বদলানো যায় না।');
     const lead = await updateIncompleteLeadForUser(body.id, user.id, { status });
-    return lead ? NextResponse.json({ lead }) : err('লিড পাওয়া যায়নি।', 404);
+    return lead ? J({ lead }) : err('লিড পাওয়া যায়নি।', 404);
   }
   if (resource === 'settings') {
     const patch = {};
@@ -253,27 +275,35 @@ export async function PATCH(req, { params }) {
       }
       patch.modules = mods;
     }
-    return NextResponse.json({ user: publicUser(await updateUser(user.id, patch)) });
+    return J({ user: publicUser(await updateUser(user.id, patch)) });
   }
   return err('পাওয়া যায়নি।', 404);
 }
 
-export async function DELETE(req, { params }) {
+async function deleteHandler(req, { params }) {
   const user = await authed();
   if (!user) return err('লগইন করুন।', 401);
   const { resource } = await params;
   const { id } = await req.json().catch(() => ({}));
   if (resource === 'pages') {
     return (await deletePageForUser(id, user.id))
-      ? NextResponse.json({ ok: true }) : err('পেজ পাওয়া যায়নি।', 404);
+      ? J({ ok: true }) : err('পেজ পাওয়া যায়নি।', 404);
   }
   if (resource === 'products') {
     return (await deleteProductForUser(id, user.id))
-      ? NextResponse.json({ ok: true }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
+      ? J({ ok: true }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
   }
   if (resource === 'incomplete') {
     return (await deleteIncompleteLeadForUser(id, user.id))
-      ? NextResponse.json({ ok: true }) : err('লিড পাওয়া যায়নি।', 404);
+      ? J({ ok: true }) : err('লিড পাওয়া যায়নি।', 404);
   }
   return err('পাওয়া যায়নি।', 404);
 }
+
+export const GET = guard(getHandler);
+
+export const POST = guard(postHandler);
+
+export const PATCH = guard(patchHandler);
+
+export const DELETE = guard(deleteHandler);

@@ -5,8 +5,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  // Phase 13: never serve the post-mutation refetch from the
+  // browser HTTP cache (deleted photos otherwise stayed on screen
+  // until a manual reload).
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
 export default function MediaPage() {
@@ -19,7 +22,11 @@ export default function MediaPage() {
 
   async function load() {
     const d = await api('/api/me/media');
-    setItems(d.media || []);
+    // Phase 13: a failed list fetch used to blank the grid (or
+    // leave it stale) without a word — keep the current items and
+    // show the server's error instead.
+    if (d.error) setError(d.error);
+    else setItems(d.media || []);
     setLoading(false);
   }
   useEffect(() => { load(); }, []);
@@ -50,7 +57,10 @@ export default function MediaPage() {
 
   async function remove(m) {
     if (!confirm('এই ছবিটি মিডিয়া লাইব্রেরি থেকে মুছে ফেলবেন? (যেসব পেজ/প্রোডাক্টে ছবিটি ব্যবহৃত হয়েছে, সেগুলোর লিংক ভেঙে যেতে পারে।)')) return;
-    await api('/api/me/media', { method: 'DELETE', body: JSON.stringify({ id: m.id }) });
+    setError('');
+    const data = await api('/api/me/media', { method: 'DELETE', body: JSON.stringify({ id: m.id }) });
+    if (data.error) return setError(data.error);
+    setItems((prev) => prev.filter((x) => x.id !== m.id));
     load();
   }
 

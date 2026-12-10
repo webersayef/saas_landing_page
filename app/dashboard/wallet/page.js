@@ -9,7 +9,7 @@ export default function WalletPage() {
   const [msg, setMsg] = useState('');
 
   async function load() {
-    const res = await fetch('/api/me/wallet');
+    const res = await fetch('/api/me/wallet', { cache: 'no-store' });
     setData(await res.json());
   }
   useEffect(() => { load(); }, []);

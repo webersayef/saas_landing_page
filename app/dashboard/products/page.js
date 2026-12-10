@@ -7,22 +7,29 @@ import Link from 'next/link';
 import { discountPercent } from '@/lib/products';
 
 async function api(path, opts) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  // Phase 13: never serve the post-mutation refetch from the
+  // browser HTTP cache (see app/dashboard/pages/page.js).
+  const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
+  return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
+  const [errMsg, setErrMsg] = useState('');
 
   async function load() {
     const d = await api('/api/me/products');
+    if (d.error) return setErrMsg(d.error);
     setProducts(d.products || []);
   }
   useEffect(() => { load(); }, []);
 
   async function remove(p) {
     if (!confirm(`"${p.name}" মুছে ফেলবেন?`)) return;
-    await api('/api/me/products', { method: 'DELETE', body: JSON.stringify({ id: p.id }) });
+    setErrMsg('');
+    const data = await api('/api/me/products', { method: 'DELETE', body: JSON.stringify({ id: p.id }) });
+    if (data.error) return setErrMsg(data.error);
+    setProducts((prev) => prev.filter((x) => x.id !== p.id));
     load();
   }
 
@@ -32,6 +39,7 @@ export default function ProductsPage() {
         <h1 style={{ marginRight: 'auto' }}>প্রোডাক্ট</h1>
         <Link className="btn" href="/dashboard/products/new">＋ নতুন প্রোডাক্ট</Link>
       </div>
+      {errMsg && <p className="error">{errMsg}</p>}
       {products.map((p) => {
         const discount = discountPercent(p);
         const thumb = (p.images && p.images[0]) || p.imageUrl || '';

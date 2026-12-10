@@ -5,12 +5,20 @@
 // so the library + picker can list it. One file per request
 // (multipart field "file"); multi-uploads are a client-side loop,
 // exactly like the demo.
+//
+// Phase 13: the record insert is guarded — when the DB write fails
+// (e.g. the live saas_media table is missing because the Phase 9
+// SQL was never run there), the already-stored bytes are removed
+// again (no orphans in the bucket) and the client gets a clear
+// Bangla JSON error instead of an unhandled HTML 500.
 import { NextResponse } from 'next/server';
 import { getTenantUser } from '@/lib/auth-server';
 import { createMedia } from '@/lib/store';
-import { validateUpload, storeUpload } from '@/lib/media';
+import { validateUpload, storeUpload, deleteStoredFile } from '@/lib/media';
+import { NO_STORE_HEADERS } from '@/lib/http';
 
-const err = (msg, status = 400) => NextResponse.json({ ok: false, error: msg }, { status });
+const err = (msg, status = 400) => NextResponse.json(
+  { ok: false, error: msg }, { status, headers: NO_STORE_HEADERS });
 
 export async function POST(req) {
   const user = await getTenantUser();
@@ -34,9 +42,18 @@ export async function POST(req) {
   if (!stored.ok) return err(stored.error, stored.storageMissing ? 503 : 502);
 
   const name = String(file.name || 'image').slice(0, 200);
-  const media = await createMedia({
-    userId: user.id, name, url: stored.url, path: stored.path,
-    size: Number(file.size) || 0, contentType: file.type,
-  });
-  return NextResponse.json({ ok: true, url: stored.url, media });
+  let media;
+  try {
+    media = await createMedia({
+      userId: user.id, name, url: stored.url, path: stored.path,
+      size: Number(file.size) || 0, contentType: file.type,
+    });
+  } catch {
+    // Bytes landed but the record did not — remove the orphan so
+    // the bucket never fills with files nobody can see or delete.
+    await deleteStoredFile(stored.path);
+    return err('ছবির তথ্য সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।', 500);
+  }
+  return NextResponse.json(
+    { ok: true, url: stored.url, media }, { headers: NO_STORE_HEADERS });
 }
