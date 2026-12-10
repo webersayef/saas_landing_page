@@ -209,3 +209,26 @@ input:focus, select:focus, textarea:focus {
 .sec-head > b { font-size: 16px; }
 .sec-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .sec-actions .btn:disabled { opacity: .45; cursor: default; }
+
+/* ============ Phase 6A — orders: chips, protection popup, invoice ============ */
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px;
+  font-weight: 700; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.chip-warn { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+.chip-ok { background: #dcfce7; border: 1px solid #22c55e; color: #166534; margin-left: 0; }
+.chip-bad { background: #fee2e2; border: 1px solid #dc2626; color: #991b1b; margin-left: 0; }
+.protection-popup { background: #fff7ed; border: 1.5px solid #f59e0b; color: #7c2d12;
+  border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+.protection-popup .btn { text-decoration: none; }
+.invoice-sheet { background: #fff; border: 1px solid #e7e2f2; border-radius: 12px; padding: 28px; }
+.invoice-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  border-bottom: 2px solid #2e1065; padding-bottom: 14px; margin-bottom: 16px; }
+.invoice-customer { line-height: 1.8; margin-bottom: 16px; }
+.invoice-table { width: 100%; border-collapse: collapse; }
+.invoice-table th, .invoice-table td { border: 1px solid #e7e2f2; padding: 8px 10px; text-align: left; }
+.invoice-table tfoot td { background: #faf8ff; }
+@media print {
+  aside { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .no-print { display: none !important; }
+  .invoice-sheet { border: none; border-radius: 0; padding: 0; }
+}

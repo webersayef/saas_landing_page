@@ -289,3 +289,142 @@
   `getSettings()` ডিফল্ট প্রাইসিং + registrationOpen=true রিটার্ন
   করে, throw করে না (টেবিল ফিরিয়ে আনলে stored রেকর্ড আবার পড়ে)।
 - যাচাই: `npm test` — **50/50 পাস** (আগের 49 + নতুন 1); `npm run build` — সবুজ।
+
+## Phase 6A — Order Management + Order Protection + Courier Send (demo থেকে পোর্ট)
+
+সোর্স: `~/workspace/nextjs-landing-demo` (PORT-MAP §1, §3, §4a/4b অনুযায়ী)।
+সবকিছু **per-tenant**: প্রতিটা চেক/ক্রেডেনশিয়াল/লুকআপ শুধু ওই দোকান
+মালিকের ডেটায় চলে — অন্য দোকানের অর্ডার কখনো এই দোকানে ব্লক/দেখা যায় না।
+
+### Status model — সিদ্ধান্ত
+Demo-র rich status flow নেওয়া হয়েছে (`lib/order-status.js` পোর্ট):
+pending / on_hold / processing / shipped / delivered / completed /
+cancelled, বাংলা লেবেলসহ। **কারণ:** billing অর্ডার-status ছোঁয় না, পুরনো
+SaaS অর্ডারের একমাত্র legacy মান 'confirmed' — demo-র read-map
+('confirmed' → 'processing') দিয়ে মাইগ্রেশন ছাড়াই নিরাপদ; কোনো বিদ্যমান
+টেস্ট/ফ্লো 'confirmed'-এর ওপর নির্ভরশীল ছিল না (grep যাচাই)। Store-এর সব
+order read এখন normalize করে, write-ও canonical মানেই হয়।
+
+### নতুন ফাইল
+- `lib/order-status.js` — demo-র orderStatus.js পোর্ট (i18n ছাড়া, শুধু
+  বাংলা লেবেল): ORDER_STATUSES, STATUS_VALUES, normalizeStatus, statusLabel
+- `lib/order-protection.js` — pure: isValidBdPhone (demo-র হুবহু regex),
+  normalizeBdPhone (+880/880/স্পেস-ড্যাশ → 01… ফর্ম, validation-এর আগে),
+  getProtectionSettings (user.modules.protection ওপর defaults),
+  evaluateProtection (IP blocklist → 403 BLOCKED_IP, নম্বর validation →
+  400, cooldown → 429 COOLDOWN; demo-র popup payload shape হুবহু),
+  fraudWarnPhones (Verify-chip সেট: ব্লক-লিস্টের ফোন অথবা 24h-তে একই
+  ফোনে ≥2 অর্ডার — শুধু warning, checkout gate নয়, demo-র মতোই)
+- `lib/order-export.js` — pure: ordersToCsv (csvEscape পোর্ট),
+  invoiceLines/invoiceTotals (items snapshot; legacy অর্ডারে quantity/total
+  থেকে এক লাইনের fallback যাতে হিসাব মেলে)
+- `lib/courier.js` — demo-র courier.js প্রায় হুবহু: courierConfigured,
+  defaultCourierProvider, buildSteadfastPayload/buildPathaoPayload (pure),
+  sendToSteadfast/sendToPathao (env override STEADFAST_BASE_URL /
+  PATHAO_BASE_URL আগের মতোই), sendOrderToCourier (API call + write-back)।
+  বদল: credentials = tenant-এর user.courier, order shape = SaaS
+  (customerName/items), write-back = tenant-scoped updateOrderForUser
+- `app/api/me/courier/route.js` — POST {id, provider}: session-tenant-এর
+  নিজের অর্ডার নিজের credentials-এ পাঠায়; ইতিমধ্যে sent হলে skipped;
+  অন্যের অর্ডার → 404
+- `app/dashboard/orders/[id]/invoice/page.js` — printable invoice
+  (দোকানের নাম, কাস্টমার, items টেবিল, subtotal/delivery/total, প্রিন্ট বাটন)
+- `tests/phase6a.test.mjs` — ১৩টি নতুন টেস্ট (নিচে)
+
+### বদলেছে
+- `lib/store.js`
+  - order রেকর্ড সম্প্রসারণ: items (snapshot), subtotal, deliveryCharge,
+    ip, courierProvider/ConsignmentId/Status/Error — orderFromRow/
+    orderToRow ম্যাপিংসহ। createOrder নতুন ফিল্ড নেয় (ডিফল্ট: subtotal =
+    total − deliveryCharge; SaaS-এ delivery-charge মডেল এখনো নেই বলে
+    deliveryCharge = 0 — §4-এর পূর্ণ checkout এলে বসবে)
+  - নতুন: getOrderByIdForUser, updateOrderForUser (generic tenant-scoped
+    patch — status + courier write-back দুটোই এতে), findRecentOrderByPhone
+    ForUser (user_id + phone দিয়ে এনে JS-এ time-filter — দুই backend-এ
+    হুবহু একই semantics, PostgREST operator-নির্ভরতা নেই)
+  - updateOrderStatusForUser এখন updateOrderForUser-এর wrapper; সব read
+    status normalize করে (JSON মোডে stored row mutate না করে কপিতে)
+  - user courier ডিফল্টে Pathao-র নতুন ফিল্ড (pathaoStoreId,
+    pathaoDefaultCityId/ZoneId/AreaId); user record-এ নতুন `modules`
+    JSON (এখন protection; 6B-তে incomplete-ও এখানেই আসবে)
+- `lib/auth-server.js` — publicUser এখন courier credentials মাস্ক করে:
+  steadfastApiKey/Secret, pathaoClientId/Secret response-এ '' + আলাদা
+  `courierSet` ফ্ল্যাগে কোনটা সেট আছে (demo-র "…Set" pattern)। settings
+  PATCH-এ খালি credential = "আগেরটাই রাখো" (মাস্ক করা '' দিয়ে সেভ করা
+  secret মুছে যাবে না)
+- `app/api/public/order/route.js` — protection gate (tenant resolve-এর
+  পর, order সেভের আগে): IP x-forwarded-for প্রথম অংশ; cooldown লুকআপ
+  শুধু এই tenant-এর অর্ডারে; অর্ডারে normalized ফোন, items snapshot,
+  subtotal, ip সেভ হয়। Response shape আগের মতোই + COOLDOWN/BLOCKED_IP-তে
+  errorCode/supportPhone
+- `components/OrderForm.js` — টাইপ করার সময় লাইভ ফোন ফিডব্যাক (✓/✗),
+  COOLDOWN/BLOCKED_IP-তে popup (বার্তা + Call tel: + WhatsApp wa.me বাটন)
+- `app/api/me/[resource]/route.js` — settings PATCH: courier merge-এ
+  credential keep-on-empty + modules.protection হোয়াইটলিস্ট প্যাচ
+  (toggle boolean, cooldownHours 1–72 clamp, টেক্সট length-cap)
+- `app/dashboard/orders/page.js` — পূর্ণ আপগ্রেড: ফোন/নাম সার্চ, status
+  ট্যাব (প্রতি status-এর count, canonical 7 status + বাংলা লেবেল),
+  CSV এক্সপোর্ট (বর্তমান ফিল্টার করা সেট, UTF-8 BOM সহ), Verify
+  fraud-chip, items লাইন, courier চিপ (sent → provider: consignment;
+  failed → error tooltip) + provider select ও "কুরিয়ারে পাঠান" বাটন,
+  ইনভয়েস লিংক
+- `app/dashboard/settings/page.js` — Pathao Store ID + ডিফল্ট সিটি/জোন/
+  এরিয়া ফিল্ড; secret ফিল্ডে "সেট করা আছে" placeholder (courierSet
+  থেকে); নতুন "অর্ডার প্রোটেকশন" কার্ড (master toggle, নম্বর validation,
+  cooldown toggle + ঘণ্টা, সাপোর্ট ফোন, popup বার্তা, blocked IPs,
+  সন্দেহজনক ফোন তালিকা)
+- `app/globals.css` — .chip ভ্যারিয়েন্ট, .protection-popup, .invoice-*
+  স্টাইল + @media print (aside/main chrome লুকিয়ে শুধু invoice sheet)
+- `supabase-saas-setup.sql` — saas_users-এ `modules` jsonb (create +
+  alter if not exists); saas_orders-এ items jsonb, subtotal integer,
+  delivery_charge integer, ip text, courier_provider/consignment_id/
+  status/error text (create + প্রতিটার alter if not exists — idempotent,
+  পুরনো ডাটাবেসে ফাইলটা আবার রান করলেই হবে)
+- `tests/supabase.test.mjs` — নতুন টেস্ট: fake PostgREST-এ 6A order
+  ফিল্ড + courier write-back + per-tenant cooldown + modules round-trip
+
+### Demo থেকে ইচ্ছাকৃত পার্থক্য
+- **Protection ডিফল্ট ON:** demo-তে master switch ডিফল্ট OFF (single
+  store নিজে চালু করে); SaaS-এর tenant-রা non-technical — ফেক অর্ডারই
+  এই ফিচারের কারণ — তাই master + দুই sub-toggle ডিফল্ট ON, cooldown
+  3h (demo-র sub-default হুবহু)। Settings থেকে যেকোনো tenant বন্ধ
+  করতে পারে।
+- **IP blocklist রাখা হয়েছে** — demo-তে per-store ছিল, per-tenant
+  modules JSON + x-forwarded-for pattern পরিষ্কারভাবে পোর্ট হয়েছে।
+- OrdersTable (1227 লাইন) হুবহু তোলা হয়নি — PORT-MAP-এর পরামর্শমতো
+  SaaS-এর ছোট dashboard স্টাইলে feature গুলো বসানো হয়েছে। Bulk
+  select/bulk courier, quick-view modal, manual add-order, pagination
+  এই ফেজে নেই (tenant-প্রতি অর্ডার সংখ্যা এখন কম; লাগলে পরে)।
+
+### যাচাই (2026-12-10)
+- `npm test` — **64/64 পাস** (আগের 50 + phase6a 13 + supabase 6A 1):
+  status normalize, phone validation/normalize, protection defaults ও
+  verdicts (IP 403 / নম্বর 400 / cooldown 429 / disabled pass),
+  **per-tenant cooldown (একই ফোন অন্য দোকানে block হয় না)**,
+  duplicate-chip লজিক (24h ≥2 / blocked-list / পুরনো অর্ডার বাদ),
+  courier configured-matrix + দুই provider-এর payload, stubbed-fetch-এ
+  Steadfast/Pathao send + write-back, unconfigured → বাংলা error +
+  failed write-back, API failure write-back, CSV content/escaping,
+  invoice totals + legacy fallback
+- `npm run build` — সবুজ; নতুন রুট /api/me/courier ও
+  /dashboard/orders/[id]/invoice কম্পাইল হয়েছে
+- লোকাল প্রোডাকশন স্মোক (curl; demo-shop + দ্বিতীয় tenant shop-two;
+  Steadfast fake server STEADFAST_BASE_URL দিয়ে — demo-র fake-server
+  পদ্ধতিই): ① প্রথম অর্ডার 200 (items snapshot সহ সেভ) ② একই ফোনে
+  দ্বিতীয় অর্ডার → **429 COOLDOWN** + বাংলা popup বার্তা + supportPhone
+  ③ একই ফোন দ্বিতীয় tenant-এর পেজে → **200** (cross-shop block নেই)
+  ④ ভুল নম্বর → 400 বাংলা এরর ⑤ +880 ফরম্যাট → normalize হয়ে 429
+  ⑥ ড্যাশবোর্ড API: orders-এ items/courier ফিল্ড হাজির ⑦ courier send
+  → consignment SF-SMOKE-1, order-এ write-back; fake server টেন্যান্টের
+  নিজের Api-Key সহ সঠিক payload পেয়েছে ⑧ পুনরায় send → skipped
+  ⑨ tenant2 demo-র অর্ডার পাঠাতে গেলে 404, নিজের orders মাত্র 1টা
+  ⑩ settings GET-এ secret মাস্ক করা ('' + courierSet ফ্ল্যাগ)
+  ⑪ status PATCH 'confirmed' → read-back 'processing'; orders/invoice/
+  settings পেজ 200। স্মোক শেষে data/store.json ব্যাকআপ থেকে রিস্টোর।
+- যাচাই হয়নি: আসল Steadfast/Pathao API (fake server দিয়েই টেস্ট —
+  demo-তেও Pathao কখনো live-verify হয়নি); ব্রাউজারে orders UI-এর
+  ক্লিক-ফ্লো ও invoice প্রিন্টের ভিজ্যুয়াল চেক (এই স্যান্ডবক্সে
+  Chromium নেই — আগের ফেজগুলোর মতোই মূল এজেন্টের ব্রাউজার লাগবে)।
+  নোট: JSON মোডে পুরনো user রেকর্ডে নতুন courier কীগুলো settings
+  প্রথম সেভের পরেই আসে (Supabase মোডে userFromRow ডিফল্ট merge করে;
+  settings UI সব জায়গায় `|| ''` guard ব্যবহার করে)।

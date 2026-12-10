@@ -1,7 +1,7 @@
 // Tenant API — every handler resolves the session user first and every
 // store call is scoped by that user's id (tenant isolation).
 import { NextResponse } from 'next/server';
-import { getTenantUser, publicUser } from '@/lib/auth-server';
+import { getTenantUser, publicUser, COURIER_CREDENTIAL_KEYS } from '@/lib/auth-server';
 import {
   listPagesByUser, createPage, updatePageForUser, deletePageForUser, getPageBySlug,
   listProductsByUser, createProduct, updateProductForUser, deleteProductForUser,
@@ -116,7 +116,38 @@ export async function PATCH(req, { params }) {
     if (body.shopName != null) patch.shopName = String(body.shopName).trim();
     if (body.pixelId != null) patch.pixelId = String(body.pixelId).trim();
     if (body.courier && typeof body.courier === 'object') {
-      patch.courier = { ...user.courier, ...body.courier };
+      // Credentials are masked in API responses, so an empty submitted
+      // credential means "unchanged" — never wipe a saved secret with
+      // the masked empty string. Non-credential fields save as given.
+      const merged = { ...(user.courier || {}) };
+      for (const [k, v] of Object.entries(body.courier)) {
+        if (COURIER_CREDENTIAL_KEYS.includes(k) && (v === '' || v == null)) continue;
+        merged[k] = typeof v === 'string' ? v.trim() : v;
+      }
+      patch.courier = merged;
+    }
+    if (body.modules && typeof body.modules === 'object') {
+      // Per-tenant module settings (Phase 6A: order protection).
+      // Whitelisted keys only; toggles coerced to boolean, lists/text
+      // length-capped so a bad client can't bloat the user record.
+      const mods = { ...(user.modules || {}) };
+      const p = body.modules.protection;
+      if (p && typeof p === 'object') {
+        const next = { ...(mods.protection || {}) };
+        for (const k of ['enabled', 'numberValidation', 'cooldownEnabled']) {
+          if (k in p) next[k] = !!p[k];
+        }
+        if ('cooldownHours' in p) {
+          const n = Number(p.cooldownHours);
+          next.cooldownHours = Number.isFinite(n) && n > 0 ? Math.min(72, Math.trunc(n)) : 3;
+        }
+        if ('supportPhone' in p) next.supportPhone = String(p.supportPhone || '').slice(0, 32);
+        if ('popupMessage' in p) next.popupMessage = String(p.popupMessage || '').slice(0, 500);
+        if ('blockedIps' in p) next.blockedIps = String(p.blockedIps || '').slice(0, 2000);
+        if ('blockedPhones' in p) next.blockedPhones = String(p.blockedPhones || '').slice(0, 2000);
+        mods.protection = next;
+      }
+      patch.modules = mods;
     }
     return NextResponse.json({ user: publicUser(await updateUser(user.id, patch)) });
   }

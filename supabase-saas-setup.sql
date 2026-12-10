@@ -14,6 +14,7 @@ create table if not exists saas_users (
   suspended boolean not null default false,
   pixel_id text not null default '',
   courier jsonb not null default '{}'::jsonb,
+  modules jsonb not null default '{}'::jsonb, -- per-tenant module settings (Phase 6A: order protection)
   billing_warn_for timestamptz,
   billing_fail_for timestamptz,
   email_verified boolean not null default true,
@@ -71,9 +72,29 @@ create table if not exists saas_orders (
   quantity integer not null default 1,
   total integer not null default 0,
   status text not null default 'pending',
+  items jsonb, -- Phase 6A: [{productId, name, price, quantity}] snapshot
+  subtotal integer, -- Phase 6A: total − delivery_charge at order time
+  delivery_charge integer not null default 0, -- Phase 6A (no per-page delivery model yet, stays 0)
+  ip text, -- Phase 6A: requester IP (order-protection audit)
+  courier_provider text, -- Phase 6A: steadfast | pathao (courier write-back)
+  courier_consignment_id text, -- Phase 6A
+  courier_status text, -- Phase 6A: sent | failed
+  courier_error text, -- Phase 6A (≤500 chars)
   created_at timestamptz not null default now()
 );
 create index if not exists saas_orders_user_idx on saas_orders(user_id);
+
+-- Phase 6A columns for databases created before they existed
+-- (idempotent — safe to re-run the whole file).
+alter table saas_users add column if not exists modules jsonb not null default '{}'::jsonb;
+alter table saas_orders add column if not exists items jsonb;
+alter table saas_orders add column if not exists subtotal integer;
+alter table saas_orders add column if not exists delivery_charge integer not null default 0;
+alter table saas_orders add column if not exists ip text;
+alter table saas_orders add column if not exists courier_provider text;
+alter table saas_orders add column if not exists courier_consignment_id text;
+alter table saas_orders add column if not exists courier_status text;
+alter table saas_orders add column if not exists courier_error text;
 
 -- Wallet ledger: every balance change is one row; saas_users.wallet_balance
 -- is the running total and ledger.balance_after mirrors it per entry.

@@ -219,6 +219,47 @@ test('supabase: missing saas_settings table degrades reads to defaults (fail-saf
   assert.equal((await store.getSiteSettings()).supportPhone, '01700000000');
 });
 
+test('supabase: phase6a order fields + per-tenant cooldown + modules round-trip', async () => {
+  const a = await makeUser(0, 30);
+  const b = await makeUser(0, 30);
+  const page = await makePage(a, 'sb-6a-shop');
+  const product = (await store.listProductsByUser(a.id))[0];
+  const order = await store.createOrder({
+    userId: a.id, pageId: page.id, productId: product.id,
+    customerName: 'কাস্টমার', phone: '01712345678', address: 'ঢাকা',
+    quantity: 2, total: 1000,
+    items: [{ productId: product.id, name: 'প্রোডাক্ট', price: 500, quantity: 2 }],
+    subtotal: 1000, deliveryCharge: 0, ip: '1.2.3.4',
+  });
+  assert.equal(order.items[0].name, 'প্রোডাক্ট');
+  assert.equal(order.subtotal, 1000);
+  assert.equal(order.ip, '1.2.3.4');
+  // courier write-back through the generic tenant-scoped patch
+  const patched = await store.updateOrderForUser(order.id, a.id, {
+    courierProvider: 'steadfast', courierConsignmentId: 'SF-9',
+    courierStatus: 'sent', courierError: null,
+  });
+  assert.equal(patched.courierConsignmentId, 'SF-9');
+  assert.equal(await store.updateOrderForUser(order.id, b.id, { courierStatus: 'failed' }), null);
+  const back = await store.getOrderByIdForUser(order.id, a.id);
+  assert.equal(back.courierStatus, 'sent');
+  // per-tenant cooldown lookup: hits for A, never for B
+  const since = new Date(Date.now() - 3600 * 1000).toISOString();
+  assert.ok(await store.findRecentOrderByPhoneForUser(a.id, '01712345678', since));
+  assert.equal(await store.findRecentOrderByPhoneForUser(b.id, '01712345678', since), null);
+  // legacy status normalises on read
+  await store.updateOrderStatusForUser(order.id, a.id, 'confirmed');
+  assert.equal((await store.getOrderByIdForUser(order.id, a.id)).status, 'processing');
+  // modules JSON (order protection config) round-trips on the user row
+  await store.updateUser(a.id, { modules: { protection: { enabled: false, cooldownHours: 6 } } });
+  const aBack = await store.getUserById(a.id);
+  assert.equal(aBack.modules.protection.enabled, false);
+  assert.equal(aBack.modules.protection.cooldownHours, 6);
+  // courier defaults include the Phase 6A Pathao fields
+  assert.equal(aBack.courier.pathaoStoreId, '');
+  assert.ok('pathaoDefaultCityId' in aBack.courier);
+});
+
 test('supabase: billing deduction via fake PostgREST', async () => {
   const user = await makeUser(1000, -1); // due yesterday
   await makePage(user, 'sb-deduct-shop');
