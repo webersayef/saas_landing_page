@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getPageBySlug, getProductById, getUserById } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import SectionRenderer from '@/components/SectionRenderer';
+import { visibleSections } from '@/lib/page-sections';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function PublicPage({ params }) {
           </noscript>
         </>
       )}
-      {(page.sections || []).map((section, i) => (
+      {visibleSections(page.sections).map((section, i) => (
         <SectionRenderer key={i} section={section} page={page} product={product} />
       ))}
       <footer style={{ textAlign: 'center', padding: 22 }} className="muted">

@@ -4,6 +4,9 @@ import OrderForm from './OrderForm';
 const wrap = { maxWidth: 760, margin: '0 auto', padding: '26px 20px' };
 
 export default function SectionRenderer({ section, page, product }) {
+  // Hidden or malformed sections render nothing (the public page already
+  // filters via visibleSections; this is defence in depth).
+  if (!section || section.hidden) return null;
   const d = section.data || {};
   switch (section.type) {
     case 'hero':

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { TEMPLATES } from '@/lib/templates';
 
 async function api(path, opts) {
@@ -73,6 +74,7 @@ export default function PagesPage() {
             <span className="muted"> — {p.sections.length}টি সেকশন</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
+            <Link className="btn small" href={`/dashboard/pages/${p.id}/edit`}>এডিট করুন</Link>
             <button className="btn secondary small" onClick={() => rename(p)}>টাইটেল বদলান</button>
             <button className="btn danger small" onClick={() => remove(p)}>মুছুন</button>
           </div>

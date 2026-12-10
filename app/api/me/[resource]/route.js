@@ -9,6 +9,7 @@ import {
   listDepositsByUser, createDeposit, listLedgerByUser, updateUser,
 } from '@/lib/store';
 import { buildSections, uniqueSlug } from '@/lib/templates';
+import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { priceForPageCount } from '@/lib/plans';
 
@@ -95,7 +96,9 @@ export async function PATCH(req, { params }) {
     const patch = {};
     if (body.title != null) patch.title = String(body.title).trim();
     if (body.productId !== undefined) patch.productId = body.productId || null;
-    if (Array.isArray(body.sections)) patch.sections = body.sections;
+    // Sections are sanitised server-side: unknown types and malformed
+    // entries are dropped, so bad data can never reach the public page.
+    if (Array.isArray(body.sections)) patch.sections = sanitizeSections(body.sections);
     const page = await updatePageForUser(body.id, user.id, patch);
     return page ? NextResponse.json({ page }) : err('পেজ পাওয়া যায়নি।', 404);
   }
