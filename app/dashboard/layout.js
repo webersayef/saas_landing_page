@@ -7,34 +7,40 @@ import { priceWithPricing } from '@/lib/plans';
 import { getSettings } from '@/lib/settings';
 import { normalizeStatus } from '@/lib/order-status';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
-import LogoutButton from '@/components/LogoutButton';
 import DashboardNav from '@/components/DashboardNav';
+import { getDashboardTheme } from '@/lib/dashboard-theme';
 import './dashboard.css';
 
 export const dynamic = 'force-dynamic';
 
-// Tenant dashboard shell (Phase 14 parity port): the demo admin's
-// WordPress-style shell — 248px sticky dark sidebar (#141a26) +
-// main column — scoped under .dash-shell so marketing/storefront
-// CSS is untouched. SaaS-only pieces stay: wallet balance/monthly
-// cost block, support block, announcement + subscription banner
-// (a locked tenant must always reach the wallet), and live
-// pending-count badges on Orders/Incomplete.
+// Tenant dashboard shell (Phase 17): the owner's own light sidebar
+// (reference/owner-sidebar-light.html) implemented in
+// components/DashboardNav.js — white 264px sidebar collapsing to a
+// 76px icon rail, purple→magenta brand gradient, accordion
+// submenus, badges, tooltips and his mobile overlay behaviour,
+// scoped under .dash-shell. SaaS pieces stay reachable in the
+// sidebar footer: shop name/email, wallet balance/monthly cost,
+// support contacts and logout; announcement + subscription banner
+// stay in the main column (a locked tenant must always reach the
+// wallet — no gating here).
 export default async function DashboardLayout({ children }) {
-  const user = await requireTenantUser();
-  const settings = await getSettings();
+  // Phase 17 perf: independent server queries run in parallel —
+  // the layout previously awaited user, then settings, then the
+  // badge lists, serialising 3 Supabase round-trips per navigation.
+  const [user, settings] = await Promise.all([
+    requireTenantUser(),
+    getSettings(),
+  ]);
   const [pages, orders, leads] = await Promise.all([
     listPagesByUser(user.id),
     listOrdersByUser(user.id),
     listIncompleteLeadsByUser(user.id),
   ]);
   const monthlyPrice = priceWithPricing(settings.pricing, pages.length);
-  const waDigits = settings.supportWhatsApp.replace(/\D/g, '');
 
   const ordersBadge = orders.filter((o) => normalizeStatus(o.status) === 'pending').length;
   const incompleteBadge = leads.filter((l) => l.status === 'pending').length;
-  // Orders submenu: the tenant's own pages with per-page order
-  // counts (demo: pages ticked in Settings; SaaS: own pages, capped).
+  // Orders submenu: the tenant's own pages with per-page order counts.
   const ordersPages = pages.slice(0, 8).map((p) => ({
     slug: p.slug,
     name: p.title || p.slug,
@@ -42,48 +48,23 @@ export default async function DashboardLayout({ children }) {
   }));
 
   return (
-    <div className="dash-shell">
-      <aside className="dash-sidebar">
-        <div className="sidebar-brand">
-          {user.shopName || 'আমার শপ'}
-          <span>{user.email}</span>
-        </div>
-        <Suspense fallback={null}>
-          <DashboardNav
-            ordersBadge={ordersBadge}
-            incompleteBadge={incompleteBadge}
-            ordersPages={ordersPages}
-          />
-        </Suspense>
-        <div className="sidebar-meta">
-          <div>ওয়ালেট ব্যালেন্স: <b>৳{user.walletBalance.toLocaleString('bn-BD')}</b></div>
-          <div>মাসিক খরচ: <b>৳{monthlyPrice.toLocaleString('bn-BD')}</b></div>
-        </div>
-        {(settings.supportPhone || settings.supportWhatsApp) && (
-          <div className="sidebar-support">
-            <div className="sidebar-support-title">সাপোর্ট</div>
-            {settings.supportPhone && (
-              <div>📞 <a href={`tel:${settings.supportPhone}`}>{settings.supportPhone}</a></div>
-            )}
-            {settings.supportWhatsApp && (
-              <div>
-                💬{' '}
-                <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
-                  WhatsApp: {settings.supportWhatsApp}
-                </a>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="sidebar-footer">
-          <LogoutButton />
-        </div>
-      </aside>
-      <main className="dash-main">
-        {settings.announcement && <div className="banner amber">📢 {settings.announcement}</div>}
+    <Suspense fallback={null}>
+      <DashboardNav
+        ordersBadge={ordersBadge}
+        incompleteBadge={incompleteBadge}
+        ordersPages={ordersPages}
+        shopName={user.shopName || ''}
+        email={user.email || ''}
+        walletBalance={user.walletBalance}
+        monthlyPrice={monthlyPrice}
+        supportPhone={settings.supportPhone || ''}
+        supportWhatsApp={settings.supportWhatsApp || ''}
+        initialTheme={getDashboardTheme(user)}
+      >
+        {settings.announcement && <div className="banner amber">{settings.announcement}</div>}
         <SubscriptionBanner user={user} monthlyPrice={monthlyPrice} />
         {children}
-      </main>
-    </div>
+      </DashboardNav>
+    </Suspense>
   );
 }

@@ -10,6 +10,7 @@ import { getProtectionSettings } from '@/lib/order-protection';
 import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
 } from '../settings-shared';
+import { SkeletonForm, BusyText } from '@/components/Skeleton';
 
 function Switch({ checked, onChange, label }) {
   return (
@@ -51,7 +52,7 @@ export default function BlockerPage() {
     </div>
   );
   if (loadErr) return <>{head}<SettingsLoadError message={loadErr} onRetry={load} /></>;
-  if (!pr) return <>{head}<p className="muted">লোড হচ্ছে…</p></>;
+  if (!pr) return <>{head}<SkeletonForm /></>;
 
   const setP = (k, v) => setPr({ ...pr, [k]: v });
 
@@ -167,7 +168,7 @@ export default function BlockerPage() {
         <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
         <div className="blocker-save-row">
           <button type="submit" className="cta-btn add-btn" disabled={saving}>
-            {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+            {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
           </button>
         </div>
       </form>

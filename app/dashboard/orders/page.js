@@ -6,6 +6,7 @@ import { ORDER_STATUSES, normalizeStatus, statusLabel } from '@/lib/order-status
 import { fraudWarnPhones, normalizeBdPhone, getProtectionSettings } from '@/lib/order-protection';
 import { ordersToCsv, invoiceTotals } from '@/lib/order-export';
 import { IconSearch, IconX, IconCheck } from '@/components/adminIcons';
+import { SkeletonTable, BusyText } from '@/components/Skeleton';
 
 const PAGE_SIZE = 20;
 
@@ -276,14 +277,14 @@ export default function OrdersPage() {
             <option value="pathao">Pathao</option>
           </select>
           <button type="button" className="edit-btn" disabled={bulkBusy} onClick={bulkSendCourier}>
-            {bulkBusy ? 'পাঠানো হচ্ছে…' : 'কুরিয়ারে পাঠান'}
+            {bulkBusy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
           </button>
           <button type="button" className="danger-btn" disabled={bulkBusy}
             onClick={() => setSelected([])}>সিলেকশন মুছুন</button>
         </div>
       )}
 
-      {!loaded && <p className="admin-empty">লোড হচ্ছে…</p>}
+      {!loaded && <SkeletonTable />}
       {loaded && orders.length === 0 && <p className="admin-empty">এখনো কোনো অর্ডার আসেনি।</p>}
       {loaded && orders.length > 0 && filtered.length === 0 && (
         <p className="admin-empty">এই ফিল্টারে কোনো অর্ডার নেই।</p>
@@ -373,7 +374,7 @@ export default function OrdersPage() {
                             </select>{' '}
                             <button type="button" className="edit-btn" disabled={busyId === o.id}
                               onClick={() => sendOne(o)}>
-                              {busyId === o.id ? 'পাঠানো হচ্ছে…' : 'কুরিয়ারে পাঠান'}
+                              {busyId === o.id ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
                             </button>
                           </>
                         )}

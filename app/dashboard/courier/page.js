@@ -8,6 +8,7 @@ import Link from 'next/link';
 import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
 } from '../settings-shared';
+import { SkeletonPage, BusyText } from '@/components/Skeleton';
 
 // configured: everything needed is set · partial: some of it is ·
 // none: nothing yet. Credentials are masked, so "set" comes from
@@ -53,7 +54,7 @@ export default function CourierPage() {
       </>
     );
   }
-  if (!data) return <p className="muted">লোড হচ্ছে…</p>;
+  if (!data) return <SkeletonPage />;
 
   const { courier, courierSet } = data;
   const steadfast = providerState([courierSet.steadfastApiKey, courierSet.steadfastSecret]);
@@ -118,7 +119,7 @@ export default function CourierPage() {
         <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
         <p>
           <button type="submit" className="cta-btn add-btn" disabled={saving}>
-            {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+            {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
           </button>
         </p>
       </form>

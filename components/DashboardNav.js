@@ -1,20 +1,21 @@
 'use client';
 
-// Tenant dashboard navigation (Phase 14) — a clone of the demo
-// admin's SidebarNav mechanics (nextjs-landing-demo/app/admin/
-// SidebarNav.js): WordPress-style groups where hovering (desktop)
-// or the chevron (touch) opens a FLYOUT panel to the right, while
-// inside a group's own section its children show INLINE below the
-// parent with a '›' prefix and the flyout is suppressed.
-//
-// SaaS differences: Bangla labels are hard-coded (no i18n/roles),
-// the menu carries SaaS-only Wallet, and badges show live pending
-// counts (pending orders / pending incomplete leads — the SaaS has
-// no per-account "seen" stamps like the demo, so the count source
-// is the actionable pile itself, never a faked number).
+// Tenant dashboard sidebar (Phase 17) — implemented from the
+// owner's own supplied code (reference/owner-sidebar-light.html):
+// light theme, purple→magenta brand gradient, 264px expanded ↔
+// 76px collapsed icon rail with the circular edge collapse button,
+// section labels, accordion submenus (tree line + dots + staggered
+// item animation), gradient active indicator, soft/solid badges
+// (badge becomes a dot when collapsed), collapsed tooltips,
+// localStorage-persisted collapse state, and his mobile behaviour
+// (≤900px: expanded = overlay with blur backdrop, collapsed = icon
+// rail; outside tap / selecting an item collapses). His `body`
+// class is adapted to the .dash-shell wrapper so the styles stay
+// scoped to the dashboard. Menu structure is the SaaS's real one;
+// shop/email/wallet/support/logout live in the sidebar footer.
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconDashboard,
   IconOrders,
@@ -27,236 +28,370 @@ import {
   IconPixel,
   IconLeads,
   IconShield,
-  IconChevronDown,
   IconWallet,
+  IconChevronRight,
+  IconPhone,
+  IconChat,
 } from '@/components/adminIcons';
+import LogoutButton from '@/components/LogoutButton';
+import { cleanDashboardTheme } from '@/lib/dashboard-theme';
+
+const COLLAPSE_KEY = 'sb-collapsed';
 
 export default function DashboardNav({
   ordersBadge = 0,
   incompleteBadge = 0,
   ordersPages = [],
+  shopName = '',
+  email = '',
+  walletBalance = 0,
+  monthlyPrice = 0,
+  supportPhone = '',
+  supportWhatsApp = '',
+  initialTheme = 'light',
+  children,
 }) {
   const pathname = usePathname() || '';
   const searchParams = useSearchParams();
   const currentPage = searchParams?.get('page') || '';
-  // Flyout opened by click (touch): the group key, or null.
+  const [collapsed, setCollapsedState] = useState(false);
   const [openKey, setOpenKey] = useState(null);
+  const [tip, setTip] = useState(null);
+  const [theme, setTheme] = useState(() => cleanDashboardTheme(initialTheme));
+  const scrollRef = useRef(null);
 
-  const groups = [
+  const sections = useMemo(() => [
     {
-      key: 'dashboard',
-      href: '/dashboard',
+      label: 'ওয়েবসাইট',
+      items: [
+        {
+          key: 'pages',
+          href: '/dashboard/pages',
+          label: 'ল্যান্ডিং পেজসমূহ',
+          icon: IconPages,
+          children: [
+            { href: '/dashboard/pages', label: 'সব পেজ' },
+            { href: '/dashboard/pages/new', label: 'নতুন পেজ (টেমপ্লেট)' },
+          ],
+        },
+        { key: 'site', href: '/', label: 'সাইট দেখুন', icon: IconSite, external: true },
+      ],
+    },
+    {
       label: 'ড্যাশবোর্ড',
-      icon: IconDashboard,
-      exact: true,
-    },
-    {
-      key: 'orders',
-      href: '/dashboard/orders',
-      label: 'অর্ডারসমূহ',
-      icon: IconOrders,
-      badge: ordersBadge,
-      badgeTitle: `${ordersBadge}টি পেন্ডিং অর্ডার`,
-      children: [
-        { href: '/dashboard/orders', label: 'সব অর্ডার', page: '' },
-        ...ordersPages.map((p) => ({
-          href: `/dashboard/orders?page=${encodeURIComponent(p.slug)}`,
-          label: p.name,
-          count: p.count,
-          page: p.slug,
-        })),
+      items: [
+        { key: 'dashboard', href: '/dashboard', label: 'ড্যাশবোর্ড', icon: IconDashboard, exact: true },
+        {
+          key: 'orders',
+          href: '/dashboard/orders',
+          label: 'অর্ডারসমূহ',
+          icon: IconOrders,
+          badge: ordersBadge,
+          badgeSolid: true,
+          badgeTitle: `${ordersBadge}টি পেন্ডিং অর্ডার`,
+          children: [
+            { href: '/dashboard/orders', label: 'সব অর্ডার', page: '' },
+            ...ordersPages.map((p) => ({
+              href: `/dashboard/orders?page=${encodeURIComponent(p.slug)}`,
+              label: p.name,
+              count: p.count,
+              page: p.slug,
+            })),
+          ],
+        },
+        {
+          key: 'incomplete',
+          href: '/dashboard/incomplete',
+          label: 'অসম্পূর্ণ অর্ডার',
+          icon: IconLeads,
+          badge: incompleteBadge,
+          badgeTitle: `${incompleteBadge}টি অপেক্ষমাণ লিড`,
+        },
+        {
+          key: 'products',
+          href: '/dashboard/products',
+          label: 'প্রোডাক্ট',
+          icon: IconProducts,
+          children: [
+            { href: '/dashboard/products', label: 'প্রোডাক্ট' },
+            { href: '/dashboard/products/new', label: 'নতুন প্রোডাক্ট যোগ করুন' },
+          ],
+        },
+        { key: 'media', href: '/dashboard/media', label: 'মিডিয়া', icon: IconMedia },
       ],
     },
     {
-      key: 'incomplete',
-      href: '/dashboard/incomplete',
-      label: 'অসম্পূর্ণ অর্ডার',
-      icon: IconLeads,
-      badge: incompleteBadge,
-      badgeTitle: `${incompleteBadge}টি অপেক্ষমাণ লিড`,
-    },
-    {
-      key: 'blocker',
-      href: '/dashboard/blocker',
-      label: 'ফেক অর্ডার ব্লকার',
-      icon: IconShield,
-    },
-    {
-      key: 'products',
-      href: '/dashboard/products',
-      label: 'প্রোডাক্ট',
-      icon: IconProducts,
-      children: [
-        { href: '/dashboard/products', label: 'প্রোডাক্ট' },
-        { href: '/dashboard/products/new', label: 'নতুন প্রোডাক্ট যোগ করুন' },
+      label: 'টুলস',
+      items: [
+        { key: 'blocker', href: '/dashboard/blocker', label: 'ফেক অর্ডার ব্লকার', icon: IconShield },
+        {
+          key: 'courier',
+          href: '/dashboard/courier',
+          label: 'কুরিয়ার ইন্টিগ্রেশন',
+          icon: IconTruck,
+          children: [
+            { href: '/dashboard/courier', label: 'কুরিয়ার হাব' },
+            { href: '/dashboard/courier/steadfast', label: 'Steadfast' },
+            { href: '/dashboard/courier/pathao', label: 'Pathao' },
+          ],
+        },
+        { key: 'marketing', href: '/dashboard/marketing', label: 'পিক্সেল ও মার্কেটিং', icon: IconPixel },
       ],
     },
     {
-      key: 'pages',
-      href: '/dashboard/pages',
-      label: 'ল্যান্ডিং পেজসমূহ',
-      icon: IconPages,
-      children: [
-        { href: '/dashboard/pages', label: 'সব পেজ' },
-        { href: '/dashboard/pages/new', label: 'নতুন পেজ (টেমপ্লেট)' },
+      label: 'অ্যাকাউন্ট',
+      items: [
+        { key: 'wallet', href: '/dashboard/wallet', label: 'ওয়ালেট', icon: IconWallet },
+        { key: 'settings', href: '/dashboard/settings', label: 'সেটিংস', icon: IconSettings },
       ],
     },
-    {
-      key: 'media',
-      href: '/dashboard/media',
-      label: 'মিডিয়া',
-      icon: IconMedia,
-    },
-    {
-      key: 'courier',
-      href: '/dashboard/courier',
-      label: 'কুরিয়ার ইন্টিগ্রেশন',
-      icon: IconTruck,
-      children: [
-        { href: '/dashboard/courier/steadfast', label: 'Steadfast' },
-        { href: '/dashboard/courier/pathao', label: 'Pathao' },
-      ],
-    },
-    {
-      key: 'marketing',
-      href: '/dashboard/marketing',
-      label: 'পিক্সেল ও মার্কেটিং',
-      icon: IconPixel,
-    },
-    {
-      key: 'wallet',
-      href: '/dashboard/wallet',
-      label: 'ওয়ালেট',
-      icon: IconWallet,
-    },
-    {
-      key: 'settings',
-      href: '/dashboard/settings',
-      label: 'সেটিংস',
-      icon: IconSettings,
-    },
-  ];
+  ], [ordersBadge, incompleteBadge, ordersPages]);
 
-  function groupActive(g) {
-    if (!g.children) {
-      return g.exact
-        ? pathname === g.href
-        : pathname === g.href || pathname.startsWith(g.href + '/');
+  function childActive(item, child) {
+    if (item.key === 'orders') {
+      return pathname === '/dashboard/orders' && currentPage === (child.page || '');
     }
-    return g.children.some(
-      (c) => pathname === c.href.split('?')[0] || pathname.startsWith(c.href.split('?')[0] + '/')
-    ) || (g.href && (pathname === g.href || pathname.startsWith(g.href + '/')));
-  }
-
-  function childActive(g, c) {
-    if (g.key === 'orders') {
-      return pathname === '/dashboard/orders' && currentPage === (c.page || '');
-    }
-    const base = c.href.split('?')[0];
-    // List children are exact-only so "new/edit" routes highlight
-    // their own child, not the list (demo products behaviour).
-    if (base === '/dashboard/products' || base === '/dashboard/pages') {
+    const base = child.href.split('?')[0];
+    if (base === '/dashboard/products' || base === '/dashboard/pages' || base === '/dashboard/courier') {
       return pathname === base;
     }
     return pathname === base || pathname.startsWith(base + '/');
   }
 
-  function renderBadge(g) {
-    if (!(g.badge > 0)) return null;
+  function itemActive(item) {
+    if (item.external) return false;
+    if (item.children) return item.children.some((c) => childActive(item, c));
+    return item.exact
+      ? pathname === item.href
+      : pathname === item.href || pathname.startsWith(item.href + '/');
+  }
+
+  const activeParentKey = useMemo(() => {
+    for (const section of sections) {
+      for (const item of section.items) {
+        if (item.children && item.children.some((c) => childActive(item, c))) return item.key;
+      }
+    }
+    return null;
+    // childActive reads pathname/currentPage from closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sections, pathname, currentPage]);
+
+  // Default expanded; a previously saved collapse state is restored
+  // (owner's code: localStorage 'sb-collapsed').
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsedState(true);
+    } catch { /* private mode — stay expanded */ }
+  }, []);
+
+  // Settings saves the theme server-side and broadcasts it so the
+  // shell repaints instantly without a reload.
+  useEffect(() => {
+    const onTheme = (e) => setTheme(cleanDashboardTheme(e.detail));
+    window.addEventListener('funnelbd:dashboard-theme', onTheme);
+    return () => window.removeEventListener('funnelbd:dashboard-theme', onTheme);
+  }, []);
+
+  // Keep the active section's submenu open when navigating.
+  useEffect(() => {
+    if (activeParentKey) setOpenKey(activeParentKey);
+  }, [activeParentKey]);
+
+  function setCollapsed(next, save = true) {
+    setCollapsedState(next);
+    setTip(null);
+    if (save) {
+      try { localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+    }
+  }
+
+  function onParentClick(item) {
+    if (collapsed) {
+      setCollapsed(false);
+      setOpenKey(item.key);
+      return;
+    }
+    setOpenKey((prev) => (prev === item.key ? null : item.key));
+  }
+
+  function onNavigate() {
+    if (typeof window !== 'undefined' && window.innerWidth <= 900) {
+      setCollapsed(true);
+    }
+  }
+
+  function showTip(e, label) {
+    if (!collapsed) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ label, x: r.right + 12, y: r.top + r.height / 2 - 15 });
+  }
+
+  function renderBadge(item) {
+    if (!(item.badge > 0)) return null;
     return (
-      <span className="nav-badge" title={g.badgeTitle || ''}>
-        {g.badge.toLocaleString('bn-BD')}
+      <span
+        className={`sb-badge${item.badgeSolid ? ' solid' : ''}`}
+        title={item.badgeTitle || ''}
+      >
+        {item.badge.toLocaleString('bn-BD')}
       </span>
     );
   }
 
-  function renderChild(g, c, flyout) {
+  function renderItem(item) {
+    const Icon = item.icon;
+    const active = itemActive(item);
+    if (!item.children) {
+      const cls = `sb-link${active ? ' active' : ''}`;
+      const inner = (
+        <>
+          <Icon size={20} className="ico" />
+          <span className="txt">{item.label}</span>
+          {renderBadge(item)}
+        </>
+      );
+      return (
+        <li className="sb-item" key={item.key}>
+          {item.external ? (
+            <a href={item.href} className={cls} onClick={onNavigate}
+              onMouseEnter={(e) => showTip(e, item.label)} onMouseLeave={() => setTip(null)}
+              onFocus={(e) => showTip(e, item.label)} onBlur={() => setTip(null)}>
+              {inner}
+            </a>
+          ) : (
+            <Link href={item.href} className={cls} onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              onMouseEnter={(e) => showTip(e, item.label)} onMouseLeave={() => setTip(null)}
+              onFocus={(e) => showTip(e, item.label)} onBlur={() => setTip(null)}>
+              {inner}
+            </Link>
+          )}
+        </li>
+      );
+    }
+    const open = openKey === item.key;
     return (
-      <Link
-        key={(flyout ? 'f-' : 'i-') + c.href + (c.label || '')}
-        href={c.href}
-        className={
-          (flyout ? 'sidebar-flyout-link' : 'sidebar-link sub') +
-          (childActive(g, c) ? ' active' : '')
-        }
+      <li
+        key={item.key}
+        className={`sb-item${open ? ' open' : ''}${active ? ' has-active' : ''}`}
       >
-        {/* The '›' prefix lives on INLINE children only — flyout
-            items are bare (demo Round 2, R6). */}
-        {!flyout && (
-          <span className="sidebar-child-arrow" aria-hidden="true">›</span>
-        )}
-        <span>{c.label}</span>
-        {typeof c.count === 'number' && (
-          <span className="nav-count">{c.count.toLocaleString('bn-BD')}</span>
-        )}
-      </Link>
+        <button
+          type="button"
+          className="sb-link has-sub"
+          aria-expanded={open}
+          onClick={() => onParentClick(item)}
+          onMouseEnter={(e) => showTip(e, item.label)}
+          onMouseLeave={() => setTip(null)}
+          onFocus={(e) => showTip(e, item.label)}
+          onBlur={() => setTip(null)}
+        >
+          <Icon size={20} className="ico" />
+          <span className="txt">{item.label}</span>
+          {renderBadge(item)}
+          <IconChevronRight size={16} className="sb-chevron" />
+        </button>
+        <div className="sb-sub">
+          <div className="sb-sub-inner">
+            <ul className="sb-sub-list">
+              {item.children.map((child) => {
+                const childIsActive = childActive(item, child);
+                return (
+                  <li key={child.href + child.label}>
+                    <Link
+                      href={child.href}
+                      className={`sb-sub-link${childIsActive ? ' active' : ''}`}
+                      aria-current={childIsActive ? 'page' : undefined}
+                      onClick={onNavigate}
+                    >
+                      <span className="sb-sub-txt">{child.label}</span>
+                      {typeof child.count === 'number' && (
+                        <span className="sb-badge">{child.count.toLocaleString('bn-BD')}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </li>
     );
   }
 
+  const waDigits = String(supportWhatsApp || '').replace(/\D/g, '');
+
   return (
-    <nav className="sidebar-nav">
-      {groups.map((g) => {
-        const Icon = g.icon;
-        const active = groupActive(g);
-        if (!g.children) {
-          return (
-            <Link
-              key={g.key}
-              href={g.href}
-              className={'sidebar-link' + (active ? ' active' : '')}
-            >
-              <Icon size={17} />
-              <span>{g.label}</span>
-              {renderBadge(g)}
-            </Link>
-          );
-        }
-        // Inside this section → children inline below the parent.
-        // Otherwise the children live in the flyout, opened by
-        // hover (CSS) or by the chevron (click/touch).
-        const flyoutOpen = openKey === g.key;
-        return (
-          <div
-            key={g.key}
-            className={
-              'sidebar-group' +
-              (flyoutOpen ? ' open' : '') +
-              (active ? ' has-active inline-open' : '')
-            }
-          >
-            <div className="sidebar-group-head">
-              <Link
-                href={g.href}
-                className={'sidebar-link sidebar-group-link' + (active ? ' active' : '')}
-              >
-                <Icon size={17} />
-                <span>{g.label}</span>
-                {renderBadge(g)}
-              </Link>
-              <button
-                type="button"
-                className="sidebar-chevron"
-                aria-label={g.label}
-                aria-expanded={flyoutOpen || active}
-                onClick={() => setOpenKey(flyoutOpen ? '__none__' : g.key)}
-              >
-                <IconChevronDown size={15} />
-              </button>
+    <div className={`dash-shell dash-theme-${theme}${collapsed ? ' sb-collapsed' : ''}`} data-dashboard-theme={theme}>
+      <div
+        className="sb-overlay"
+        aria-hidden="true"
+        onClick={() => setCollapsed(true)}
+      />
+      {tip && (
+        <div className="sb-tip show" role="tooltip" style={{ left: tip.x, top: tip.y }}>
+          {tip.label}
+        </div>
+      )}
+      <aside className="sidebar" aria-label="Main navigation">
+        <div className="sb-brand">
+          <div className="sb-logo" aria-hidden="true">F</div>
+          <span className="sb-brand-name">FunnelBD</span>
+        </div>
+
+        <button
+          type="button"
+          className="sb-collapse"
+          aria-label={collapsed ? 'মেনু খুলুন' : 'মেনু কলাপ্স করুন'}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <IconChevronRight size={14} />
+        </button>
+
+        <nav className="sb-scroll" ref={scrollRef} onScroll={() => setTip(null)}>
+          {sections.map((section) => (
+            <div key={section.label}>
+              <div className="sb-section-label">{section.label}</div>
+              <ul className="sb-list" data-accordion>
+                {section.items.map(renderItem)}
+              </ul>
             </div>
-            <div className="sidebar-children">
-              {g.children.map((c) => renderChild(g, c, false))}
+          ))}
+        </nav>
+
+        <div className="sb-footer">
+          <div className="sb-shop">
+            <div className="sb-shop-name">{shopName || 'আমার শপ'}</div>
+            {email && <div className="sb-shop-email">{email}</div>}
+            <div className="sb-wallet-line">
+              <span>ওয়ালেট ব্যালেন্স</span>
+              <b>৳{Number(walletBalance || 0).toLocaleString('bn-BD')}</b>
             </div>
-            <div className="sidebar-flyout" aria-hidden={active}>
-              <div className="sidebar-flyout-head">{g.label}</div>
-              {g.children.map((c) => renderChild(g, c, true))}
+            <div className="sb-wallet-line">
+              <span>মাসিক খরচ</span>
+              <b>৳{Number(monthlyPrice || 0).toLocaleString('bn-BD')}</b>
             </div>
+            {(supportPhone || supportWhatsApp) && (
+              <div className="sb-support">
+                <div className="sb-support-title">সাপোর্ট</div>
+                {supportPhone && (
+                  <a href={`tel:${supportPhone}`}>
+                    <IconPhone size={15} className="ico" /> {supportPhone}
+                  </a>
+                )}
+                {supportWhatsApp && (
+                  <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
+                    <IconChat size={15} className="ico" /> WhatsApp: {supportWhatsApp}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-        );
-      })}
-      <a href="/" className="sidebar-link">
-        <IconSite size={17} />
-        <span>সাইট দেখুন</span>
-      </a>
-    </nav>
+          <LogoutButton collapsed={collapsed} />
+        </div>
+      </aside>
+      <main className="dash-main">{children}</main>
+    </div>
   );
 }

@@ -6,6 +6,7 @@
 // modal used by the product form and the page editor.
 // Folders/move are deferred: they need a data-shape/API change.
 import { useEffect, useRef, useState } from 'react';
+import { SkeletonCards, BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
   // Phase 13: never serve the post-mutation refetch from the
@@ -151,7 +152,7 @@ export default function MediaPage() {
             multiple hidden onChange={handleUpload} />
           <button type="button" className="cta-btn add-btn" disabled={uploading}
             onClick={() => fileRef.current && fileRef.current.click()}>
-            {uploading ? 'আপলোড হচ্ছে…' : 'ছবি আপলোড করুন'}
+            {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : 'ছবি আপলোড করুন'}
           </button>
         </span>
       </div>
@@ -165,7 +166,7 @@ export default function MediaPage() {
         <div className="bulk-bar">
           <span>{selected.size}টি ছবি বাছাই হয়েছে</span>
           <button type="button" className="danger-btn" disabled={bulkBusy} onClick={bulkRemove}>
-            {bulkBusy ? 'মোছা হচ্ছে…' : 'বাছাই করা ছবি মুছুন'}
+            {bulkBusy ? <BusyText>মোছা হচ্ছে…</BusyText> : 'বাছাই করা ছবি মুছুন'}
           </button>
           <button type="button" className="dash-btn alt" disabled={bulkBusy}
             onClick={() => setSelected(new Set())}>
@@ -175,7 +176,7 @@ export default function MediaPage() {
       )}
 
       {loading ? (
-        <p className="muted">লোড হচ্ছে…</p>
+        <SkeletonCards count={8} />
       ) : items.length === 0 ? (
         <p className="admin-empty">এখনো কোনো ছবি আপলোড হয়নি।</p>
       ) : (

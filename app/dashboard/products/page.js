@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { discountPercent } from '@/lib/products';
+import { SkeletonList, BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
   // Phase 13: never serve the post-mutation refetch from the
@@ -152,7 +153,7 @@ export default function ProductsPage() {
       )}
 
       {loading ? (
-        <p className="muted">লোড হচ্ছে…</p>
+        <SkeletonList />
       ) : total === 0 ? (
         <p className="admin-empty">
           এখনো কোনো প্রোডাক্ট যোগ হয়নি। &quot;নতুন প্রোডাক্ট&quot; বাটনে ক্লিক করে প্রথম প্রোডাক্টটি যোগ করুন।
@@ -266,7 +267,7 @@ export default function ProductsPage() {
                           <div className="upload-row">
                             <button type="button" className="cta-btn add-btn" disabled={busy}
                               onClick={() => saveQuickEdit(p)}>
-                              {busy ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+                              {busy ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
                             </button>
                             <button type="button" className="dash-btn alt" disabled={busy}
                               onClick={() => { setQeId(null); setQe(null); }}>

@@ -5,6 +5,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import ProductForm from '../../ProductForm';
+import { SkeletonForm } from '@/components/Skeleton';
 
 async function api(path, opts) {
   // Phase 13: no-store so a just-saved product never comes back
@@ -30,7 +31,7 @@ export default function EditProductPage({ params }) {
     })();
   }, [id]);
 
-  if (product === undefined) return <p className="muted">লোড হচ্ছে…</p>;
+  if (product === undefined) return <SkeletonForm />;
   if (product === null) {
     return (
       <>

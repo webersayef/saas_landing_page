@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { TEMPLATES } from '@/lib/templates';
+import { SkeletonList } from '@/components/Skeleton';
 
 async function api(path, opts) {
   // Phase 13: cache:'no-store' — the post-mutation refetch must never
@@ -160,7 +161,7 @@ export default function PagesPage() {
           <Link href="/dashboard/pages/new">প্রথম পেজটি তৈরি করুন</Link>
         </p>
       )}
-      {!loaded && <p className="muted">লোড হচ্ছে…</p>}
+      {!loaded && <SkeletonList />}
     </>
   );
 }

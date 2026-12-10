@@ -36,7 +36,7 @@ export default async function TemplatePreview({ params }) {
   return (
     <>
       <div className="preview-banner">
-        🔎 <b>টেমপ্লেট প্রিভিউ</b> — “{template.name}” ডেমো প্রোডাক্ট দিয়ে সাজানো।
+        <b>টেমপ্লেট প্রিভিউ</b> — “{template.name}” ডেমো প্রোডাক্ট দিয়ে সাজানো।
         এটি আসল শপ নয়, এখান থেকে অর্ডার করা যাবে না।
       </div>
       <PageShell templateId={templateId} shopName={demo.shopName}>

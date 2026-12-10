@@ -50,10 +50,12 @@ create table if not exists saas_pages (
   sections jsonb not null default '[]'::jsonb,
   custom_domain jsonb, -- Phase 7: {hostname, status, addedAt, lastCheckedAt} or null
   delivery jsonb, -- Phase 10: {inside, outside, freeDelivery:{enabled, type, threshold, productIds}} or null
+  design jsonb, -- Phase 17: {font, buttonStyle, buttonAnimation} or null (defaults)
   created_at timestamptz not null default now()
 );
 create index if not exists saas_pages_user_idx on saas_pages(user_id);
 alter table saas_pages add column if not exists product_ids jsonb not null default '[]'::jsonb;
+alter table saas_pages add column if not exists design jsonb;
 
 create table if not exists saas_products (
   id uuid primary key,

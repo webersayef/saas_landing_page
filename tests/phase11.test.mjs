@@ -99,7 +99,7 @@ test('salat template binds badge, prices and gallery from the product', () => {
 test('watch template binds countdown, colour showcase and prices', () => {
   const watch = { ...product, name: 'প্রিমিয়াম ঘড়ি', price: 999, regularPrice: 1200 };
   const secs = buildSections('watch', watch);
-  assert.equal(secs[0].data.badgeText, '⌚ আপনার স্টাইলের সেরা পছন্দ');
+  assert.equal(secs[0].data.badgeText, 'আপনার স্টাইলের সেরা পছন্দ'); // Phase 17: no emoji
   assert.equal(secs[1].data.mode, 'icons');
   assert.equal(secs[1].data.items.length, 5);
   assert.equal(secs[3].data.mode, 'checklist');

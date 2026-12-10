@@ -11,6 +11,7 @@ import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
   secretPlaceholder,
 } from '../../settings-shared';
+import { SkeletonForm, BusyText } from '@/components/Skeleton';
 
 const EMPTY_SECRETS = { pathaoClientId: '', pathaoSecret: '' };
 
@@ -66,7 +67,7 @@ export default function PathaoPage() {
     </div>
   );
   if (loadErr) return <>{head}<SettingsLoadError message={loadErr} onRetry={load} /></>;
-  if (!form) return <>{head}<p className="muted">লোড হচ্ছে…</p></>;
+  if (!form) return <>{head}<SkeletonForm /></>;
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -137,7 +138,7 @@ export default function PathaoPage() {
         <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
         <p>
           <button type="submit" className="cta-btn add-btn" disabled={saving}>
-            {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+            {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
           </button>
         </p>
       </form>

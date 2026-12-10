@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { invoiceTotals } from '@/lib/order-export';
 import { statusLabel } from '@/lib/order-status';
 import { IconPrinter } from '@/components/adminIcons';
+import { SkeletonForm } from '@/components/Skeleton';
 
 // Printable invoice for one order (Phase 6A, restyled in Phase 14
 // dashboard parity). Print CSS hides the dashboard chrome and the
@@ -36,7 +37,7 @@ export default function InvoicePage() {
       </>
     );
   }
-  if (!data) return <p className="admin-empty">লোড হচ্ছে…</p>;
+  if (!data) return <SkeletonForm />;
   const { order: o, shopName } = data;
   const t = invoiceTotals(o);
 

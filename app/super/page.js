@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { SkeletonPage } from '@/components/Skeleton';
 
 async function action(body) {
   const res = await fetch('/api/super/action', {
@@ -125,7 +126,7 @@ export default function SuperPage() {
     load();
   }
 
-  if (!data) return <main style={{ padding: 30 }}><p>লোড হচ্ছে…</p></main>;
+  if (!data) return <main style={{ padding: 30 }}><SkeletonPage /></main>;
   const s = data.stats;
   const labels = data.adminMeta?.permissionLabels || {};
   return (

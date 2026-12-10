@@ -38,16 +38,19 @@ test('dashboard CSS is fully scoped under .dash-shell', () => {
     }
   }
   // Demo tokens + shell metrics present.
-  for (const needle of ['--d-accent: #1E7B34', 'width: 248px', '#141a26',
-    'max-width: 1180px', '.sidebar-flyout', '@media (max-width: 840px)']) {
+  // Phase 17 superseded the demo shell with the owner's own light
+  // sidebar (+ dark token swap); scoping is still pinned here.
+  for (const needle of ['--sb-w: 264px', '--sb-w-collapsed: 76px',
+    '--sb-bg: #ffffff', '--page-bg: #f7f7fc', '.sb-sub-list',
+    '@media (max-width: 900px)']) {
     assert.ok(css.includes(needle), `dashboard.css missing ${needle}`);
   }
 });
 
 test('layout uses the demo shell and keeps SaaS extras', () => {
   const layout = read('app/dashboard/layout.js');
-  for (const needle of ['dash-shell', 'dash-sidebar', 'dash-main',
-    'DashboardNav', 'SubscriptionBanner', 'sidebar-meta', 'sidebar-support',
+  for (const needle of ['DashboardNav', 'SubscriptionBanner',
+    'walletBalance', 'supportPhone', 'initialTheme',
     "import './dashboard.css'"]) {
     assert.ok(layout.includes(needle), `layout missing ${needle}`);
   }
@@ -55,12 +58,12 @@ test('layout uses the demo shell and keeps SaaS extras', () => {
   assert.ok(!/status\s*===\s*'locked'|isLocked/.test(layout), 'layout must not gate on subscription lock');
 });
 
-test('nav carries demo menu order + wallet, with flyout groups', () => {
+test('nav carries the SaaS menu order + wallet, with accordion groups', () => {
   const nav = read('components/DashboardNav.js');
   const order = [
-    '/dashboard', '/dashboard/orders', '/dashboard/incomplete',
-    '/dashboard/blocker', '/dashboard/products', '/dashboard/pages',
-    '/dashboard/media', '/dashboard/courier', '/dashboard/marketing',
+    '/dashboard/pages', '/dashboard', '/dashboard/orders',
+    '/dashboard/incomplete', '/dashboard/products', '/dashboard/media',
+    '/dashboard/blocker', '/dashboard/courier', '/dashboard/marketing',
     '/dashboard/wallet', '/dashboard/settings',
   ];
   let last = -1;
@@ -69,8 +72,8 @@ test('nav carries demo menu order + wallet, with flyout groups', () => {
     assert.ok(idx > last, `nav item ${href} missing or out of demo order`);
     last = idx;
   }
-  for (const needle of ['sidebar-flyout', 'sidebar-children', 'sidebar-chevron',
-    'nav-badge', 'nav-count', 'সাইট দেখুন']) {
+  for (const needle of ['sb-sub-list', 'sb-chevron', 'sb-badge',
+    'sb-collapse', 'sb-overlay', 'sb-tip', 'সাইট দেখুন']) {
     assert.ok(nav.includes(needle), `nav missing ${needle}`);
   }
 });

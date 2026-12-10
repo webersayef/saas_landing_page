@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { isFreeDelivery } from '@/lib/checkout';
+import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX } from './landingIcons';
 
 // Phase 10 checkout — the Next.js landing system's CheckoutForm
 // behaviour on the SaaS orderForm section (DESIGN-SPEC §4):
@@ -369,10 +370,10 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       <input value={form.customerName} onChange={set('customerName')} required />
       <label>মোবাইল নম্বর</label>
       <input value={form.phone} onChange={set('phone')} required placeholder="01XXXXXXXXX" />
-      {phoneState === 'ok' && <p className="ok" style={{ margin: '4px 0 0' }}>✓ সঠিক নম্বর</p>}
+      {phoneState === 'ok' && <p className="ok co-phone-ok" style={{ margin: '4px 0 0' }}><IconCheck size={16} /><span>সঠিক নম্বর</span></p>}
       {phoneState === 'bad' && (
         <p style={{ margin: '4px 0 0', color: '#b91c1c', fontWeight: 600 }}>
-          ✗ সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)
+          <IconX size={16} /> <span>সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)</span>
         </p>
       )}
       <label>সম্পূর্ণ ঠিকানা</label>
@@ -392,7 +393,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
             ))}
           </div>
           {freeApplied ? (
-            <p className="ok" style={{ margin: '6px 0 0' }}>🎉 আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!</p>
+            <p className="ok co-free-ok" style={{ margin: '6px 0 0' }}><IconTruck size={18} /><span>আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!</span></p>
           ) : freeRule.enabled ? (
             <p className="muted" style={{ margin: '6px 0 0' }}>
               {freeRule.type === 'amount'
@@ -431,8 +432,9 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
         </div>
       )}
 
-      <p><button className="big-order-btn" type="submit" disabled={sending}>
-        {sending ? 'পাঠানো হচ্ছে…' : `${buttonText || 'অর্ডার কনফার্ম করুন'}${total > 0 ? ` · ৳${total}` : ''}`}
+      <p><button className="big-order-btn order-cta" type="submit" disabled={sending}>
+        <IconBag size={22} />
+        <span>{sending ? 'পাঠানো হচ্ছে…' : `${buttonText || 'অর্ডার কনফার্ম করুন'}${total > 0 ? ` · ৳${total}` : ''}`}</span>
       </button></p>
       <p className="muted" style={{ margin: 0 }}>পেমেন্ট: ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।</p>
       {state && <p style={{ fontWeight: 600 }}>{state}</p>}
@@ -441,8 +443,8 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
           <p style={{ margin: '0 0 10px', fontWeight: 600 }}>{popup.message}</p>
           {popup.supportPhone && (
             <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: 0 }}>
-              <a className="btn" href={`tel:${popup.supportPhone}`}>📞 কল করুন: {popup.supportPhone}</a>
-              <a className="btn" href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>
+              <a className="btn" href={`tel:${popup.supportPhone}`}><IconPhone size={18} /><span>কল করুন: {popup.supportPhone}</span></a>
+              <a className="btn" href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer"><IconChat size={18} /><span>WhatsApp</span></a>
             </p>
           )}
         </div>

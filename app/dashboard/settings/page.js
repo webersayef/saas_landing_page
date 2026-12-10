@@ -10,10 +10,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getIncompleteSettings, DEFAULT_WHATSAPP_TEMPLATE } from '@/lib/incomplete';
+import { getDashboardTheme } from '@/lib/dashboard-theme';
 import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
   secretPlaceholder,
 } from '../settings-shared';
+import { SkeletonForm, BusyText } from '@/components/Skeleton';
 
 const MOVED_AREAS = [
   {
@@ -36,6 +38,7 @@ const MOVED_AREAS = [
 export default function SettingsPage() {
   const [tab, setTab] = useState('general');
   const [shopName, setShopName] = useState(null);
+  const [theme, setTheme] = useState('light');
   const [inc, setInc] = useState(null);
   const [telegramTokenSet, setTelegramTokenSet] = useState(false);
   const [loadErr, setLoadErr] = useState('');
@@ -46,6 +49,7 @@ export default function SettingsPage() {
     try {
       const user = await loadSettingsUser();
       setShopName(user.shopName || '');
+      setTheme(getDashboardTheme(user));
       setInc({ ...getIncompleteSettings(user), telegramBotToken: '' });
       setTelegramTokenSet(!!user.incompleteTelegramTokenSet);
     } catch (e) {
@@ -65,6 +69,16 @@ export default function SettingsPage() {
     if (user) setShopName(user.shopName || '');
   }
 
+  async function chooseTheme(next) {
+    if (next === theme) return;
+    setTheme(next);
+    // Repaint the shell instantly; the save below persists it on
+    // the account so it follows the user to any device.
+    window.dispatchEvent(new CustomEvent('funnelbd:dashboard-theme', { detail: next }));
+    const user = await save({ modules: { dashboard: { theme: next } } });
+    if (user) setTheme(getDashboardTheme(user));
+  }
+
   async function saveIncomplete(e) {
     e.preventDefault();
     const user = await save({ modules: { incomplete: inc } });
@@ -82,7 +96,7 @@ export default function SettingsPage() {
     </div>
   );
   if (loadErr) return <>{head}<SettingsLoadError message={loadErr} onRetry={load} /></>;
-  if (shopName === null || !inc) return <>{head}<p className="muted">লোড হচ্ছে…</p></>;
+  if (shopName === null || !inc) return <>{head}<SkeletonForm /></>;
 
   const setI = (k, v) => setInc({ ...inc, [k]: v });
 
@@ -121,10 +135,33 @@ export default function SettingsPage() {
             <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
             <p>
               <button type="submit" className="cta-btn add-btn" disabled={saving}>
-                {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+                {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
               </button>
             </p>
           </form>
+
+          <section className="settings-group">
+            <h2 className="section-title">ড্যাশবোর্ড থিম</h2>
+            <p className="settings-note">
+              হালকা থিমই ডিফল্ট। ডার্ক বাছলে পুরো ড্যাশবোর্ড কালো থিমে বদলে যাবে —
+              পছন্দটি আপনার অ্যাকাউন্টে সেভ থাকবে।
+            </p>
+            <div className="theme-toggle" role="group" aria-label="ড্যাশবোর্ড থিম">
+              <button type="button" disabled={saving}
+                className={`theme-option theme-option-light${theme === 'light' ? ' active' : ''}`}
+                aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')}>
+                <span className="theme-swatch" aria-hidden="true" />
+                হালকা
+              </button>
+              <button type="button" disabled={saving}
+                className={`theme-option theme-option-dark${theme === 'dark' ? ' active' : ''}`}
+                aria-pressed={theme === 'dark'} onClick={() => chooseTheme('dark')}>
+                <span className="theme-swatch" aria-hidden="true" />
+                ডার্ক
+              </button>
+            </div>
+            <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
+          </section>
 
           <p className="settings-note">
             কুরিয়ার, পিক্সেল আর ফেক অর্ডার ব্লকারের সেটিংস এখন নিজ নিজ পেজে সরিয়ে নেওয়া হয়েছে —
@@ -248,7 +285,7 @@ export default function SettingsPage() {
           <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
           <p>
             <button type="submit" className="cta-btn add-btn" disabled={saving}>
-              {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+              {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
             </button>
           </p>
         </form>

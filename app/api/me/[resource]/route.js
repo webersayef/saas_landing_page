@@ -17,6 +17,8 @@ import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing } from '@/lib/settings';
+import { cleanDashboardTheme } from '@/lib/dashboard-theme';
+import { cleanPageDesign } from '@/lib/page-design';
 
 // Phase 13: every tenant-API response is explicitly no-store — the
 // GET lists used to ship without any Cache-Control header, so the
@@ -125,6 +127,7 @@ async function postHandler(req, { params }) {
       templateId: body.templateId || 'classic-sales',
       productId: product?.id || null,
       productIds, delivery,
+      design: body.design !== undefined ? cleanPageDesign(body.design) : null,
       sections: buildSections(body.templateId || 'classic-sales', firstProduct),
     });
     return J({ page });
@@ -180,6 +183,11 @@ async function patchHandler(req, { params }) {
         if (!dv.ok) return err(dv.error);
         patch.delivery = dv.delivery;
       }
+    }
+    if (body.design !== undefined) {
+      // Phase 17: per-page font/button design — whitelist-sanitised
+      // (null clears back to Hind Siliguri + classic/shine defaults).
+      patch.design = body.design === null ? null : cleanPageDesign(body.design);
     }
     // Sections are sanitised server-side: unknown types and malformed
     // entries are dropped, so bad data can never reach the public page.
@@ -272,6 +280,12 @@ async function patchHandler(req, { params }) {
           }
         }
         mods.incomplete = next;
+      }
+      const dash = body.modules.dashboard;
+      if (dash && typeof dash === 'object' && 'theme' in dash) {
+        // Phase 17: dashboard light/dark preference, stored on the
+        // user record so it follows the account (light = default).
+        mods.dashboard = { ...(mods.dashboard || {}), theme: cleanDashboardTheme(dash.theme) };
       }
       patch.modules = mods;
     }

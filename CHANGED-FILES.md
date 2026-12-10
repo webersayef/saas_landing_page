@@ -1607,3 +1607,122 @@ API/data-shape বদল নেই; Super Admin, storefront, checkout অক্�
   (SaaS-এ field/API নেই), seen-badge stamp (actionable count ব্যবহার)।
 - লাইভে যেতে push/deploy বাকি (parent-এর হাতে); Phase 13-ও এখনো
   push হয়নি — একসাথে যাবে।
+
+## Phase 16 — দুটি টেমপ্লেটের faithful rebuild (শুধু Part A)
+
+মালিক লাইভ Watch প্রিভিউ প্রত্যাখ্যান করেন (হালকা ব্যাকগ্রাউন্ড, বেগুনি
+বাটন, আনস্টাইলড লিস্ট/চেকআউট, দৈত্যাকার প্লেসহোল্ডার)। তার নির্দেশে
+স্কোপ শুধু দুটি ল্যান্ডিং টেমপ্লেটে সীমাবদ্ধ — এডিটর drag-drop/code
+সেকশন (B), ড্যাশবোর্ড মোবাইল drawer/glossy sidebar (C) ও পেজ-তৈরির
+ফ্লো (D) স্থগিত; ড্যাশবোর্ড ডিজাইন কোড তিনি পরে দেবেন। B-তে ছোঁয়া
+প্রাথমিক পরিবর্তন রিভার্ট করা হয়েছে — ট্রিতে শুধু টেমপ্লেটের কাজ।
+
+সোর্স: `~/workspace/research_notes/saas-templates/` (live DOM/CSS +
+DESIGN-SPEC.md) — মান সেখান থেকেই: Watch CTA `#EC592D`, padding
+15px 50px, radius 60px, gold `#ECC02D`; Salat orange `#F17909`,
+red `#FF2020`, টিন্ট `#FFE4E4`/`#CAFFD1`।
+
+- `lib/templates.js` — থিমে whole-page টোকেন (bg/ink/muted/card/
+  cardBorder/heading); Watch = black-premium (`#0d0906` bg, gold
+  price), Salat = উষ্ণ হালকা পেজ।
+- `components/PageShell.js` — `tpl-{theme}` ক্লাস + নতুন CSS
+  ভ্যারিয়েবল, থিমড ফুটার।
+- `components/SectionRenderer.js` — থিমড টেমপ্লেটে lp-* মার্কআপ
+  (hero/badge, feature/checklist/trust কার্ড, offer price-block,
+  colour pills, contact, checkout wrapper); আনথিমড পুরনো টেমপ্লেট
+  হুবহু আগের রেন্ডারিং।
+- `app/globals.css` — Phase 16 ব্লক: পুরো পেজের থিম, pill CTA,
+  কার্ড লিস্ট, ক্যারোসেল, problem→solution, offer+countdown,
+  থিমড চেকআউট (প্রোডাক্ট কার্ড/chips/stepper/area/summary/বড়
+  অর্ডার বাটন), ≤640px মোবাইল রুল।
+- `lib/preview-data.js` — টেক্সট-ব্লকের বদলে প্রোডাক্ট-আকৃতির SVG
+  আর্ট (ঘড়ি/হিজাব সিলুয়েট, 1:1)।
+- `tests/phase16.test.mjs` — ৫টি টেস্ট (থিম টোকেন, স্ট্যাক অপরিবর্তিত,
+  প্রিভিউ আর্ট, CSS স্কোপ)।
+
+যাচাই: টেস্ট 150/150, build সবুজ, production smoke (JSON মোড):
+`/preview/watch` ও `/preview/salat-hijab` 200 + থিম মার্কার,
+`/s/demo-shop` 200; store md5 অপরিবর্তিত। স্ক্রিনশট (headless
+Chrome, চোখে যাচাই): `screenshots/phase16-watch-desktop.png`,
+`phase16-watch-mobile.png`, `phase16-salat-hijab-desktop.png`,
+`phase16-salat-hijab-mobile.png` (1280 ও 390 প্রস্থ)।
+push/deploy হয়নি — parent এক ব্যাচে পাঠাবে।
+- সংশোধন (2026-12-10 রাত): Phase 16-এর পর template picker-এর
+  screenshot thumbnail (`public/template-thumbs/watch.png`,
+  `salat-hijab.png`) পুরনো (প্রত্যাখ্যাত) ডিজাইনেরই রয়ে গেছিল —
+  Phase 16 মোবাইল স্ক্রিনশট থেকে (প্রিভিউ ব্যানার বাদ দিয়ে) নতুন করে
+  বানানো হয়েছে, 360×1118, picker-এ এখন নতুন ডিজাইনই দেখাবে।
+  টেস্ট আবার 150/150 পাস।
+
+## Phase 17 — মালিকের সাইডবার (হালকা ডিফল্ট + ডার্ক থিম), প্রফেশনাল আইকন, পেজ ফন্ট/বাটন ডিজাইন, লোডিং ও পারফরম্যান্স (2026-12-10)
+
+মালিকের নির্দেশে তিন ভাগে কাজ; Phase 16-এর ওপর লোকালে বিল্ড, এখনো push হয়নি
+(parent এক combined push করবে)।
+
+**Part 1 — ড্যাশবোর্ড সাইডবার মালিকের নিজের কোড থেকে:**
+- `reference/owner-sidebar-light.html` হুবহু বসানো হয়েছে tenant ড্যাশবোর্ডে:
+  সাদা সাইডবার (#ffffff, border #eeeef6, text #3f3f5a), বেগুনি→ম্যাজেন্টা
+  গ্রেডিয়েন্ট (#7c3aed→#c026d3), 264px ↔ 76px icon-rail, গোল edge collapse
+  বাটন, section label, tree-line + dot + staggered অ্যানিমেশনসহ accordion
+  সাবমেনু, gradient active indicator, soft+solid badge, collapsed অবস্থায়
+  tooltip ও badge-as-dot, মোবাইলে (≤900px) overlay + blur backdrop /
+  icon-rail, বাইরে ট্যাপে collapse, সিলেক্ট করলে collapse,
+  localStorage-এ collapse state (`sb-collapsed`), 1.8 stroke SVG আইকন,
+  reduced-motion। মেনু আইটেম SaaS-এর আসলগুলোই (ওয়েবসাইট/ড্যাশবোর্ড/
+  টুলস/অ্যাকাউন্ট গ্রুপে): ল্যান্ডিং পেজ, সাইট দেখুন, ড্যাশবোর্ড, অর্ডার
+  (solid badge + পেজ অনুযায়ী সাবমেনু), অসম্পূর্ণ অর্ডার (soft badge),
+  প্রোডাক্ট, মিডিয়া, ফেক অর্ডার ব্লকার, কুরিয়ার (Steadfast/Pathao),
+  পিক্সেল ও মার্কেটিং, ওয়ালেট, সেটিংস; footer-এ শপের নাম/ইমেইল/ওয়ালেট
+  ব্যালান্স/মাসিক খরচ/সাপোর্ট/লগআউট। Phase 14-এর সব স্ক্রিন অক্ষত,
+  শুধু নতুন প্যালেটে টোকেনাইজ করা; পেজ ব্যাকগ্রাউন্ড মালিকের #f7f7fc।
+  পুরনো কালো+সবুজ শেল সম্পূর্ণ বাদ।
+- **থিম পছন্দ:** হালকা ডিফল্ট; সেটিংস থেকে ডার্ক (কালো) থিমে সুইচ।
+  ডার্ক টোকেন মালিকের পাঠানো `reference/owner-sidebar-dark-tokens.css`
+  থেকে হুবহু (sidebar #0e1120, page #080a16, accent #a78bfa ইত্যাদি) —
+  একই structure, শুধু variable swap; ড্যাশবোর্ডের সব স্ক্রিন (কার্ড/টেবিল/
+  ফর্ম/মোডাল) টোকেনে বাঁধা বলে দুই থিমেই ঠিক দেখায়। পছন্দ per-user
+  server-side (`modules.dashboard.theme`, আলাদা SQL লাগে না), layout
+  থেকে initial theme আসে বলে flash নেই; সেটিংসে হালকা/ডার্ক টগল,
+  ক্লিকেই সাথে সাথে repaint + সেভ।
+
+**Part 2 — টেমপ্লেট সংশোধন:**
+- সব ইমোজি-আইকন বাদ: টেমপ্লেট কপি (badge/headline/title/free-delivery),
+  trust/feature/checklist/review-star/problem-solution/contact/
+  color-dot, sticky বাটন, checkout submit, ফোন-ফিডব্যাক, প্রিভিউ ব্যানার —
+  সব জায়গায় প্রফেশনাল inline SVG (`components/landingIcons.js`, 1.8
+  stroke)। পুরনো সেভ করা পেজের কপিতে ইমোজি থাকলেও render-এ strip হয়।
+- **ফন্ট:** Hind Siliguri ডিফল্ট; পেজ এডিটরে per-page ফন্ট পিকার
+  (Hind Siliguri, Noto Sans Bengali, Baloo Da 2, Galada, Tiro Bangla),
+  পেজে সেভ হয় (`design` jsonb), storefront-এ শুধু ওই পেজের ফন্ট লোড হয়।
+- **অর্ডার বাটন:** ৩টি স্টাইল (ক্লাসিক পিল / সলিড প্রিমিয়াম / আউটলাইন
+  গ্লাস) × অ্যানিমেশন (শাইন সুইপ / সফট পালস / গ্রেডিয়েন্ট ফ্লো / নেই),
+  এডিটরে বাছাই, পেজের সব অর্ডার CTA + sticky + checkout submit-এ প্রযোজ্য,
+  reduced-motion সম্মান করে। Whitelist sanitize (`lib/page-design.js`) —
+  অজানা মান ডিফল্টে ফিরে যায়।
+- **লাইভ SQL লাগবে:** `alter table saas_pages add column if not exists
+  design jsonb;` (setup SQL-এ যোগ করা আছে, idempotent)।
+
+**Part 3 — পারফরম্যান্স + লোডিং UX:**
+- স্লোনেসের আসল কারণ: প্রতিটি ড্যাশবোর্ড স্ক্রিন client component —
+  মাউন্টের পর `/api/me/*` ফেচ (HTML→JS→fetch→render waterfall), প্রতিটি
+  API Supabase (Seoul) round-trip; `loading.js` না থাকায় ন্যাভিগেশনে
+  আগের স্ক্রিন আটকে থাকত, তারপর সাদামাটা "লোড হচ্ছে…" টেক্সট; layout-এ
+  user→settings সিরিয়াল await, এডিটরে pages→products সিরিয়াল ফেচ।
+- ফিক্স: `app/dashboard/loading.js` স্কেলেটন (ন্যাভিগেশনে তাৎক্ষণিক
+  paint + prefetch boundary), layout ও এডিটর ফেচ প্যারালাল
+  (`Promise.all`), সব স্ক্রিনে branded skeleton (shimmer কার্ড/টেবিল/
+  লিস্ট/ফর্ম, ডার্ক-সচেতন, reduced-motion), অ্যাকশন বাটনে বেগুনি→ম্যাজেন্টা
+  স্পিনার (`BusyText`)। ড্যাশবোর্ডে কোথাও খালি "লোড হচ্ছে…" টেক্সট নেই
+  (টেস্টে pinned)।
+
+**যাচাই:** টেস্ট 157/157 (নতুন `tests/phase17.test.mjs` 7টি; Phase 14-এর
+পুরনো শেল-অ্যাসারশন নতুন ডিজাইনে হালনাগাদ), `npm run build` সবুজ,
+production smoke (JSON): ১২টি ড্যাশবোর্ড রুট 200 + সাইডবার, ডার্ক থিম
+সেভ/মার্কার, Galada+solid+pulse পেজের storefront মার্কার, invalid design
+sanitize, টেমপ্লেট 200। স্ক্রিনশট eye-checked:
+`screenshots/phase17-dashboard-{desktop,collapsed,mobile-overlay,
+mobile-rail,dark-desktop,dark-mobile}.png`, `phase17-watch-mobile.png`,
+`phase17-salat-mobile.png`, `phase17-loading-skeleton.png` (থ্রটল করা
+নেটওয়ার্কে আসল ন্যাভিগেশন)। Picker thumbnail দুটি নতুন আইকনসহ
+regenerate (360×1118, quantized)। Smoke শেষে store backup restore
+(md5 মিলেছে)।

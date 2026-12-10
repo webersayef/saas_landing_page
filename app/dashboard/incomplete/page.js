@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { buildWhatsappLink } from '@/lib/incomplete';
+import { SkeletonTable } from '@/components/Skeleton';
 
 // Incomplete Orders dashboard (Phase 6B, demo-parity skin — PARITY-MAP
 // §3.16 / step B9): customers who filled the order form but never
@@ -145,7 +146,7 @@ export default function IncompletePage() {
       </div>
 
       {!loaded ? (
-        <p className="admin-empty">লোড হচ্ছে…</p>
+        <SkeletonTable />
       ) : shown.length === 0 ? (
         <p className="admin-empty">এই তালিকায় কোনো লিড নেই।</p>
       ) : (

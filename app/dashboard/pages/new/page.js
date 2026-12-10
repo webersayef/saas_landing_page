@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TEMPLATES } from '@/lib/templates';
+import { BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
   // Phase 13: cache:'no-store' — mutations and their reads must never
@@ -124,7 +125,7 @@ export default function NewPagePage() {
               </a>
               <button type="button" className="cta-btn add-btn" disabled={!!busyId}
                 onClick={(e) => { e.stopPropagation(); importTemplate(t); }}>
-                {busyId === t.id ? 'ইম্পোর্ট হচ্ছে…' : 'ইম্পোর্ট করুন'}
+                {busyId === t.id ? <BusyText>ইম্পোর্ট হচ্ছে…</BusyText> : 'ইম্পোর্ট করুন'}
               </button>
             </div>
           </div>

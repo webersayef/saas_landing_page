@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { ORDER_STATUSES, normalizeStatus, statusLabel } from '@/lib/order-status';
 import { invoiceTotals } from '@/lib/order-export';
 import { IconPrinter } from '@/components/adminIcons';
+import { SkeletonPage, BusyText } from '@/components/Skeleton';
 
 // Order detail (Phase 14 parity with the demo's /admin/orders/[id]):
 // customer / order / courier groups + the printable invoice sheet
@@ -104,7 +105,7 @@ export default function OrderDetailPage() {
       </>
     );
   }
-  if (!order) return <p className="admin-empty">লোড হচ্ছে…</p>;
+  if (!order) return <SkeletonPage />;
 
   const o = order;
   const t = invoiceTotals(o);
@@ -196,7 +197,7 @@ export default function OrderDetailPage() {
                 </select>
               </div>
               <button type="button" className="cta-btn add-btn" disabled={busy} onClick={sendCourier}>
-                {busy ? 'পাঠানো হচ্ছে…' : 'কুরিয়ারে পাঠান'}
+                {busy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
               </button>
             </>
           )}

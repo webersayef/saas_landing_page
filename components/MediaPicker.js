@@ -7,6 +7,7 @@
 // Dashboard parity: same media-cell markup as the library page,
 // demo modal classes, form-error feedback.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SkeletonCards, BusyText } from './Skeleton';
 
 export default function MediaPicker({ open, onClose, onPick }) {
   const [items, setItems] = useState([]);
@@ -107,7 +108,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
             />
             <button type="button" className="dash-btn alt" disabled={uploading}
               onClick={() => fileRef.current && fileRef.current.click()}>
-              {uploading ? 'আপলোড হচ্ছে…' : 'নতুন আপলোড'}
+              {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : 'নতুন আপলোড'}
             </button>
             <button type="button" className="dash-btn alt" onClick={onClose}>বন্ধ করুন</button>
           </span>
@@ -115,7 +116,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
 
         {error && <p className="form-error">{error}</p>}
         {loading ? (
-          <p className="muted">লোড হচ্ছে…</p>
+          <SkeletonCards count={6} />
         ) : items.length === 0 ? (
           <p className="admin-empty">মিডিয়া লাইব্রেরিতে এখনো কোনো ছবি নেই — &quot;নতুন আপলোড&quot; দিয়ে যোগ করুন।</p>
         ) : (

@@ -7,41 +7,73 @@
 //
 // Phase 11: `theme` is the page template's colour theme (salat /
 // watch / default — lib/templates.js) and `contact` the shop's
-// { phone, whatsapp } from its settings; both only affect the
-// imported templates' sections. New types: problemSolution,
-// ctaBanner, contact, colorOptions.
+// { phone, whatsapp } from its settings.
+// Phase 16: themed templates (salat-hijab / watch) render with
+// dedicated lp-* markup styled by the Phase 16 block in globals.css
+// — a faithful rebuild of the owner's two source landing pages
+// (whole-page theme, pill CTAs, card lists, styled checkout).
+// Unthemed (older) templates keep their exact previous rendering.
 import OrderForm from './OrderForm';
 import OfferCountdown from './OfferCountdown';
 import ImageCarousel from './ImageCarousel';
 import { parseVariants, parseImages } from '@/lib/products';
 import { whatsappDigits } from '@/lib/incomplete';
+import {
+  IconCart, IconBag, IconPhone, IconChat, IconTruck, IconShieldCheck,
+  IconCash, IconFabric, IconGem, IconClock, IconGear, IconSparkle,
+  IconGift, IconStar, IconCheck, IconX, IconAlert, IconLeaf, IconPalette,
+} from './landingIcons';
 
 const wrap = { maxWidth: 760, margin: '0 auto', padding: '26px 20px' };
-const TRUST_ICONS = ['🧵', '🚚', '🛒', '💵'];
+// Phase 17: professional SVG icons only — no emoji anywhere in the
+// templates (owner's correction).
+const TRUST_ICONS = [IconFabric, IconTruck, IconCart, IconCash];
+const FEATURE_ICONS = [IconGem, IconClock, IconGear, IconSparkle, IconGift, IconStar];
+// Older stored pages may carry emoji baked into template copy
+// (badge/headline/titles) — strip them at render so the storefront
+// never shows them again.
+const stripEmoji = (t) => String(t || '')
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+  .replace(/\s{2,}/g, ' ')
+  .trim();
 
 export default function SectionRenderer({ section, page, product, products, capture, delivery, theme, contact }) {
-  // Hidden or malformed sections render nothing (the public page already
-  // filters via visibleSections; this is defence in depth).
   if (!section || section.hidden) return null;
   const d = section.data || {};
+  const themed = !!theme?.themed;
+  // Themed sections share the lp-sec container (max-width, rhythm);
+  // unthemed keep the legacy inline wrap untouched.
+  const sec = themed ? { className: 'lp-sec' } : { style: wrap };
+  const secC = themed ? { className: 'lp-sec lp-center' } : { style: { ...wrap, textAlign: 'center' } };
+
   switch (section.type) {
     case 'hero': {
       const image = d.imageUrl || (product?.images?.[0] || product?.imageUrl || '');
-      // An explicitly stored subtext wins — including an EMPTY one
-      // (the Watch template puts the pitch in the headline and wants
-      // no subtext line; falling back to the product subtitle there
-      // would print the same text twice). The product-subtitle
-      // fallback only applies to legacy data without the key.
       const sub = d.subtext !== undefined && d.subtext !== null
         ? d.subtext
         : (product?.subtitle || '');
+      if (themed) {
+        return (
+          <section className="lp-sec lp-hero">
+            {d.badgeText && <span className="lp-badge">{stripEmoji(d.badgeText)}</span>}
+            <h1 className="lp-h1">{stripEmoji(d.headline || product?.name || '')}</h1>
+            {sub && <p className="lp-sub">{sub}</p>}
+            {image && (
+              <div className="lp-hero-img"><img src={image} alt="" /></div>
+            )}
+            <p className="lp-cta-row">
+              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a>
+            </p>
+          </section>
+        );
+      }
       return (
         <section style={{ ...wrap, textAlign: 'center' }}>
-          {d.badgeText && <span className="tpl-badge">{d.badgeText}</span>}
-          <h1 style={{ fontSize: 32, lineHeight: 1.3 }}>{d.headline || product?.name || ''}</h1>
+          {d.badgeText && <span className="tpl-badge">{stripEmoji(d.badgeText)}</span>}
+          <h1 style={{ fontSize: 32, lineHeight: 1.3 }}>{stripEmoji(d.headline || product?.name || '')}</h1>
           {sub && <p style={{ fontSize: 18 }}>{sub}</p>}
           {image && <img src={image} alt="" style={{ maxWidth: '100%', borderRadius: 14 }} />}
-          <p><a href="#order" className="btn" style={{ fontSize: 18 }}>{d.ctaText || 'অর্ডার করুন'}</a></p>
+          <p><a href="#order" className="btn order-cta" style={{ fontSize: 18 }}><IconCart size={20} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     }
@@ -51,18 +83,37 @@ export default function SectionRenderer({ section, page, product, products, capt
         ? d.oldPrice
         : (product?.regularPrice > price ? product.regularPrice : 0);
       const hasCountdown = (Number(d.countdownHours) || 0) > 0 || !!d.endsAtMidnight;
+      if (themed) {
+        return (
+          <section className="lp-sec">
+            <div className="lp-offer">
+              {oldPrice > price && (
+                <p className="lp-offer-old">রেগুলার মূল্য <s>৳{oldPrice}</s> টাকা</p>
+              )}
+              <h2 className="lp-offer-title">{d.text}</h2>
+              <p className="lp-offer-price">মাত্র <b>৳{price}</b> টাকা</p>
+              {delivery?.freeDelivery?.enabled && (
+                <p className="lp-free-banner"><IconTruck size={19} /><span>{stripEmoji(d.freeDeliveryText) || 'হোম ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!'}</span></p>
+              )}
+              {hasCountdown ? (
+                <OfferCountdown countdownHours={Number(d.countdownHours) || 0}
+                  endsAtMidnight={!!d.endsAtMidnight} label={d.countdownLabel || ''} />
+              ) : null}
+            </div>
+          </section>
+        );
+      }
       return (
         <section className="tpl-offer" style={{
-          ...wrap, textAlign: 'center', borderRadius: 14,
-          background: theme?.themed ? theme.soft : '#fef3c7',
+          ...wrap, textAlign: 'center', borderRadius: 14, background: '#fef3c7',
         }}>
           <h2>{d.text}</h2>
           <p style={{ fontSize: 22 }}>
-            এখন মাত্র <b style={theme?.themed ? { color: theme.price, fontSize: 30 } : undefined}>৳{price}</b>{' '}
+            এখন মাত্র <b>৳{price}</b>{' '}
             {oldPrice > price && <s style={{ color: '#b91c1c' }}>৳{oldPrice}</s>}
           </p>
           {delivery?.freeDelivery?.enabled && (
-            <p className="tpl-free-banner">{d.freeDeliveryText || '🚚 হোম ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!'}</p>
+            <p className="tpl-free-banner"><IconTruck size={18} /><span>{stripEmoji(d.freeDeliveryText) || 'হোম ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!'}</span></p>
           )}
           {hasCountdown ? (
             <OfferCountdown countdownHours={Number(d.countdownHours) || 0}
@@ -74,74 +125,127 @@ export default function SectionRenderer({ section, page, product, products, capt
     case 'benefits': {
       const mode = d.mode || 'checklist';
       const items = d.items || [];
-      return (
-        <section style={wrap}>
-          {d.title && <h2>{d.title}</h2>}
-          {mode === 'trust' ? (
-            <div className="ben-trust">
-              {items.map((it, i) => (
-                <div className="ben-trust-box" key={i}>
-                  <span className="ben-trust-ico">{TRUST_ICONS[i % TRUST_ICONS.length]}</span>
-                  <span>{it}</span>
-                </div>
-              ))}
-            </div>
-          ) : mode === 'icons' ? (
-            <ul className="ben-icons">
-              {items.map((it, i) => <li key={i}><span className="ben-ico">⭐</span> {it}</li>)}
-            </ul>
-          ) : (
-            <ul>{items.map((it, i) => <li key={i} style={{ fontSize: 17, margin: '6px 0' }}>✅ {it}</li>)}</ul>
-          )}
-        </section>
-      );
-    }
-    case 'gallery': {
-      // Stored section images win; an empty gallery falls back to
-      // the product's own gallery (Phase 9).
-      const images = (d.images && d.images.length)
-        ? d.images
-        : (product?.images?.length ? product.images : (product?.imageUrl ? [product.imageUrl] : []));
-      if ((d.mode || 'grid') === 'carousel') {
+      if (themed) {
         return (
-          <section style={wrap}>
-            {d.title && <h2>{d.title}</h2>}
-            <ImageCarousel images={images} />
+          <section className="lp-sec">
+            {d.title && <h2 className="lp-h2">{stripEmoji(d.title)}</h2>}
+            {mode === 'trust' ? (
+              <div className="lp-trust">
+                {items.map((it, i) => {
+                  const TrustIcon = TRUST_ICONS[i % TRUST_ICONS.length];
+                  return (
+                    <div className="lp-trust-box" key={i}>
+                      <span className="lp-trust-ico"><TrustIcon size={30} /></span>
+                      <span>{it}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : mode === 'icons' ? (
+              <ul className="lp-feat">
+                {items.map((it, i) => {
+                  const FeatureIcon = FEATURE_ICONS[i % FEATURE_ICONS.length];
+                  return (
+                    <li key={i}>
+                      <span className="lp-feat-ico"><FeatureIcon size={22} /></span>
+                      <span>{it}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <ul className="lp-check">
+                {items.map((it, i) => (
+                  <li key={i}><span className="lp-check-ico"><IconCheck size={16} /></span><span>{it}</span></li>
+                ))}
+              </ul>
+            )}
           </section>
         );
       }
       return (
         <section style={wrap}>
-          <h2>{d.title}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
-            {images.map((src, i) => <img key={i} src={src} alt="" style={{ width: '100%', borderRadius: 12 }} />)}
+          {d.title && <h2>{stripEmoji(d.title)}</h2>}
+          {mode === 'trust' ? (
+            <div className="ben-trust">
+              {items.map((it, i) => {
+                const TrustIcon = TRUST_ICONS[i % TRUST_ICONS.length];
+                return (
+                  <div className="ben-trust-box" key={i}>
+                    <span className="ben-trust-ico"><TrustIcon size={28} /></span>
+                    <span>{it}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : mode === 'icons' ? (
+            <ul className="ben-icons">
+              {items.map((it, i) => {
+                const FeatureIcon = FEATURE_ICONS[i % FEATURE_ICONS.length];
+                return <li key={i}><span className="ben-ico"><FeatureIcon size={19} /></span> {it}</li>;
+              })}
+            </ul>
+          ) : (
+            <ul className="ben-check">{items.map((it, i) => <li key={i}><span className="ben-check-ico"><IconCheck size={14} /></span><span>{it}</span></li>)}</ul>
+          )}
+        </section>
+      );
+    }
+    case 'gallery': {
+      const images = (d.images && d.images.length)
+        ? d.images
+        : (product?.images?.length ? product.images : (product?.imageUrl ? [product.imageUrl] : []));
+      if ((d.mode || 'grid') === 'carousel') {
+        return (
+          <section {...sec}>
+            {d.title && <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>}
+            <ImageCarousel images={images} />
+          </section>
+        );
+      }
+      return (
+        <section {...sec}>
+          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <div className={themed ? 'lp-gallery-grid' : undefined}
+            style={themed ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
+            {images.map((src, i) => (
+              <img key={i} src={src} alt=""
+                style={themed ? undefined : { width: '100%', borderRadius: 12 }} />
+            ))}
           </div>
         </section>
       );
     }
     case 'howToUse':
       return (
-        <section style={wrap}>
-          <h2>{d.title}</h2>
-          <ol>{(d.steps || []).map((s, i) => <li key={i} style={{ fontSize: 17, margin: '6px 0' }}>{s}</li>)}</ol>
+        <section {...sec}>
+          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <ol className={themed ? 'lp-steps' : undefined}>
+            {(d.steps || []).map((s, i) => (
+              <li key={i} style={themed ? undefined : { fontSize: 17, margin: '6px 0' }}>{s}</li>
+            ))}
+          </ol>
         </section>
       );
     case 'reviews':
       return (
-        <section style={wrap}>
-          <h2>{d.title}</h2>
+        <section {...sec}>
+          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
           {(d.items || []).map((r, i) => (
-            <div className="card" key={i}><b>⭐⭐⭐⭐⭐ {r.name}</b><p style={{ margin: '6px 0' }}>{r.text}</p></div>
+            <div className={themed ? 'lp-review' : 'card'} key={i}>
+              <b className="review-stars">{[0,1,2,3,4].map((n) => <IconStar key={n} size={16} />)}<span>{r.name}</span></b><p>{r.text}</p>
+            </div>
           ))}
         </section>
       );
     case 'faq':
       return (
-        <section style={wrap}>
-          <h2>{d.title}</h2>
+        <section {...sec}>
+          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
           {(d.items || []).map((f, i) => (
-            <details key={i} style={{ margin: '8px 0' }}>
-              <summary style={{ fontWeight: 700, cursor: 'pointer' }}>{f.q}</summary>
+            <details key={i} className={themed ? 'lp-faq' : undefined}
+              style={themed ? undefined : { margin: '8px 0' }}>
+              <summary style={themed ? undefined : { fontWeight: 700, cursor: 'pointer' }}>{f.q}</summary>
               <p>{f.a}</p>
             </details>
           ))}
@@ -150,22 +254,28 @@ export default function SectionRenderer({ section, page, product, products, capt
     case 'problemSolution': {
       const problems = Array.isArray(d.problems) ? d.problems : [];
       const solutions = Array.isArray(d.solutions) ? d.solutions : [];
+      const PS_ICONS_X = [IconAlert, IconX, IconClock];
+      const PS_ICONS_OK = [IconLeaf, IconShieldCheck, IconSparkle];
       return (
-        <section style={wrap} className="ps">
+        <section {...sec} >
           <div className="ps-block ps-problem">
             <h2>{d.problemTitle || 'আপনার সমস্যা'}</h2>
             <div className="ps-grid">
               {problems.map((t, i) => (
-                <div className="ps-box" key={i}><span className="ps-ico ps-x">✗</span><span>{t}</span></div>
+                <div className="ps-box" key={i}>
+                  <span className="ps-ico ps-x">{(() => { const I = PS_ICONS_X[i % 3]; return <I size={20} />; })()}</span><span>{t}</span>
+                </div>
               ))}
             </div>
           </div>
-          <div className="ps-arrow" aria-hidden="true">⬇</div>
+          <div className="ps-arrow" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></div>
           <div className="ps-block ps-solution">
             <h2>{d.solutionTitle || 'আমাদের সমাধান'}</h2>
             <div className="ps-grid">
               {solutions.map((t, i) => (
-                <div className="ps-box" key={i}><span className="ps-ico ps-ok">✓</span><span>{t}</span></div>
+                <div className="ps-box" key={i}>
+                  <span className="ps-ico ps-ok">{(() => { const I = PS_ICONS_OK[i % 3]; return <I size={20} />; })()}</span><span>{t}</span>
+                </div>
               ))}
             </div>
           </div>
@@ -173,31 +283,57 @@ export default function SectionRenderer({ section, page, product, products, capt
       );
     }
     case 'ctaBanner':
+      if (themed) {
+        return (
+          <section className="lp-sec lp-center lp-cta-sec">
+            {d.headline && <h2 className="lp-h2 lp-closing">{d.headline}</h2>}
+            <p className="lp-cta-row">
+              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a>
+            </p>
+          </section>
+        );
+      }
       return (
         <section style={{ ...wrap, textAlign: 'center' }} className="cta-banner">
           {d.headline && <h2 style={{ lineHeight: 1.4 }}>{d.headline}</h2>}
-          <p><a href="#order" className="btn tpl-cta">{d.ctaText || 'অর্ডার করুন'}</a></p>
+          <p><a href="#order" className="btn tpl-cta order-cta"><IconBag size={20} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     case 'contact': {
-      // Numbers come from the SHOP's settings (page prop), never
-      // from section copy — the source page hard-coded one number
-      // into both buttons by mistake.
       const phone = String(contact?.phone || '').trim();
       const waDigits = whatsappDigits(contact?.whatsapp || '');
       if (!phone && !waDigits) return null;
+      if (themed) {
+        return (
+          <section className="lp-sec lp-center">
+            <h2 className="lp-h2">{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
+            <div className="lp-contact-btns">
+              {waDigits && (
+                <a className="lp-contact-btn lp-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
+                  <IconChat size={20} /><span>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
+                </a>
+              )}
+              {phone && (
+                <a className="lp-contact-btn lp-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
+                  <IconPhone size={20} /><span>{d.callText || 'সরাসরি ফোন করুন'}</span>
+                </a>
+              )}
+            </div>
+          </section>
+        );
+      }
       return (
         <section style={{ ...wrap, textAlign: 'center' }} className="contact-sec">
           <h2>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
           <div className="contact-btns">
             {waDigits && (
               <a className="btn contact-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
-                💬 {d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}
+                <IconChat size={20} /><span>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
               </a>
             )}
             {phone && (
               <a className="btn contact-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
-                📞 {d.callText || 'সরাসরি ফোন করুন'}
+                <IconPhone size={20} /><span>{d.callText || 'সরাসরি ফোন করুন'}</span>
               </a>
             )}
           </div>
@@ -205,19 +341,30 @@ export default function SectionRenderer({ section, page, product, products, capt
       );
     }
     case 'colorOptions': {
-      // Options bind from the product's variation groups (a colour
-      // group when there is one, else the first group); the
-      // carousel shows the product's own images.
       const groups = parseVariants(product);
       const group = groups.find((g) => /রং|কালার|color|colour/i.test(g.name)) || groups[0];
       const images = parseImages(product);
       if (!group && !images.length) return null;
+      const DOT_COLORS = ['#e8e8ec', '#17171c', '#ecc02d', '#8a5a33', '#3b82f6', '#dc2626', '#16a34a'];
+      const dotFor = (label, i) => {
+        const l = String(label || '').toLowerCase();
+        if (/silver|সিলভার|সাদা|white/.test(l)) return '#d9dde3';
+        if (/black|কালো/.test(l)) return '#17171c';
+        if (/gold|সোনালি|গোল্ড/.test(l)) return '#ecc02d';
+        if (/brown|বাদামি|leather/.test(l)) return '#8a5a33';
+        return DOT_COLORS[i % DOT_COLORS.length];
+      };
       return (
-        <section style={wrap} className="copt">
-          {d.title && <h2 style={{ textAlign: 'center' }}>{d.title}</h2>}
+        <section {...sec}>
+          {d.title && <h2 className={themed ? 'lp-h2 lp-center copt-title' : 'copt-title'}
+            style={themed ? undefined : { textAlign: 'center' }}>
+            <IconPalette size={24} /><span>{stripEmoji(d.title)}</span>
+          </h2>}
           {group && (
             <div className="copt-pills">
-              {group.options.map((o, i) => <span className="copt-pill" key={i}>{o.label}</span>)}
+              {group.options.map((o, i) => (
+                <span className="copt-pill" key={i}><span className="copt-dot" style={{ background: dotFor(o.label, i) }} />{o.label}</span>
+              ))}
             </div>
           )}
           {images.length > 0 && <ImageCarousel images={images} />}
@@ -226,6 +373,17 @@ export default function SectionRenderer({ section, page, product, products, capt
     }
     case 'orderForm': {
       const sellable = products || (product ? [product] : []);
+      if (themed) {
+        return (
+          <section className="lp-sec" id="order">
+            <h2 className="lp-h2 lp-center">{d.title}</h2>
+            <div className="lp-checkout">
+              <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
+                products={sellable} delivery={delivery} />
+            </div>
+          </section>
+        );
+      }
       return (
         <section style={wrap} id="order">
           <h2>{d.title}</h2>

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { SkeletonPage } from '@/components/Skeleton';
 
 // Wallet / billing (SaaS-only screen, demo skin — PARITY-MAP §3.3 /
 // step B10). Behaviour unchanged: balance, bKash/Nagad deposit
@@ -74,7 +75,7 @@ export default function WalletPage() {
         <div className="page-head"><h1 className="page-title">ওয়ালেট</h1></div>
         {loadErr
           ? <p className="form-error">{loadErr}</p>
-          : <p className="admin-empty">লোড হচ্ছে…</p>}
+          : <SkeletonPage />}
       </>
     );
   }

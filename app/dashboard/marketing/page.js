@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
 } from '../settings-shared';
+import { SkeletonForm, BusyText } from '@/components/Skeleton';
 
 export default function MarketingPage() {
   const [pixelId, setPixelId] = useState(null);
@@ -37,7 +38,7 @@ export default function MarketingPage() {
     </div>
   );
   if (loadErr) return <>{head}<SettingsLoadError message={loadErr} onRetry={load} /></>;
-  if (pixelId === null) return <>{head}<p className="muted">লোড হচ্ছে…</p></>;
+  if (pixelId === null) return <>{head}<SkeletonForm /></>;
 
   return (
     <>
@@ -62,7 +63,7 @@ export default function MarketingPage() {
         <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
         <p>
           <button type="submit" className="cta-btn add-btn" disabled={saving}>
-            {saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
+            {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
           </button>
         </p>
       </form>

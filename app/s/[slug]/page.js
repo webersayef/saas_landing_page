@@ -61,7 +61,7 @@ export default async function PublicPage({ params }) {
     whatsapp: getIncompleteSettings(owner).businessWhatsapp,
   };
   return (
-    <PageShell templateId={page.templateId} shopName={owner.shopName || page.title}>
+    <PageShell templateId={page.templateId} shopName={owner.shopName || page.title} design={page.design}>
       {owner.pixelId && (
         <>
           <script

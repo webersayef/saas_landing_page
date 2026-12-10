@@ -1,23 +1,31 @@
-// Phase 11: template chrome for public shop pages — resolves the
-// page template's colour theme (lib/templates.js getTheme) and
-// wraps the sections with:
-//   • CSS variables the themed section styles read (globals.css
-//     Phase 11 block) — only on themed templates; the older
-//     templates render exactly as before.
-//   • the footer line: the imported templates use a copyright line
-//     bound to the shop name; older templates keep the COD line.
-//   • a sticky mobile "অর্ডার করুন" button (themed templates only).
-// The Hind Siliguri webfont itself is loaded once in the root
-// layout; themed pages additionally pin the font stack inline so
-// the template look holds even if global styles change.
+// Template chrome for public shop pages — resolves the page
+// template's colour theme (lib/templates.js getTheme) and the
+// page's own design choices (lib/page-design.js: font, order-button
+// style + animation — Phase 17) and wraps the sections with:
+//   • CSS variables the themed section styles read (globals.css).
+//   • the chosen Bangla font (Hind Siliguri default; other fonts
+//     load from Google Fonts for this page only).
+//   • btn-style-*/btn-anim-* classes every order CTA, the sticky
+//     button and the checkout submit read.
+//   • the footer line + a sticky mobile order button (themed).
 import { getTheme } from '@/lib/templates';
+import { cleanPageDesign, getPageFont, googleFontsHref } from '@/lib/page-design';
+import { IconCart } from './landingIcons';
 
-export default function PageShell({ templateId, shopName, children }) {
+export default function PageShell({ templateId, shopName, design, children }) {
   const theme = getTheme(templateId);
+  const d = cleanPageDesign(design);
+  const font = getPageFont(d);
   const year = new Date().getFullYear();
+  const designClasses = `page-shell btn-style-${d.buttonStyle} btn-anim-${d.buttonAnimation}`;
+  const fontLink = d.font !== 'hind-siliguri' ? (
+    <link href={googleFontsHref([font])} rel="stylesheet" />
+  ) : null;
+
   if (!theme.themed) {
     return (
-      <main>
+      <main className={designClasses} style={{ fontFamily: font.family }}>
+        {fontLink}
         {children}
         <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
           {shopName} — ক্যাশ অন ডেলিভারি সারা দেশে
@@ -33,16 +41,27 @@ export default function PageShell({ templateId, shopName, children }) {
     '--tpl-problem-bg': theme.problemBg,
     '--tpl-solution-bg': theme.solutionBg,
     '--tpl-gold': theme.gold,
-    fontFamily: "'Hind Siliguri', system-ui, sans-serif",
+    // Phase 16: whole-page tokens — the theme paints the entire
+    // page background/text/cards, not just buttons.
+    '--tpl-bg': theme.bg,
+    '--tpl-ink': theme.ink,
+    '--tpl-muted': theme.muted,
+    '--tpl-card': theme.card,
+    '--tpl-card-border': theme.cardBorder,
+    '--tpl-heading': theme.heading,
+    fontFamily: font.family,
   };
   return (
-    <main className="tpl-themed" style={vars}>
+    <main className={`tpl-themed tpl-${theme.id} ${designClasses}`} style={vars}>
+      {fontLink}
       {children}
-      <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
+      <footer className="tpl-footer">
         © {year} {shopName} — All Rights Reserved
       </footer>
       {theme.stickyOrder && (
-        <a href="#order" className="tpl-sticky-order">🛒 অর্ডার করুন</a>
+        <a href="#order" className="tpl-sticky-order order-cta">
+          <IconCart size={21} /><span>অর্ডার করুন</span>
+        </a>
       )}
     </main>
   );

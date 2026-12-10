@@ -183,3 +183,14 @@ export const IconWallet = make(
     <circle cx="16.5" cy="14" r="1" />
   </>
 );
+
+// Phase 17 — owner sidebar icons (same 1.8 stroke style).
+export const IconChevronRight = make(<path d="m9 6 6 6-6 6" />);
+
+export const IconPhone = make(
+  <path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+);
+
+export const IconChat = make(
+  <path d="M21 12a8 8 0 0 1-11.7 7.1L3 21l1.9-5.8A8 8 0 1 1 21 12Z" />
+);

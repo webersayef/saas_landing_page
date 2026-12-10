@@ -13,6 +13,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import MediaPicker from '@/components/MediaPicker';
 import { discountPercent } from '@/lib/products';
+import { BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
   const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -233,7 +234,7 @@ export default function ProductForm({ initial }) {
             multiple hidden onChange={handleFile} />
           <button type="button" className="dash-btn alt" disabled={uploading}
             onClick={() => fileRef.current && fileRef.current.click()}>
-            {uploading ? 'আপলোড হচ্ছে…' : 'ছবি আপলোড করুন'}
+            {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : 'ছবি আপলোড করুন'}
           </button>
           <button type="button" className="dash-btn alt" onClick={() => setPickerOpen(true)}>
             মিডিয়া থেকে বাছুন
@@ -283,7 +284,7 @@ export default function ProductForm({ initial }) {
 
       {error && <p className="form-error">{error}</p>}
       <button className="cta-btn settings-save" type="submit" disabled={saving}>
-        {saving ? 'সেভ হচ্ছে…' : (initial ? 'পরিবর্তন সেভ করুন' : 'প্রোডাক্ট যোগ করুন')}
+        {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : (initial ? 'পরিবর্তন সেভ করুন' : 'প্রোডাক্ট যোগ করুন')}
       </button>
 
       <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={addImages} />
