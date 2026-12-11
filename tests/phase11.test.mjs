@@ -24,8 +24,8 @@ test('section catalogue includes the four new types', () => {
     assert.equal(s.type, t);
     assert.ok(s.data && typeof s.data === 'object');
   }
-  // 8 original + 4 new
-  assert.equal(SECTION_TYPES.length, 12);
+  // 8 original + 4 new (+ codeBox in Phase 18)
+  assert.equal(SECTION_TYPES.length, 13);
 });
 
 test('new section defaults carry the spec fields', () => {

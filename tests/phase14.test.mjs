@@ -96,10 +96,13 @@ test('new IA routes exist as thin wrappers over existing APIs', () => {
   assert.ok(!settings.includes('blockedPhones'), 'settings still duplicates blocker form');
 });
 
-test('template picker is screenshot boxes with import, no iframe', () => {
+test('template picker is screenshot boxes with select + Save, no iframe', () => {
+  // Phase 18: owner's instruction superseded instant-import — cards
+  // only select; the explicit Save button creates the page.
   const picker = read('app/dashboard/pages/new/page.js');
   assert.ok(picker.includes('/template-thumbs/'), 'picker must use screenshot thumbnails');
-  assert.ok(picker.includes('ইম্পোর্ট করুন'), 'picker must have an Import button');
+  assert.ok(picker.includes('Save করুন'), 'picker flow must have an explicit Save button');
+  assert.ok(!picker.includes('ইম্পোর্ট করুন'), 'no instant-create import button');
   assert.ok(picker.includes('প্রিভিউ দেখুন'), 'picker keeps a secondary live-preview link');
   assert.ok(!picker.includes('<iframe'), 'picker must not use iframe previews');
   const list = read('app/dashboard/pages/page.js');

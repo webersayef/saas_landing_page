@@ -1173,3 +1173,114 @@
 .dash-shell .orders-table { min-width: 1020px; }
 .dash-shell .orders-table td select { min-width: 118px; }
 .dash-shell .prod-table { min-width: 760px; }
+
+/* ---------- Phase 18: section editor (drag/toggle/insert) + Save flow ---------- */
+.dash-shell .sec-card { transition: opacity .15s, box-shadow .15s; }
+.dash-shell .sec-card.sec-off { opacity: .62; }
+.dash-shell .sec-card.dragging { opacity: .45; }
+.dash-shell .sec-card.drag-over { box-shadow: 0 -3px 0 0 var(--d-accent); }
+.dash-shell .drag-handle {
+  cursor: grab; user-select: none; -webkit-user-select: none;
+  font-size: 20px; line-height: 1; padding: 8px 6px; margin: -8px 0;
+  color: var(--d-muted); touch-action: none; border-radius: 8px;
+}
+.dash-shell .drag-handle:active { cursor: grabbing; }
+.dash-shell .sec-actions { align-items: center; }
+.dash-shell .sec-actions .edit-btn,
+.dash-shell .sec-actions .danger-btn { min-height: 38px; padding: 6px 12px; }
+/* on/off switch */
+.dash-shell .sec-toggle {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  min-height: 38px; padding: 4px 6px; font-weight: 700; font-size: 15.5px;
+}
+.dash-shell .sec-toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+.dash-shell .sec-toggle-track {
+  width: 46px; height: 26px; border-radius: 999px; flex: none;
+  background: var(--d-line); position: relative; transition: background .15s;
+}
+.dash-shell .sec-toggle-track::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .15s;
+}
+.dash-shell .sec-toggle input:checked + .sec-toggle-track { background: var(--d-accent); }
+.dash-shell .sec-toggle input:checked + .sec-toggle-track::after { transform: translateX(20px); }
+.dash-shell .sec-toggle input:focus-visible + .sec-toggle-track { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+/* insert-anywhere bar + picker */
+.dash-shell .insert-bar { margin: 2px 0 14px; }
+.dash-shell .insert-btn {
+  width: 100%; min-height: 42px; cursor: pointer;
+  border: 1.5px dashed var(--d-line); border-radius: 12px;
+  background: transparent; color: var(--d-muted);
+  font: inherit; font-size: 16px; font-weight: 700; padding: 8px 12px;
+}
+.dash-shell .insert-btn:hover { border-color: var(--d-accent); color: var(--d-accent); }
+.dash-shell .insert-picker {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px; margin-top: 8px; padding: 12px;
+  border: 1.5px solid var(--d-line); border-radius: 12px; background: var(--d-card);
+}
+.dash-shell .insert-option {
+  text-align: left; cursor: pointer; font: inherit;
+  border: 1.5px solid var(--d-line); border-radius: 10px;
+  background: var(--d-bg-soft); color: var(--d-ink);
+  padding: 10px 12px; min-height: 48px; display: flex; flex-direction: column; gap: 2px;
+}
+.dash-shell .insert-option:hover { border-color: var(--d-accent); }
+.dash-shell .insert-option b { font-size: 16.5px; }
+.dash-shell .insert-option span { font-size: 14.5px; color: var(--d-muted); }
+.dash-shell .insert-option.code { border-color: var(--d-accent); }
+/* code textarea */
+.dash-shell .code-input {
+  width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px; line-height: 1.55; direction: ltr; text-align: left;
+  white-space: pre; overflow-x: auto; tab-size: 2;
+}
+/* sticky Save bar (editor + new-page flow) */
+.dash-shell .editor-savebar {
+  position: sticky; bottom: 12px; z-index: 30;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 18px; padding: 12px 16px;
+  background: var(--d-card); border: 1.5px solid var(--d-line);
+  border-radius: 14px; box-shadow: 0 12px 32px rgba(20,16,60,.16);
+}
+.dash-shell .editor-savebar-note { flex: 1 1 220px; font-size: 16px; color: var(--d-muted); }
+.dash-shell .editor-save-btn { font-size: 18px; padding: 13px 26px; min-height: 52px; }
+/* new-page step strip */
+.dash-shell .flow-steps {
+  display: flex; gap: 8px; flex-wrap: wrap; list-style: none;
+  margin: 0 0 16px; padding: 0;
+}
+.dash-shell .flow-step {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px 7px 8px; border-radius: 999px;
+  border: 1.5px solid var(--d-line); color: var(--d-muted);
+  font-weight: 700; font-size: 16px; background: var(--d-card);
+}
+.dash-shell .flow-step-num {
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--d-bg-soft); color: var(--d-muted); font-size: 15px;
+}
+.dash-shell .flow-step.current { border-color: var(--d-accent); color: var(--d-ink); }
+.dash-shell .flow-step.current .flow-step-num { background: var(--d-accent); color: #fff; }
+.dash-shell .flow-step.done { color: var(--d-ink); }
+.dash-shell .flow-step.done .flow-step-num { background: var(--d-accent); color: #fff; }
+.dash-shell .tpl-select-state { font-weight: 800; color: var(--d-muted); font-size: 16px; }
+.dash-shell .tpl-select-state.on { color: var(--d-accent); }
+/* mobile: full-width Save, two-column picker, roomy touch targets */
+@media (max-width: 640px) {
+  .dash-shell .editor-savebar { bottom: 8px; padding: 10px 12px; }
+  .dash-shell .editor-savebar-note { flex-basis: 100%; }
+  .dash-shell .editor-save-btn { width: 100%; }
+  .dash-shell .insert-picker { grid-template-columns: 1fr 1fr; padding: 10px; }
+  .dash-shell .sec-head > b { flex: 1 1 55%; }
+  .dash-shell .sec-actions { margin-left: 0; width: 100%; }
+  .dash-shell .flow-step { font-size: 15px; padding: 6px 11px 6px 7px; }
+  .dash-shell .tpl-pick-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dash-shell .tpl-pick-thumb { height: 190px; }
+}
+@media (max-width: 400px) {
+  .dash-shell .tpl-pick-grid { grid-template-columns: 1fr; }
+  .dash-shell .tpl-pick-thumb { height: 260px; }
+}

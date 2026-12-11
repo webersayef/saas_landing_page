@@ -5,11 +5,12 @@
 // lib/page-sections.js (shared with the API's server-side sanitiser);
 // saving goes through PATCH /api/me/pages, which is tenant-scoped —
 // only the owner can save.
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SECTIONS, SECTION_TYPES, TEMPLATES } from '@/lib/templates';
 import {
-  addSection, removeSection, moveSection, toggleSectionHidden, setSectionData,
+  insertSection, removeSection, moveSection, reorderSection,
+  toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
 import { dnsInstructionsFor } from '@/lib/custom-domain';
 import { getPageDelivery } from '@/lib/checkout';
@@ -51,10 +52,17 @@ const FIELD_LABELS = {
   solutions: 'সমাধানসমূহ (প্রতি লাইনে একটি)',
   whatsappText: 'WhatsApp বাটনের লেখা',
   callText: 'কল বাটনের লেখা',
+  // Phase 18 — code-box
+  code: 'HTML / CSS / JS কোড (তিনটাই একসাথে পেস্ট করুন)',
+  html: 'HTML (আলাদা করে দিলে)',
+  css: 'CSS (আলাদা করে দিলে)',
+  js: 'JS (আলাদা করে দিলে)',
+  height: 'উচ্চতা (px — ০ রাখলে অটো)',
 };
 
 // How a field is edited: explicit by section type + key, else by value shape.
 function fieldKind(sectionType, key, value) {
+  if (key === 'code' || key === 'html' || key === 'css' || key === 'js') return 'code';
   if (key === 'items' && sectionType === 'reviews') return 'reviews';
   if (key === 'items' && sectionType === 'faq') return 'faq';
   if (typeof value === 'boolean') return 'checkbox';
@@ -76,7 +84,7 @@ function cleanSections(sections) {
       if (Array.isArray(v) && v.every((x) => typeof x === 'string')) {
         data[k] = v.map((x) => x.trim()).filter(Boolean);
       }
-      if (k === 'price' || k === 'oldPrice' || k === 'countdownHours') data[k] = Number(v) || 0;
+      if (k === 'price' || k === 'oldPrice' || k === 'countdownHours' || k === 'height') data[k] = Number(v) || 0;
     }
     return { ...s, data };
   });
@@ -138,6 +146,24 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
           onClick={() => onChange([...items, { [keys[0]]: '', [keys[1]]: '' }])}>
           + আরেকটি যোগ করুন
         </button>
+      </div>
+    );
+  }
+  if (kind === 'code') {
+    return (
+      <div className="field">
+        <label>{label}</label>
+        <textarea className="code-input" rows={fieldKey === 'code' ? 14 : 6}
+          spellCheck={false} value={value ?? ''}
+          placeholder={'<div>...</div>\n<style>...</style>\n<script>...</script>'}
+          onChange={(e) => onChange(e.target.value)} />
+        {fieldKey === 'code' && (
+          <p className="settings-note">
+            পুরো HTML ডকুমেন্ট (&lt;!DOCTYPE html&gt;…) পেস্ট করলেও চলবে। কোডটি
+            আলাদা নিরাপদ ফ্রেমে (sandbox iframe) রেন্ডার হয় — মূল পেজের কোনো ক্ষতি
+            করতে পারবে না। সেভ করলেই লাইভ পেজে দেখা যাবে।
+          </p>
+        )}
       </div>
     );
   }
@@ -480,6 +506,32 @@ function DesignCard({ design, onChange }) {
   );
 }
 
+// Phase 18: "+ এখানে সেকশন যোগ করুন" bar shown above the first
+// section, between every pair and below the last — a section can be
+// added at ANY position, not only at the bottom. Tapping it opens a
+// picker grid of every section type (code-box included).
+function InsertBar({ open, onToggle, onPick }) {
+  return (
+    <div className="insert-bar">
+      <button type="button" className="insert-btn" aria-expanded={open} onClick={onToggle}>
+        {open ? '✕ বন্ধ করুন' : '＋ এখানে সেকশন যোগ করুন'}
+      </button>
+      {open && (
+        <div className="insert-picker" role="menu" aria-label="সেকশনের ধরন বাছুন">
+          {SECTION_TYPES.map((t) => (
+            <button key={t} type="button" role="menuitem"
+              className={`insert-option${t === 'codeBox' ? ' code' : ''}`}
+              onClick={() => onPick(t)}>
+              <b>{SECTIONS[t].name}</b>
+              {t === 'codeBox' && <span>নিজের HTML/CSS/JS পেস্ট করুন</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const TABS = [
   { id: 'general', label: 'সাধারণ' },
   { id: 'products', label: 'প্রোডাক্ট' },
@@ -498,12 +550,24 @@ export default function EditPage({ params }) {
   const [design, setDesign] = useState(() => cleanPageDesign(null));
   const [title, setTitle] = useState('');
   const [sections, setSections] = useState([]);
-  const [newType, setNewType] = useState(SECTION_TYPES[0]);
+  const [insertAt, setInsertAt] = useState(null); // index whose picker is open
+  const [expanded, setExpanded] = useState(null); // null = default (first open)
+  const [dragFrom, setDragFrom] = useState(null);
+  // Ref mirror: drop can fire before React re-renders the dragstart
+  // state (fast drags), so the drop handler reads the ref.
+  const dragFromRef = useRef(null);
+  const setDrag = (i) => { dragFromRef.current = i; setDragFrom(i); };
+  const [dragOver, setDragOver] = useState(null);
   const [tab, setTab] = useState('general');
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && TABS.some((t) => t.id === wanted)) setTab(wanted);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -537,6 +601,36 @@ export default function EditPage({ params }) {
 
   const updateField = (i, key, value) =>
     setSections((prev) => setSectionData(prev, i, { ...(prev[i]?.data || {}), [key]: value }));
+
+  const isExpanded = (i) => (expanded === null ? i === 0 : expanded.includes(i));
+  const toggleExpanded = (i) => setExpanded((prev) => {
+    const cur = prev === null ? [0] : prev;
+    return cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
+  });
+  // Keep the open editors attached to their sections across insert /
+  // remove / reorder by remapping indices through the same operation.
+  const remapExpanded = (fn) => setExpanded((prev) => {
+    const cur = prev === null ? [0] : prev;
+    return [...new Set(cur.map(fn).filter((x) => x !== null && x !== undefined))];
+  });
+  function pickInsert(index, type) {
+    setSections((p) => insertSection(p, type, index, product));
+    remapExpanded((x) => (x >= index ? x + 1 : x));
+    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
+    setInsertAt(null);
+  }
+  function dropOn(index) {
+    const from = dragFromRef.current;
+    if (from === null || from === index) { setDrag(null); setDragOver(null); return; }
+    setSections((p) => reorderSection(p, from, index));
+    remapExpanded((x) => {
+      if (x === from) return index;
+      if (from < index && x > from && x <= index) return x - 1;
+      if (from > index && x >= index && x < from) return x + 1;
+      return x;
+    });
+    setDrag(null); setDragOver(null);
+  }
 
   async function save() {
     setSaving(true); setMsg(''); setErrMsg('');
@@ -655,53 +749,75 @@ export default function EditPage({ params }) {
 
           {tab === 'sections' && (
             <>
+              <p className="settings-note">
+                সেকশন টেনে (⠿ হ্যান্ডল ধরে) উপরে-নিচে সরান, অথবা ↑ ↓ বাটন
+                ব্যবহার করুন। সুইচ বন্ধ করলে সেকশনটি পেজে দেখা যাবে না।
+                যেকোনো জায়গায় নতুন সেকশন যোগ করা যাবে — কাস্টম কোড বক্সসহ।
+                সব বদল &quot;সেভ করুন&quot; বাটনে সেভ হয়।
+              </p>
+              <InsertBar open={insertAt === 0}
+                onToggle={() => setInsertAt(insertAt === 0 ? null : 0)}
+                onPick={(t) => pickInsert(0, t)} />
               {sections.map((s, i) => (
-                <div className="settings-group" key={i} style={s.hidden ? { opacity: 0.62 } : undefined}>
-                  <div className="sec-head">
-                    <b>{SECTIONS[s.type]?.name || s.type}</b>
-                    {s.hidden && <span className="active-badge off">লুকানো আছে</span>}
-                    <span className="sec-actions">
-                      <button type="button" className="edit-btn" title="উপরে নিন"
-                        disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
-                      <button type="button" className="edit-btn" title="নিচে নিন"
-                        disabled={i === sections.length - 1} onClick={() => setSections((p) => moveSection(p, i, 1))}>↓</button>
-                      <button type="button" className="edit-btn"
-                        onClick={() => setSections((p) => toggleSectionHidden(p, i))}>
-                        {s.hidden ? 'দেখান' : 'লুকান'}
-                      </button>
-                      <button type="button" className="danger-btn"
-                        onClick={() => { if (confirm('এই সেকশনটি মুছে ফেলবেন?')) setSections((p) => removeSection(p, i)); }}>
-                        মুছুন
-                      </button>
-                    </span>
+                <div key={i}>
+                  <div
+                    className={`settings-group sec-card${s.hidden ? ' sec-off' : ''}${dragOver === i && dragFrom !== null && dragFrom !== i ? ' drag-over' : ''}${dragFrom === i ? ' dragging' : ''}`}
+                    onDragOver={(e) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
+                    onDrop={(e) => { e.preventDefault(); dropOn(i); }}
+                  >
+                    <div className="sec-head">
+                      <span className="drag-handle" draggable
+                        title="টেনে সরান (drag & drop)"
+                        aria-label="টেনে সরান"
+                        onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
+                        onDragEnd={() => { setDrag(null); setDragOver(null); }}>⠿</span>
+                      <b>{i + 1}. {SECTIONS[s.type]?.name || s.type}</b>
+                      {s.hidden && <span className="active-badge off">বন্ধ আছে</span>}
+                      <span className="sec-actions">
+                        <button type="button" className="edit-btn" title="উপরে নিন" aria-label="উপরে নিন"
+                          disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
+                        <button type="button" className="edit-btn" title="নিচে নিন" aria-label="নিচে নিন"
+                          disabled={i === sections.length - 1} onClick={() => setSections((p) => moveSection(p, i, 1))}>↓</button>
+                        <label className="sec-toggle" title={s.hidden ? 'চালু করুন' : 'বন্ধ করুন'}>
+                          <input type="checkbox" checked={!s.hidden}
+                            aria-label={`${SECTIONS[s.type]?.name || s.type} চালু/বন্ধ`}
+                            onChange={() => setSections((p) => toggleSectionHidden(p, i))} />
+                          <span className="sec-toggle-track" aria-hidden="true" />
+                          <span className="sec-toggle-label">{s.hidden ? 'বন্ধ' : 'চালু'}</span>
+                        </label>
+                        <button type="button" className="edit-btn" aria-expanded={isExpanded(i)}
+                          onClick={() => toggleExpanded(i)}>
+                          {isExpanded(i) ? 'বন্ধ করুন' : 'এডিট করুন'}
+                        </button>
+                        <button type="button" className="danger-btn"
+                          onClick={() => {
+                            if (!confirm('এই সেকশনটি মুছে ফেলবেন?')) return;
+                            setSections((p) => removeSection(p, i));
+                            remapExpanded((x) => (x === i ? null : x > i ? x - 1 : x));
+                          }}>
+                          মুছুন
+                        </button>
+                      </span>
+                    </div>
+                    {isExpanded(i) && Object.entries(s.data || {})
+                      // Code-box: one combined box is the main field;
+                      // the split html/css/js fields only show when
+                      // they actually carry something.
+                      .filter(([key, value]) => !(s.type === 'codeBox'
+                        && ['html', 'css', 'js'].includes(key) && !String(value || '').trim()))
+                      .map(([key, value]) => (
+                        <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
+                          onChange={(v) => updateField(i, key, v)} />
+                      ))}
                   </div>
-                  {Object.entries(s.data || {}).map(([key, value]) => (
-                    <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
-                      onChange={(v) => updateField(i, key, v)} />
-                  ))}
+                  <InsertBar open={insertAt === i + 1}
+                    onToggle={() => setInsertAt(insertAt === i + 1 ? null : i + 1)}
+                    onPick={(t) => pickInsert(i + 1, t)} />
                 </div>
               ))}
-
-              <div className="settings-group">
-                <h2 className="section-title">নতুন সেকশন যোগ করুন</h2>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <select value={newType} onChange={(e) => setNewType(e.target.value)} style={{ flex: 1, minWidth: 180 }}>
-                    {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTIONS[t].name}</option>)}
-                  </select>
-                  <button type="button" className="cta-btn add-btn"
-                    onClick={() => setSections((p) => addSection(p, newType, product))}>
-                    + সেকশন যোগ করুন
-                  </button>
-                </div>
-              </div>
-
-              <div className="settings-group">
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                  {saveButton}
-                  {msg && <span className="row-action-msg ok">{msg}</span>}
-                  {errMsg && <span className="row-action-msg err">{errMsg}</span>}
-                </div>
-              </div>
+              {sections.length === 0 && (
+                <p className="admin-empty">কোনো সেকশন নেই — উপরের বাটনে প্রথম সেকশনটি যোগ করুন।</p>
+              )}
             </>
           )}
         </div>
@@ -721,6 +837,17 @@ export default function EditPage({ params }) {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Phase 18: always-visible Save bar (the owner could not find
+          Save) — sticky at the bottom on desktop and mobile alike. */}
+      <div className="editor-savebar">
+        <span className="editor-savebar-note">
+          {msg || errMsg || 'বদল করে Save করুন — সাথে সাথে লাইভ পেজে দেখা যাবে।'}
+        </span>
+        <button type="button" className="cta-btn add-btn editor-save-btn" onClick={save} disabled={saving}>
+          {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : '✓ Save করুন'}
+        </button>
       </div>
     </>
   );

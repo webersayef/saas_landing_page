@@ -825,3 +825,9 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .sk-bar, .sk-thumb, .brand-spinner { animation: none; }
 }
+
+/* Phase 18 — custom code-box section (sandboxed iframe) */
+.codebox-sec { overflow: hidden; }
+.codebox-wrap { width: 100%; }
+.codebox-title { text-align: center; }
+.codebox-frame { width: 100%; border: 0; display: block; background: transparent; }

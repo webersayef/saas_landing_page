@@ -16,6 +16,8 @@
 import OrderForm from './OrderForm';
 import OfferCountdown from './OfferCountdown';
 import ImageCarousel from './ImageCarousel';
+import CodeBoxSection from './CodeBoxSection';
+import { codeBoxHasContent } from '@/lib/code-box';
 import { parseVariants, parseImages } from '@/lib/products';
 import { whatsappDigits } from '@/lib/incomplete';
 import {
@@ -368,6 +370,15 @@ export default function SectionRenderer({ section, page, product, products, capt
             </div>
           )}
           {images.length > 0 && <ImageCarousel images={images} />}
+        </section>
+      );
+    }
+    case 'codeBox': {
+      // Phase 18: owner's pasted HTML/CSS/JS, sandboxed iframe.
+      if (!codeBoxHasContent(d)) return null;
+      return (
+        <section {...sec} className={themed ? 'lp-sec codebox-sec' : 'codebox-sec'}>
+          <CodeBoxSection data={d} />
         </section>
       );
     }

@@ -1726,3 +1726,101 @@ mobile-rail,dark-desktop,dark-mobile}.png`, `phase17-watch-mobile.png`,
 নেটওয়ার্কে আসল ন্যাভিগেশন)। Picker thumbnail দুটি নতুন আইকনসহ
 regenerate (360×1118, quantized)। Smoke শেষে store backup restore
 (md5 মিলেছে)।
+
+## Phase 18 — এডিটর সম্পূর্ণ: drag-drop, on/off টগল, যেকোনো জায়গায় সেকশন, কাস্টম কোড বক্স, স্পষ্ট Save ফ্লো (2026-12-11)
+
+মালিকের আগের নির্দেশের বাকি অংশ (Phase 16-তে স্থগিত B + D)। শুধু
+লোকালে বিল্ড/প্রিভিউ — **push/deploy হয়নি, লাইভে যায়নি।**
+**কোনো SQL লাগবে না** — codeBox সেকশন বিদ্যমান `sections` JSON
+কলামের ভেতরেই থাকে (`sections jsonb`)।
+
+### কী এসেছে
+- **Drag-drop রিঅর্ডার:** প্রতিটা সেকশন কার্ডে ⠿ হ্যান্ডল ধরে টেনে
+  যেকোনো জায়গায় ছাড়া যায় (drop-ইন্ডিকেটরসহ); মোবাইলের জন্য
+  ↑/↓ বাটন আগের মতোই আছে (বড় টাচ টার্গেট)। দ্রুত drag-এও যাতে
+  drop হারিয়ে না যায়, drag অবস্থা ref-এও থাকে।
+- **On/off টগল সুইচ:** আগের "লুকান/দেখান" বাটনের বদলে সুইচ +
+  চালু/বন্ধ লেবেল; বন্ধ সেকশন কার্ড ফিকে + "বন্ধ আছে" ব্যাজ,
+  পাবলিক পেজে দেখা যায় না (বিদ্যমান `hidden` ফ্ল্যাগই)।
+- **প্রতিটা সেকশন এডিট:** কার্ড collapse/expand ("এডিট করুন") —
+  প্রথমটি খোলা থাকে; সব বিদ্যমান ফিল্ড এডিটর অক্ষত।
+- **যেকোনো জায়গায় নতুন সেকশন:** প্রথম সেকশনের উপরে, প্রতিটা
+  জোড়ার মাঝে ও শেষের নিচে "＋ এখানে সেকশন যোগ করুন" বার —
+  ট্যাপে ১৩ ধরনের পিকার গ্রিড, বাছলেই ওই জায়গায় বসে ও এডিটর
+  খুলে যায়। (আগে শুধু নিচে ড্রপডাউন ছিল।)
+- **কাস্টম কোড বক্স (নতুন `codeBox` সেকশন):** একটাই বড় বক্সে
+  HTML + `<style>` CSS + `<script>` JS তিনটাই একসাথে পেস্ট করা
+  যায়; পুরো `<!DOCTYPE html>` ডকুমেন্ট পেস্ট করলেও চলে; আলাদা
+  html/css/js ফিল্ড থাকলেও রেন্ডার হয়। ঐচ্ছিক শিরোনাম ও উচ্চতা
+  (০ = অটো-ফিট)।
+  - **নিরাপত্তা সিদ্ধান্ত:** `<iframe sandbox="allow-scripts
+    allow-forms" srcDoc>` — ইচ্ছাকৃতভাবে `allow-same-origin` নেই,
+    তাই ফ্রেমের origin opaque: পেস্ট করা কোড নিজের JS/ফর্ম চালাতে
+    পারে, কিন্তু মূল পেজের DOM/কুকি/localStorage পড়তে পারে না,
+    টপ পেজ নেভিগেট করতে পারে না, অন্য টেন্যান্টের ক্ষতি করতে
+    পারে না। অটো-উচ্চতা postMessage দিয়ে (parent শুধু ওই
+    iframe-এর নিজের মেসেজই মানে)। সার্ভারে sanitize: শুধু জানা
+    স্ট্রিং ফিল্ড, প্রতি ফিল্ডে ২০০,০০০ অক্ষরের ক্যাপ, উচ্চতা
+    clamp।
+- **পেজ তৈরির স্পষ্ট Save ফ্লো:** `/dashboard/pages/new` এখন
+  ধাপে ধাপে — ১ টাইটেল → ২ প্রোডাক্ট অ্যাটাচ (ঐচ্ছিক) →
+  ৩ টেমপ্লেট সিলেক্ট (কার্ডে ক্লিক = শুধু সিলেক্ট, "✓ সিলেক্ট
+  হয়েছে"; আগের তাৎক্ষণিক-তৈরি "ইম্পোর্ট করুন" বাটন বাদ) →
+  ৪ নিচে sticky বড় **"✓ Save করুন — পেজ তৈরি করুন"** বাটন
+  (সারাংশসহ: টাইটেল · প্রোডাক্ট · টেমপ্লেট)। টাইটেল খালি থাকলে
+  বাংলা এরর + টাইটেল ফিল্ডে ফোকাস। Save-এর পর সরাসরি এডিটরের
+  সেকশন ট্যাবে (`?tab=sections`) নিয়ে যায়।
+- **এডিটরেও sticky Save বার:** সব ট্যাবেই নিচে আটকে থাকে
+  "✓ Save করুন" — মোবাইলে পুরো প্রস্থ। (মালিক Save খুঁজে পাননি।)
+- **মোবাইল রেস্পন্সিভ:** ≤640px-এ Save বার পুরো প্রস্থ, পিকার
+  ২ কলাম, সেকশন অ্যাকশন পুরো সারি, টেমপ্লেট গ্রিড ২ কলাম
+  (≤400px-এ ১ কলাম); 390px-এ horizontal overflow নেই (যাচাই)।
+
+### নতুন ফাইল
+- `lib/code-box.js` — খাঁটি লজিক: `sanitizeCodeBoxData`,
+  `buildCodeBoxDocument` (পেস্ট করা ব্লক হুবহু / পুরো ডকুমেন্ট /
+  আলাদা ফিল্ড), `CODE_BOX_SANDBOX`, উচ্চতা-রিপোর্টার
+- `components/CodeBoxSection.js` — sandbox iframe + অটো-উচ্চতা
+- `tests/phase18.test.mjs` — নতুন ১০টি টেস্ট
+
+### বদলেছে
+- `lib/templates.js` — `codeBox` সেকশন টাইপ (১৩তম; কোনো
+  টেমপ্লেটে নেই, পিকার থেকে যোগ হয়)
+- `lib/page-sections.js` — `insertSection` (যেকোনো অবস্থানে),
+  `reorderSection` (drag-drop), sanitize-এ codeBox নরমালাইজ
+- `components/SectionRenderer.js` — `codeBox` case
+- `app/dashboard/pages/[id]/edit/page.js` — drag হ্যান্ডল, টগল
+  সুইচ, collapse/edit, InsertBar পিকার, code textarea, sticky
+  Save বার, `?tab=` ডিপ-লিংক
+- `app/dashboard/pages/new/page.js` — ৪-ধাপ Save ফ্লো (উপরে)
+- `app/dashboard/dashboard.css` — Phase 18 ব্লক (drag/টগল/
+  insert পিকার/code ইনপুট/Save বার/ধাপ-স্ট্রিপ/মোবাইল)
+- `app/globals.css` — `.codebox-*` স্টাইল
+- `tests/phase11.test.mjs` — সেকশন সংখ্যা ১২→১৩
+- `tests/phase14.test.mjs` — পিকার অ্যাসারশন: ইম্পোর্টের বদলে
+  select + Save (মালিকের নির্দেশে আচরণ বদলেছে)
+
+### যাচাই (2026-12-11, লোকাল)
+- `npm test` — **167/167 পাস** (আগের 157 + phase18 নতুন 10)
+- `npm run build` — সবুজ
+- লোকাল প্রোডাকশন সার্ভার (JSON মোড, demo tenant) + headless
+  Chrome (CDP) আসল ক্লিক-ফ্লো: এডিটরে codeBox সেকশনসহ তালিকা,
+  insert পিকার খুলে code-box অপশন, code এডিটর, **drag-drop-এ
+  ক্রম বদল** (হিরো ১→৩), টগল অফ → "বন্ধ আছে", পিকার থেকে সবার
+  উপরে FAQ insert, sticky Save ক্লিক → API-তে
+  `faq,codeBox(hidden),offer,hero,…` সেভ যাচাই; পাবলিক পেজে
+  code-box গ্রেডিয়েন্ট বক্স রেন্ডার + iframe
+  `sandbox="allow-scripts allow-forms"` (allow-same-origin নেই),
+  অটো-উচ্চতা 299px; মোবাইল 390px overflow নেই। স্মোক শেষে
+  `data/store.json` ব্যাকআপ থেকে হুবহু রিস্টোর (md5 মিলেছে),
+  সার্ভার বন্ধ।
+- স্ক্রিনশট (চোখে যাচাই, `~/workspace/proactivity/`):
+  `phase18-editor-desktop.png`, `phase18-editor-mobile.png`,
+  `phase18-codebox-add.png`, `phase18-codebox-editor.png`,
+  `phase18-new-page-save-flow.png`, `phase18-public-codebox.png`
+
+### লাইভে পাঠাতে হলে
+- শুধু কোড push/deploy (parent-এর হাতে) — **SQL কিছু লাগবে না।**
+- অযাচাইকৃত: আসল ফোনে touch drag (মোবাইলে ↑/↓-ই প্রধান পথ,
+  সেটি যাচাই হয়েছে); লাইভ Supabase-এ codeBox সেভ (JSON কলামে
+  যাওয়ার কথা, লোকাল JSON মোডে যাচাই হয়েছে)।
