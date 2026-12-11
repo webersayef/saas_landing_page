@@ -26,7 +26,6 @@ test('dashboard sidebar carries the owner light tokens + exact dark tokens', () 
     // dark: exact owner-supplied values
     '--sb-bg: #0e1120', '--sb-text: #b4b7cf', '--sb-label: #5f6382',
     '--accent: #a78bfa', '--accent-text: #c4b5fd', '--dot: #3a3e5c',
-    '--page-bg: #080a16', 'color-scheme: dark',
     '.dash-shell.sb-collapsed', '.sb-collapse', '.sb-sub-list',
     '.sb-badge.solid', '.sb-tip', '.sb-overlay',
     '@media (max-width: 900px)', 'prefers-reduced-motion',
@@ -68,7 +67,7 @@ test('dashboard theme preference: light default, dark stored per user', () => {
   const api = read('app/api/me/[resource]/route.js');
   assert.ok(api.includes('cleanDashboardTheme(dash.theme)'), 'settings API must persist theme');
   const settings = read('app/dashboard/settings/page.js');
-  assert.ok(settings.includes('ড্যাশবোর্ড থিম') && settings.includes('হালকা')
+  assert.ok(settings.includes('মেনু থিম') && settings.includes('হালকা')
     && settings.includes('ডার্ক'), 'settings theme toggle missing');
   const layout = read('app/dashboard/layout.js');
   assert.ok(layout.includes('getDashboardTheme(user)'), 'layout must apply saved theme (no flash)');
@@ -106,10 +105,14 @@ test('page design round-trips through store mapping + API + SQL', () => {
   assert.ok(api.includes('cleanPageDesign(body.design)'), 'API must sanitise design');
   const sql = read('supabase-saas-setup.sql');
   assert.ok(sql.includes('add column if not exists design jsonb'), 'SQL design column missing');
+  // Phase 21: the design card moved to a shared component (editor +
+  // স্টাইল tab) — the editor must render it, the card keeps the fields.
   const editor = read('app/dashboard/pages/[id]/edit/page.js');
-  for (const needle of ['DesignCard', 'PAGE_FONTS', 'BUTTON_STYLES',
+  assert.ok(editor.includes('PageDesignCard'), 'editor missing PageDesignCard');
+  const card = read('components/PageDesignCard.js');
+  for (const needle of ['PAGE_FONTS', 'BUTTON_STYLES',
     'BUTTON_ANIMATIONS', 'পেজের ফন্ট', 'অর্ডার বাটনের স্টাইল']) {
-    assert.ok(editor.includes(needle), `editor missing ${needle}`);
+    assert.ok(card.includes(needle), `design card missing ${needle}`);
   }
 });
 
@@ -146,7 +149,7 @@ test('loading treatment: skeletons + spinner, no bare loading text', () => {
   }
   const globals = read('app/globals.css');
   for (const needle of ['@keyframes sk-shimmer', '.brand-spinner',
-    '.dash-theme-dark .sk-card']) {
+    ]) {
     assert.ok(globals.includes(needle), `globals.css missing ${needle}`);
   }
   // No dashboard screen may fall back to plain loading text.

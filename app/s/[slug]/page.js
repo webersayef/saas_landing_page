@@ -9,13 +9,17 @@ import { getProtectionSettings } from '@/lib/order-protection';
 import { orderableProducts, publicProduct } from '@/lib/products';
 import { getPageDelivery } from '@/lib/checkout';
 import { getTheme } from '@/lib/templates';
+import { storefrontMetadata } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const page = await getPageBySlug(slug);
-  return { title: page ? page.title : 'পেজ পাওয়া যায়নি' };
+  // Phase 21: owner's site title + favicon (Settings → সাইট সেটিংস)
+  // ride on every storefront page; page title is the fallback.
+  const owner = page ? await getUserById(page.userId) : null;
+  return storefrontMetadata(page, owner);
 }
 
 export default async function PublicPage({ params }) {

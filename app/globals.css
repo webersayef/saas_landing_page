@@ -779,7 +779,8 @@ input:focus, select:focus, textarea:focus {
 /* ============ Phase 17 — branded loading (skeleton + spinner) ============
    Purple→magenta identity; replaces bare loading text everywhere.
    Lives in globals so the dashboard, media picker and Super Admin
-   share it; dark dashboard overrides the surface tones. */
+   share it. Phase 19: always light — the dark choice only darkens
+   the dashboard menu panel, never the content area. */
 @keyframes sk-shimmer {
   0% { background-position: 120% 0; }
   100% { background-position: -120% 0; }
@@ -804,15 +805,6 @@ input:focus, select:focus, textarea:focus {
 .sk-row { display: flex; align-items: center; gap: 16px; padding: 11px 0;
   border-bottom: 1px solid #f0f0f7; }
 .sk-row:last-child { border-bottom: 0; }
-.dash-theme-dark .sk-card, .dash-theme-dark .sk-panel {
-  background: #12152a; border-color: rgba(255,255,255,.07);
-}
-.dash-theme-dark .sk-row { border-bottom-color: rgba(255,255,255,.06); }
-.dash-theme-dark .sk-bar, .dash-theme-dark .sk-thumb {
-  background: linear-gradient(100deg,
-    rgba(167,139,250,.12) 40%, rgba(217,70,239,.24) 50%, rgba(167,139,250,.12) 60%);
-  background-size: 220% 100%;
-}
 @keyframes brand-spin { to { transform: rotate(360deg); } }
 .brand-spinner {
   display: inline-block; flex: none; border-radius: 50%;

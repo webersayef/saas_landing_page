@@ -12,12 +12,10 @@ import {
   insertSection, removeSection, moveSection, reorderSection,
   toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
-import { dnsInstructionsFor } from '@/lib/custom-domain';
 import { getPageDelivery } from '@/lib/checkout';
-import {
-  PAGE_FONTS, BUTTON_STYLES, BUTTON_ANIMATIONS,
-  cleanPageDesign, googleFontsHref,
-} from '@/lib/page-design';
+import { cleanPageDesign } from '@/lib/page-design';
+import DomainCard from '@/components/DomainCard';
+import PageDesignCard from '@/components/PageDesignCard';
 import MediaPicker from '@/components/MediaPicker';
 import { SkeletonPage, BusyText } from '@/components/Skeleton';
 
@@ -98,7 +96,7 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
 
   if (kind === 'checkbox') {
     return (
-      <label className="check-row">
+      <label className="check-row field-wide">
         <input type="checkbox" checked={!!value}
           onChange={(e) => onChange(e.target.checked)} /> {label}
       </label>
@@ -107,7 +105,7 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   if (kind === 'lines') {
     const lines = Array.isArray(value) ? value : [];
     return (
-      <div className="field">
+      <div className="field field-wide">
         <label>{label}</label>
         <textarea rows={Math.max(3, lines.length)} value={lines.join('\n')}
           onChange={(e) => onChange(e.target.value.split('\n'))} />
@@ -128,7 +126,7 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
     const labels = kind === 'reviews' ? ['ক্রেতার নাম', 'রিভিউ'] : ['প্রশ্ন', 'উত্তর'];
     const setItem = (i, k, v) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
     return (
-      <div className="field">
+      <div className="field field-wide">
         <label>{kind === 'reviews' ? 'রিভিউসমূহ' : 'প্রশ্নোত্তরসমূহ'}</label>
         {items.map((it, i) => (
           <div key={i} className="picker-row">
@@ -151,7 +149,7 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   }
   if (kind === 'code') {
     return (
-      <div className="field">
+      <div className="field field-wide">
         <label>{label}</label>
         <textarea className="code-input" rows={fieldKey === 'code' ? 14 : 6}
           spellCheck={false} value={value ?? ''}
@@ -184,120 +182,6 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   );
 }
 
-// Phase 7: connect this page's own custom domain (one per page).
-// Attach → 'pending' + the exact DNS records to set → যাচাই করুন runs
-// the server-side DNS check and flips it to 'active'.
-function DomainCard({ pageId, initial }) {
-  const [cd, setCd] = useState(initial || null);
-  const [input, setInput] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [errMsg, setErrMsg] = useState('');
-  const [vercelAuto, setVercelAuto] = useState(true);
-
-  async function attach(e) {
-    e.preventDefault();
-    setBusy(true); setMsg(''); setErrMsg('');
-    const data = await api('/api/me/domains', {
-      method: 'POST', body: JSON.stringify({ pageId, domain: input }),
-    });
-    setBusy(false);
-    if (data.error) return setErrMsg(data.error);
-    setCd(data.customDomain);
-    setVercelAuto(!!data.vercelAutoAttach);
-    setInput('');
-    setMsg('ডোমেইন যোগ হয়েছে। এখন নিচের DNS রেকর্ডগুলো আপনার ডোমেইনের রেজিস্ট্রারে বসান, তারপর "যাচাই করুন" চাপুন।');
-  }
-  async function verify() {
-    setBusy(true); setMsg(''); setErrMsg('');
-    const data = await api('/api/me/domains', {
-      method: 'PATCH', body: JSON.stringify({ pageId }),
-    });
-    setBusy(false);
-    if (data.error) return setErrMsg(data.error);
-    setCd(data.customDomain);
-    setVercelAuto(!!data.vercelAutoAttach);
-    setMsg(data.message || '');
-  }
-  async function removeDomain() {
-    if (!confirm('কাস্টম ডোমেইনটি সরিয়ে ফেলবেন? এরপর ডোমেইনটিতে পেজ আর খুলবে না।')) return;
-    setBusy(true); setMsg(''); setErrMsg('');
-    const data = await api('/api/me/domains', {
-      method: 'DELETE', body: JSON.stringify({ pageId }),
-    });
-    setBusy(false);
-    if (data.error) return setErrMsg(data.error);
-    setCd(null);
-    setMsg('কাস্টম ডোমেইন সরানো হয়েছে।');
-  }
-
-  const instructions = cd ? dnsInstructionsFor(cd.hostname) : null;
-  return (
-    <div className="settings-group">
-      <h2 className="section-title">কাস্টম ডোমেইন</h2>
-      {!cd ? (
-        <form onSubmit={attach}>
-          <p className="settings-note">
-            নিজের কেনা ডোমেইনে এই পেজটি চালান — যেমন yourshop.com। ফ্রি সাবডোমেইন
-            (নাম.funnelbd.com) আগের মতোই থাকবে।
-          </p>
-          <div className="field">
-            <label>আপনার ডোমেইন</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <input value={input} onChange={(e) => setInput(e.target.value)}
-                placeholder="yourshop.com" style={{ flex: 1, minWidth: 200 }} />
-              <button className="cta-btn add-btn" type="submit" disabled={busy || !input.trim()}>
-                {busy ? <BusyText>যোগ হচ্ছে…</BusyText> : 'ডোমেইন যোগ করুন'}
-              </button>
-            </div>
-          </div>
-        </form>
-      ) : (
-        <>
-          <p style={{ marginTop: 0 }}>
-            <b>{cd.hostname}</b>{' '}
-            {cd.status === 'active'
-              ? <span className="active-badge on">সক্রিয়</span>
-              : <span className="active-badge off">অপেক্ষমাণ — DNS যাচাই বাকি</span>}
-          </p>
-          <p className="settings-note">
-            আপনার ডোমেইনের রেজিস্ট্রারে (যেখান থেকে ডোমেইন কিনেছেন) এই DNS রেকর্ডগুলো বসান:
-          </p>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>টাইপ</th><th>নাম (Name)</th><th>মান (Value)</th><th></th></tr></thead>
-              <tbody>
-                {instructions.records.map((r, i) => (
-                  <tr key={i}><td><b>{r.type}</b></td><td>{r.name}</td><td>{r.value}</td><td className="muted">{r.note}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!vercelAuto && (
-            <p className="settings-note">
-              নোট: DNS বসানোর পর ডোমেইনটি সার্ভারে চালু হতে কিছুটা সময় লাগতে পারে —
-              দেরি হলে সাপোর্টে জানান।
-            </p>
-          )}
-          {cd.lastCheckedAt && (
-            <p className="muted">সর্বশেষ যাচাই: {new Date(cd.lastCheckedAt).toLocaleString('bn-BD')}</p>
-          )}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="cta-btn add-btn" onClick={verify} disabled={busy}>
-              {busy ? <BusyText>যাচাই হচ্ছে…</BusyText> : 'যাচাই করুন'}
-            </button>
-            {cd.status === 'active' && (
-              <a className="edit-btn" href={`https://${cd.hostname}`} target="_blank" rel="noreferrer">ডোমেইনে দেখুন ↗</a>
-            )}
-            <button type="button" className="danger-btn" onClick={removeDomain} disabled={busy}>ডোমেইন সরান</button>
-          </div>
-        </>
-      )}
-      {msg && <p className="save-ok">{msg}</p>}
-      {errMsg && <p className="form-error">{errMsg}</p>}
-    </div>
-  );
-}
 
 // Phase 9: attach products to this page (the demo's page_products
 // model). When the attach list is non-empty the public page sells
@@ -447,74 +331,14 @@ function DeliveryCard({ products, delivery, onChange }) {
   );
 }
 
-// Phase 17: per-page design — Bangla font, order-button style and
-// animation. Stored on the page (design jsonb) and applied to every
-// order CTA + sticky button + checkout submit on the storefront.
-function DesignCard({ design, onChange }) {
-  const set = (patch) => onChange(cleanPageDesign({ ...design, ...patch }));
-  const font = PAGE_FONTS.find((f) => f.id === design.font) || PAGE_FONTS[0];
-  return (
-    <div className="settings-group">
-      {/* Load every offered font here so the previews render truly. */}
-      <link href={googleFontsHref()} rel="stylesheet" />
-      <h2 className="section-title">পেজের ডিজাইন (ফন্ট ও অর্ডার বাটন)</h2>
-      <div className="field">
-        <label htmlFor="page-font">পেজের ফন্ট</label>
-        <select id="page-font" value={design.font}
-          onChange={(e) => set({ font: e.target.value })}>
-          {PAGE_FONTS.map((f) => (
-            <option key={f.id} value={f.id}>{f.label}</option>
-          ))}
-        </select>
-        <p className="settings-note" style={{ fontFamily: font.family, fontSize: 19 }}>
-          নমুনা: ক্যাশ অন ডেলিভারি সারা দেশে — আজই অর্ডার করুন
-        </p>
-      </div>
-      <div className="field">
-        <label>অর্ডার বাটনের স্টাইল</label>
-        <div className="theme-toggle" role="group" aria-label="অর্ডার বাটনের স্টাইল">
-          {BUTTON_STYLES.map((st) => (
-            <button key={st.id} type="button"
-              className={`theme-option${design.buttonStyle === st.id ? ' active' : ''}`}
-              aria-pressed={design.buttonStyle === st.id}
-              title={st.description}
-              onClick={() => set({ buttonStyle: st.id })}>
-              {st.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="field">
-        <label>বাটনের অ্যানিমেশন</label>
-        <div className="theme-toggle" role="group" aria-label="বাটনের অ্যানিমেশন">
-          {BUTTON_ANIMATIONS.map((an) => (
-            <button key={an.id} type="button"
-              className={`theme-option${design.buttonAnimation === an.id ? ' active' : ''}`}
-              aria-pressed={design.buttonAnimation === an.id}
-              title={an.description}
-              onClick={() => set({ buttonAnimation: an.id })}>
-              {an.label}
-            </button>
-          ))}
-        </div>
-        <p className="settings-note">
-          ফন্ট, বাটনের স্টাইল ও অ্যানিমেশন পেজের সব অর্ডার বাটনে একসাথে প্রযোজ্য হবে।
-          পরিবর্তন &quot;সেভ করুন&quot; বাটনে সেভ হয়।
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// Phase 18: "+ এখানে সেকশন যোগ করুন" bar shown above the first
-// section, between every pair and below the last — a section can be
 // added at ANY position, not only at the bottom. Tapping it opens a
 // picker grid of every section type (code-box included).
 function InsertBar({ open, onToggle, onPick }) {
   return (
     <div className="insert-bar">
       <button type="button" className="insert-btn" aria-expanded={open} onClick={onToggle}>
-        {open ? '✕ বন্ধ করুন' : '＋ এখানে সেকশন যোগ করুন'}
+        <span className="insert-plus" aria-hidden="true">{open ? '✕' : '＋'}</span>
+        {open ? 'বন্ধ করুন' : 'এখানে নতুন সেকশন যোগ করুন'}
       </button>
       {open && (
         <div className="insert-picker" role="menu" aria-label="সেকশনের ধরন বাছুন">
@@ -563,6 +387,12 @@ export default function EditPage({ params }) {
   const [errMsg, setErrMsg] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  // Phase 20: on mobile the editor and preview are two panes behind
+  // a clear segmented toggle (desktop shows both side by side).
+  const [mobileView, setMobileView] = useState('edit');
+  // Phase 20: unsaved-changes indicator — snapshot of the last
+  // loaded/saved state, compared against the live form state.
+  const [savedSnap, setSavedSnap] = useState(null);
 
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('tab');
@@ -595,12 +425,31 @@ export default function EditPage({ params }) {
         // else the legacy single product.
         const firstId = (found.productIds && found.productIds[0]) || found.productId;
         setProduct(all.find((x) => x.id === firstId) || null);
+        setSavedSnap(JSON.stringify({
+          title: found.title || '', sections: found.sections || [],
+          attached: Array.isArray(found.productIds) ? found.productIds : [],
+          delivery: {
+            inside: eff.areas[0].charge, outside: eff.areas[1].charge,
+            freeDelivery: eff.freeDelivery,
+          },
+          design: cleanPageDesign(found.design),
+        }));
       }
     })();
   }, [id]);
 
   const updateField = (i, key, value) =>
     setSections((prev) => setSectionData(prev, i, { ...(prev[i]?.data || {}), [key]: value }));
+
+  const dirty = savedSnap !== null && JSON.stringify({
+    title, sections, attached, delivery, design,
+  }) !== savedSnap;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   const isExpanded = (i) => (expanded === null ? i === 0 : expanded.includes(i));
   const toggleExpanded = (i) => setExpanded((prev) => {
@@ -652,6 +501,15 @@ export default function EditPage({ params }) {
         inside: eff.areas[0].charge, outside: eff.areas[1].charge,
         freeDelivery: eff.freeDelivery,
       });
+      setSavedSnap(JSON.stringify({
+        title: data.page.title || '', sections: data.page.sections || [],
+        attached: Array.isArray(data.page.productIds) ? data.page.productIds : [],
+        delivery: {
+          inside: eff.areas[0].charge, outside: eff.areas[1].charge,
+          freeDelivery: eff.freeDelivery,
+        },
+        design: cleanPageDesign(data.page.design),
+      }));
       setMsg('সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
       setPreviewKey((k) => k + 1);
     } else {
@@ -699,8 +557,17 @@ export default function EditPage({ params }) {
         ))}
       </div>
 
-      <div className="editor-layout">
-        <div>
+      <div className="editor-mobile-toggle" role="group" aria-label="এডিটর বা প্রিভিউ">
+        <button type="button" aria-pressed={mobileView === 'edit'}
+          className={mobileView === 'edit' ? 'on' : ''}
+          onClick={() => setMobileView('edit')}>✎ এডিট করুন</button>
+        <button type="button" aria-pressed={mobileView === 'preview'}
+          className={mobileView === 'preview' ? 'on' : ''}
+          onClick={() => setMobileView('preview')}>লাইভ প্রিভিউ</button>
+      </div>
+
+      <div className={`editor-layout show-${mobileView}`}>
+        <div className="editor-pane">
           {tab === 'general' && (
             <div className="settings-group">
               <h2 className="section-title">সাধারণ তথ্য</h2>
@@ -729,7 +596,7 @@ export default function EditPage({ params }) {
           )}
 
           {tab === 'general' && (
-            <DesignCard design={design} onChange={setDesign} />
+            <PageDesignCard design={design} onChange={setDesign} />
           )}
 
           {tab === 'products' && (
@@ -767,12 +634,15 @@ export default function EditPage({ params }) {
                   >
                     <div className="sec-head">
                       <span className="drag-handle" draggable
-                        title="টেনে সরান (drag & drop)"
+                        title="টেনে ধরে উপরে-নিচে সরান"
                         aria-label="টেনে সরান"
                         onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
-                        onDragEnd={() => { setDrag(null); setDragOver(null); }}>⠿</span>
-                      <b>{i + 1}. {SECTIONS[s.type]?.name || s.type}</b>
-                      {s.hidden && <span className="active-badge off">বন্ধ আছে</span>}
+                        onDragEnd={() => { setDrag(null); setDragOver(null); }}>
+                        <span className="grip-dots" aria-hidden="true" />
+                      </span>
+                      <span className="sec-num" aria-hidden="true">{i + 1}</span>
+                      <b className="sec-name">{SECTIONS[s.type]?.name || s.type}</b>
+                      {s.hidden && <span className="active-badge off">বন্ধ আছে — পেজে দেখা যাবে না</span>}
                       <span className="sec-actions">
                         <button type="button" className="edit-btn" title="উপরে নিন" aria-label="উপরে নিন"
                           disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
@@ -785,9 +655,9 @@ export default function EditPage({ params }) {
                           <span className="sec-toggle-track" aria-hidden="true" />
                           <span className="sec-toggle-label">{s.hidden ? 'বন্ধ' : 'চালু'}</span>
                         </label>
-                        <button type="button" className="edit-btn" aria-expanded={isExpanded(i)}
+                        <button type="button" className="edit-btn sec-edit-btn" aria-expanded={isExpanded(i)}
                           onClick={() => toggleExpanded(i)}>
-                          {isExpanded(i) ? 'বন্ধ করুন' : 'এডিট করুন'}
+                          {isExpanded(i) ? 'বন্ধ করুন ▴' : '✎ এডিট করুন ▾'}
                         </button>
                         <button type="button" className="danger-btn"
                           onClick={() => {
@@ -799,16 +669,25 @@ export default function EditPage({ params }) {
                         </button>
                       </span>
                     </div>
-                    {isExpanded(i) && Object.entries(s.data || {})
+                    {isExpanded(i) && (
+                      <div className="sec-body">
+                        <p className="sec-body-hint">
+                          নিচের ঘরগুলো বদলান — শেষে নিচের <b>Save</b> বাটন চাপলেই লাইভ পেজে দেখা যাবে।
+                        </p>
+                        <div className="sec-fields">
+                          {Object.entries(s.data || {})
                       // Code-box: one combined box is the main field;
                       // the split html/css/js fields only show when
                       // they actually carry something.
                       .filter(([key, value]) => !(s.type === 'codeBox'
                         && ['html', 'css', 'js'].includes(key) && !String(value || '').trim()))
-                      .map(([key, value]) => (
-                        <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
-                          onChange={(v) => updateField(i, key, v)} />
-                      ))}
+                            .map(([key, value]) => (
+                              <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
+                                onChange={(v) => updateField(i, key, v)} />
+                            ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <InsertBar open={insertAt === i + 1}
                     onToggle={() => setInsertAt(insertAt === i + 1 ? null : i + 1)}
@@ -822,7 +701,7 @@ export default function EditPage({ params }) {
           )}
         </div>
 
-        <div className="editor-preview">
+        <div className="editor-preview editor-pane-preview">
           <div className="settings-group">
             <div className="sec-head">
               <b>লাইভ প্রিভিউ</b>
@@ -843,7 +722,9 @@ export default function EditPage({ params }) {
           Save) — sticky at the bottom on desktop and mobile alike. */}
       <div className="editor-savebar">
         <span className="editor-savebar-note">
-          {msg || errMsg || 'বদল করে Save করুন — সাথে সাথে লাইভ পেজে দেখা যাবে।'}
+          {dirty
+            ? <span className="dirty-note"><span className="dirty-dot" aria-hidden="true" />সেভ হয়নি এমন বদল আছে — Save করুন</span>
+            : (msg || errMsg || 'সব বদল সেভ আছে। বদল করলে এখান থেকে Save করুন।')}
         </span>
         <button type="button" className="cta-btn add-btn editor-save-btn" onClick={save} disabled={saving}>
           {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : '✓ Save করুন'}

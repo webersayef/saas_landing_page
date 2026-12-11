@@ -19,6 +19,7 @@ import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing } from '@/lib/settings';
 import { cleanDashboardTheme } from '@/lib/dashboard-theme';
 import { cleanPageDesign } from '@/lib/page-design';
+import { getSiteSettings, cleanSiteSettings } from '@/lib/site-settings';
 
 // Phase 13: every tenant-API response is explicitly no-store — the
 // GET lists used to ship without any Cache-Control header, so the
@@ -286,6 +287,14 @@ async function patchHandler(req, { params }) {
         // Phase 17: dashboard light/dark preference, stored on the
         // user record so it follows the account (light = default).
         mods.dashboard = { ...(mods.dashboard || {}), theme: cleanDashboardTheme(dash.theme) };
+      }
+      const site = body.modules.site;
+      if (site && typeof site === 'object') {
+        // Phase 21: site title + favicon (WordPress-style identity),
+        // stored in modules.site — no new column. Whitelisted and
+        // length-capped; unsafe favicon URLs never reach the
+        // storefront head.
+        mods.site = cleanSiteSettings(site, getSiteSettings(user));
       }
       patch.modules = mods;
     }

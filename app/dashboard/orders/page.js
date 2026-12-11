@@ -292,107 +292,99 @@ export default function OrdersPage() {
 
       {filtered.length > 0 && (
         <>
-          <div className="table-wrap">
+          {/* Phase 20 (owner): WooCommerce-style essential columns
+              only — NO horizontal scroll. Address, page, verify and
+              courier live in quick-view / order detail. */}
+          <div className="table-wrap orders-wrap">
             <table className="orders-table zebra-table">
               <thead>
                 <tr>
-                  <th>
+                  <th className="col-check">
                     <input type="checkbox" checked={allPageSelected}
                       onChange={(e) => togglePage(e.target.checked)} aria-label="এই পেজের সব সিলেক্ট" />
                   </th>
-                  <th>অর্ডার</th><th>কাস্টমার</th><th>ঠিকানা</th><th>প্রোডাক্ট</th>
-                  <th>পেজ</th><th>মোট</th><th>যাচাই</th><th>কুরিয়ার</th>
-                  <th>স্ট্যাটাস</th><th>অ্যাকশন</th>
+                  <th>অর্ডার</th><th>কাস্টমার</th><th>প্রোডাক্ট</th>
+                  <th className="col-total">মোট</th><th>স্ট্যাটাস</th><th className="col-action">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((o) => {
                   const suspect = warnPhones.has(normalizeBdPhone(o.phone || ''));
                   const isSelected = selected.includes(o.id);
+                  const items = Array.isArray(o.items) ? o.items : [];
+                  const first = items[0];
+                  const restCount = items.length - 1;
                   return (
                     <tr key={o.id} className={isSelected ? 'row-selected' : ''}>
-                      <td>
+                      <td className="col-check" data-label="সিলেক্ট">
                         <input type="checkbox" checked={isSelected}
                           onChange={(e) => toggleOne(o.id, e.target.checked)}
                           aria-label={`অর্ডার ${String(o.id).slice(0, 8)} সিলেক্ট`} />
                       </td>
-                      <td>
-                        <div><b>#{String(o.id).slice(0, 8).toUpperCase()}</b></div>
-                        <button type="button" className="edit-btn" onClick={() => setQuickId(o.id)}>
-                          কুইক ভিউ
-                        </button>
-                      </td>
-                      <td>
-                        {o.customerName}
-                        <div className="cell-sub"><a href={`tel:${o.phone}`}>{o.phone}</a></div>
+                      <td data-label="অর্ডার">
+                        <Link className="ord-id-link" href={`/dashboard/orders/${o.id}`}>
+                          #{String(o.id).slice(0, 8).toUpperCase()}
+                        </Link>
                         <div className="cell-sub">
-                          {o.createdAt ? new Date(o.createdAt).toLocaleString('bn-BD') : ''}
+                          {o.createdAt
+                            ? new Date(o.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })
+                            : ''}
                         </div>
-                      </td>
-                      <td>{o.address}</td>
-                      <td className="cell-products">
-                        {Array.isArray(o.items) && o.items.length
-                          ? o.items.map((it, i) => (
-                            <div key={i}>
-                              {it.name} × {it.quantity}
-                              {it.variant && <div className="cell-variant">{it.variant}</div>}
-                            </div>
-                          ))
-                          : `× ${o.quantity}`}
-                      </td>
-                      <td>{slugForOrder(o) ? <span className="page-tag">{slugForOrder(o)}</span> : '—'}</td>
-                      <td className="cell-total">৳{o.total}</td>
-                      <td>
-                        {suspect
-                          ? (
-                            <span className="fraud-chip"
-                              title="একই নম্বর থেকে বারবার অর্ডার বা ব্লক-লিস্টের নম্বর — কল করে যাচাই করুন">
-                              Verify
-                            </span>
-                          )
-                          : '—'}
-                      </td>
-                      <td>
-                        {o.courierStatus === 'sent' ? (
+                        {o.courierStatus === 'sent' && (
                           <span className="courier-chip ok" title={o.courierConsignmentId || ''}>
-                            {o.courierProvider}: {o.courierConsignmentId}
+                            কুরিয়ারে পাঠানো হয়েছে
                           </span>
-                        ) : (
-                          <>
-                            {o.courierStatus === 'failed' && (
-                              <div>
-                                <span className="courier-chip err" title={o.courierError || ''}>
-                                  ব্যর্থ হয়েছে
-                                </span>
-                              </div>
-                            )}
-                            <select value={providerSel[o.id] || defaultProvider}
-                              onChange={(e) => setProviderSel({ ...providerSel, [o.id]: e.target.value })}
-                              aria-label="কুরিয়ার প্রোভাইডার">
-                              <option value="steadfast">Steadfast</option>
-                              <option value="pathao">Pathao</option>
-                            </select>{' '}
-                            <button type="button" className="edit-btn" disabled={busyId === o.id}
-                              onClick={() => sendOne(o)}>
-                              {busyId === o.id ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
-                            </button>
-                          </>
+                        )}
+                        {o.courierStatus === 'failed' && (
+                          <span className="courier-chip err" title={o.courierError || ''}>
+                            কুরিয়ার ব্যর্থ
+                          </span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="কাস্টমার">
+                        <Link className="ord-name-link" href={`/dashboard/orders/${o.id}`}>
+                          {o.customerName || 'নাম নেই'}
+                        </Link>
+                        {suspect && (
+                          <span className="fraud-chip"
+                            title="একই নম্বর থেকে বারবার অর্ডার বা ব্লক-লিস্টের নম্বর — কল করে যাচাই করুন">
+                            Verify
+                          </span>
+                        )}
+                        <div className="cell-sub"><a href={`tel:${o.phone}`}>{o.phone}</a></div>
+                      </td>
+                      <td className="cell-products" data-label="প্রোডাক্ট">
+                        {first ? (
+                          <>
+                            <div>
+                              {first.name} <span className="cell-qty">× {first.quantity}</span>
+                              {first.variant && <span className="cell-variant"> ({first.variant})</span>}
+                            </div>
+                            {restCount > 0 && (
+                              <div className="cell-sub">+ আরো {restCount}টি প্রোডাক্ট</div>
+                            )}
+                          </>
+                        ) : `× ${o.quantity}`}
+                      </td>
+                      <td className="cell-total" data-label="মোট">৳{o.total}</td>
+                      <td data-label="স্ট্যাটাস">
                         <select className={`status-select st-${normalizeStatus(o.status)}`}
                           value={normalizeStatus(o.status)}
                           onChange={(e) => setStatus(o.id, e.target.value)} aria-label="স্ট্যাটাস">
-                          {ORDER_STATUSES.map((s) => (
-                            <option key={s.value} value={s.value}>{s.label}</option>
+                          {ORDER_STATUSES.map((st) => (
+                            <option key={st.value} value={st.value}>{st.label}</option>
                           ))}
                         </select>
                       </td>
-                      <td>
-                        <Link className="ord-action-link" href={`/dashboard/orders/${o.id}`}>বিস্তারিত</Link>
-                        {' | '}
-                        <Link className="ord-action-link" href={`/dashboard/orders/${o.id}/invoice`}
-                          target="_blank">ইনভয়েস</Link>
+                      <td className="col-action" data-label="অ্যাকশন">
+                        <span className="ord-actions">
+                          <button type="button" className="edit-btn" onClick={() => setQuickId(o.id)}>
+                            কুইক ভিউ
+                          </button>
+                          <Link className="ord-action-link" href={`/dashboard/orders/${o.id}`}>বিস্তারিত</Link>
+                          <Link className="ord-action-link" href={`/dashboard/orders/${o.id}/invoice`}
+                            target="_blank">ইনভয়েস</Link>
+                        </span>
                       </td>
                     </tr>
                   );
@@ -438,7 +430,27 @@ export default function OrdersPage() {
                 <div>{slugForOrder(quickOrder)
                   ? <span className="page-tag">{slugForOrder(quickOrder)}</span> : '—'}</div>
               </div>
-              <div><b>স্ট্যাটাস</b><div>{statusLabel(quickOrder.status)}</div></div>
+              <div>
+                <b>স্ট্যাটাস</b>
+                <div>
+                  <select className={`status-select st-${normalizeStatus(quickOrder.status)}`}
+                    value={normalizeStatus(quickOrder.status)}
+                    onChange={(e) => setStatus(quickOrder.id, e.target.value)} aria-label="স্ট্যাটাস">
+                    {ORDER_STATUSES.map((st) => (
+                      <option key={st.value} value={st.value}>{st.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {warnPhones.has(normalizeBdPhone(quickOrder.phone || '')) && (
+                <div>
+                  <b>যাচাই</b>
+                  <div>
+                    <span className="fraud-chip">Verify</span>{' '}
+                    একই নম্বর থেকে বারবার অর্ডার বা ব্লক-লিস্টের নম্বর — কল করে যাচাই করুন।
+                  </div>
+                </div>
+              )}
               <div>
                 <b>কুরিয়ার</b>
                 <div>
@@ -448,9 +460,25 @@ export default function OrdersPage() {
                         {quickOrder.courierProvider}: {quickOrder.courierConsignmentId}
                       </span>
                     )
-                    : quickOrder.courierStatus === 'failed'
-                      ? <span className="courier-chip err" title={quickOrder.courierError || ''}>ব্যর্থ হয়েছে</span>
-                      : 'পাঠানো হয়নি'}
+                    : (
+                      <span className="qv-courier">
+                        {quickOrder.courierStatus === 'failed' && (
+                          <span className="courier-chip err" title={quickOrder.courierError || ''}>
+                            ব্যর্থ হয়েছে{quickOrder.courierError ? `: ${quickOrder.courierError}` : ''}
+                          </span>
+                        )}
+                        <select value={providerSel[quickOrder.id] || defaultProvider}
+                          onChange={(e) => setProviderSel({ ...providerSel, [quickOrder.id]: e.target.value })}
+                          aria-label="কুরিয়ার প্রোভাইডার">
+                          <option value="steadfast">Steadfast</option>
+                          <option value="pathao">Pathao</option>
+                        </select>
+                        <button type="button" className="edit-btn" disabled={busyId === quickOrder.id}
+                          onClick={() => sendOne(quickOrder)}>
+                          {busyId === quickOrder.id ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
+                        </button>
+                      </span>
+                    )}
                 </div>
               </div>
             </div>

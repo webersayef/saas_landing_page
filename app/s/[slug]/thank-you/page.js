@@ -1,8 +1,17 @@
 import { notFound } from 'next/navigation';
 import { getPageBySlug, getUserById } from '@/lib/store';
 import ThankYou from '@/components/ThankYou';
+import { storefrontMetadata } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
+
+// Phase 21: same site title + favicon as the landing page itself.
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const page = await getPageBySlug(slug);
+  const owner = page ? await getUserById(page.userId) : null;
+  return storefrontMetadata(page, owner);
+}
 
 // Post-order thank-you (Phase 10 — the demo's /thank-you adapted
 // to SaaS routing): /s/<slug>/thank-you on the root domain, and

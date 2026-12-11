@@ -5,10 +5,20 @@
 //   ধাপ ১: পেজের টাইটেল   ধাপ ২: প্রোডাক্ট অ্যাটাচ (ঐচ্ছিক)
 //   ধাপ ৩: টেমপ্লেট সিলেক্ট   ধাপ ৪: ✓ Save করুন → পেজ তৈরি → এডিটর
 // Template cards only SELECT now; nothing is created until Save.
+//
+// Phase 20 — owner: template preview images did not show (empty
+// lavender boxes + alt text in his capture; the files return 200,
+// the lazy-loaded <img> never fired). Thumbnails now load EAGERLY
+// in a fixed aspect-ratio frame, fade in, and an onError fallback
+// (brand-gradient panel with the template name) means a card can
+// never look broken. The whole flow is reorganised for a
+// non-technical Bangla user: numbered step cards, big template
+// cards with an unmistakable selected state, live link preview.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TEMPLATES } from '@/lib/templates';
+import { previewSlug, suggestEnglishSlug, isAsciiSlug, subdomainHost } from '@/lib/page-links';
 import { BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
@@ -19,6 +29,56 @@ async function api(path, opts) {
 }
 
 const STEPS = ['টাইটেল', 'প্রোডাক্ট', 'টেমপ্লেট', 'Save'];
+
+// Phase 21: slug preview/suggestion helpers live in lib/page-links
+// (display only — the server stays the source of truth).
+
+// One numbered step card: gradient number circle (✓ when done),
+// Baloo heading, optional plain-language hint.
+function StepCard({ num, title, hint, done, children }) {
+  return (
+    <section className={`settings-group step-card${done ? ' step-done' : ''}`}>
+      <header className="step-head">
+        <span className="step-num" aria-hidden="true">{done ? '✓' : num}</span>
+        <div>
+          <h2 className="step-title">ধাপ {num} — {title}</h2>
+          {hint && <p className="settings-note">{hint}</p>}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// Template screenshot with a never-broken guarantee: eager load,
+// fade-in, and a gradient name panel if the image ever fails.
+function TemplateThumb({ template }) {
+  const [state, setState] = useState('loading'); // loading | ok | error
+  return (
+    <div className="tpl-thumb">
+      {state !== 'error' ? (
+        <img
+          src={`/template-thumbs/${template.id}.png`}
+          alt={`${template.name} টেমপ্লেটের স্ক্রিনশট`}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className={state === 'ok' ? 'tpl-img is-loaded' : 'tpl-img'}
+          ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && state === 'loading') setState('ok'); }}
+          onLoad={() => setState('ok')}
+          onError={() => setState('error')}
+        />
+      ) : (
+        <div className="tpl-thumb-fallback" aria-hidden="true">
+          <span className="tpl-fallback-mark">F</span>
+          <b>{template.name}</b>
+          <span>প্রিভিউ বাটনে পুরো পেজটি দেখুন</span>
+        </div>
+      )}
+      {template.isNew && <span className="tpl-new-badge">নতুন</span>}
+    </div>
+  );
+}
 
 export default function NewPagePage() {
   const router = useRouter();
@@ -39,15 +99,22 @@ export default function NewPagePage() {
 
   const selected = TEMPLATES.find((t) => t.id === selectedId) || TEMPLATES[0];
   const selectedProduct = products.find((p) => p.id === form.productId) || null;
+  const hasTitle = !!form.title.trim();
   // Which step the owner is on, for the progress strip: title first,
   // then template is always pre-selected, so Save is reachable as
   // soon as a title exists.
-  const currentStep = form.title.trim() ? 4 : 1;
+  const currentStep = hasTitle ? 4 : 1;
+  // Phase 21: live subdomain preview + English-slug guidance. A
+  // Bangla slug works but renders as ugly punycode (xn--…) in the
+  // browser, so steer the owner to an English link name up front.
+  const previewedSlug = previewSlug(form.title, form.slug);
+  const slugIsAscii = isAsciiSlug(previewedSlug);
+  const suggestion = suggestEnglishSlug(form.title);
 
   async function save() {
     setMsg('');
     setErrMsg('');
-    if (!form.title.trim()) {
+    if (!hasTitle) {
       setErrMsg('আগে পেজের টাইটেল লিখুন (ধাপ ১), তারপর Save করুন।');
       titleRef.current?.focus();
       titleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -68,7 +135,7 @@ export default function NewPagePage() {
       // Phase 13: a failed create always shows the server's error.
       return setErrMsg(data.error || 'পেজ তৈরি করা যায়নি। আবার চেষ্টা করুন।');
     }
-    setMsg(`Save হয়েছে! লাইভ লিংক: /s/${data.page.slug} — এডিটরে নিয়ে যাচ্ছি…`);
+    setMsg(`Save হয়েছে! আপনার লিংক: ${subdomainHost(data.page.slug)} — এডিটরে নিয়ে যাচ্ছি…`);
     // Land straight on the sections tab: drag/toggle/add/edit there.
     router.push(`/dashboard/pages/${data.page.id}/edit?tab=sections`);
   }
@@ -79,6 +146,11 @@ export default function NewPagePage() {
         <h1 className="page-title">নতুন ল্যান্ডিং পেজ</h1>
         <Link className="dash-btn alt" href="/dashboard/pages">← পেজের তালিকা</Link>
       </div>
+      <p className="settings-note newpage-intro">
+        মাত্র ৪টি সহজ ধাপ — টাইটেল লিখুন, চাইলে প্রোডাক্ট বাছুন, পছন্দের
+        টেমপ্লেটে ক্লিক করুন, শেষে বড় <b>Save</b> বাটন চাপুন। পেজ তৈরি হয়ে
+        এডিটরে খুলে যাবে, সেখান থেকে সব বদলাতে পারবেন।
+      </p>
 
       <ol className="flow-steps" aria-label="পেজ তৈরির ধাপ">
         {STEPS.map((label, i) => (
@@ -89,91 +161,105 @@ export default function NewPagePage() {
         ))}
       </ol>
 
-      <div className="settings-group">
-        <h2 className="section-title">ধাপ ১ — পেজের টাইটেল</h2>
+      <StepCard num={1} title="পেজের টাইটেল" done={hasTitle}
+        hint="কাস্টমার পেজে এই নামটাই দেখবে — আপনার শপ বা প্রোডাক্টের নাম লিখুন।">
         <div className="form-grid">
           <div className="field">
             <label htmlFor="new-page-title">পেজের টাইটেল / শপের নাম *</label>
             <input id="new-page-title" ref={titleRef} value={form.title}
+              className="step-title-input"
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="যেমন: আমার অর্গানিক শপ" />
           </div>
           <div className="field">
-            <label htmlFor="new-page-slug">লিংকের নাম (স্লাগ) — খালি রাখলে টাইটেল থেকে তৈরি হবে</label>
+            <label htmlFor="new-page-slug">লিংকের নাম — ইংরেজিতে লিখুন (যেমন: hijab)</label>
             <input id="new-page-slug" value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              placeholder="my-shop" />
+              placeholder="hijab" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            {suggestion && form.slug.trim() !== suggestion && (
+              <button type="button" className="slug-suggest-btn"
+                onClick={() => setForm({ ...form, slug: suggestion })}>
+                সাজেশন বসান: <b>{suggestion}</b>
+              </button>
+            )}
           </div>
         </div>
-      </div>
-
-      <div className="settings-group">
-        <h2 className="section-title">ধাপ ২ — প্রোডাক্ট অ্যাটাচ করুন (ঐচ্ছিক)</h2>
-        <p className="settings-note">
-          প্রোডাক্ট বাছলে টেমপ্লেটের দাম/ছবি ওই প্রোডাক্ট থেকেই বসবে। পরে
-          এডিটর থেকেও প্রোডাক্ট যোগ/বদল করা যাবে।
+        <p className={`slug-preview${slugIsAscii ? ' slug-ok' : ' slug-bad'}`}>
+          <svg className="inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> আপনার ফ্রি সাবডোমেইন লিংক হবে:{' '}
+          <b>{subdomainHost(previewedSlug)}</b>
+          {slugIsAscii
+            ? ' — সুন্দর লিংক, কাস্টমারকে এটাই দেবেন।'
+            : ' — সতর্কতা: লিংকের নাম বাংলায় হলে ব্রাউজারে সাবডোমেইন কুৎসিত (xn--…) দেখাবে। উপরে ইংরেজিতে লিখুন, যেমন hijab — তাহলে hijab.funnelbd.com-এর মতো সুন্দর লিংক পাবেন।'}
         </p>
-        <div className="field">
-          <label htmlFor="new-page-product">প্রোডাক্ট</label>
-          <select id="new-page-product" value={form.productId}
-            onChange={(e) => setForm({ ...form, productId: e.target.value })}>
-            <option value="">— প্রোডাক্ট ছাড়া (পরে যোগ করবো) —</option>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.name} (৳{p.price})</option>)}
-          </select>
-          {products.length === 0 && (
-            <p className="settings-note">
-              এখনো কোনো প্রোডাক্ট নেই — <Link href="/dashboard/products/new">আগে প্রোডাক্ট যোগ করুন</Link>,
-              অথবা প্রোডাক্ট ছাড়াই পেজ Save করে পরে অ্যাটাচ করুন।
-            </p>
-          )}
-        </div>
-      </div>
+      </StepCard>
 
-      <div className="settings-group">
-        <h2 className="section-title">ধাপ ৩ — টেমপ্লেট সিলেক্ট করুন</h2>
-        <p className="settings-note">
-          কার্ডে ক্লিক করলেই সিলেক্ট হবে (এখনই পেজ তৈরি হবে না)। তারপর নিচের
-          বড় <b>Save</b> বাটনে পেজ তৈরি হবে।
-        </p>
-        <div className="tpl-pick-grid">
-          {TEMPLATES.map((t) => (
-            <div key={t.id} role="button" tabIndex={0} aria-pressed={selectedId === t.id}
-              className={`tpl-pick${selectedId === t.id ? ' selected' : ''}`}
-              onClick={() => setSelectedId(t.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(t.id); }
-              }}>
-              <div className="tpl-pick-thumb">
-                <img src={`/template-thumbs/${t.id}.png`} alt={`${t.name} টেমপ্লেটের স্ক্রিনশট`} loading="lazy" />
-              </div>
-              <div className="tpl-pick-body">
-                <b>{t.name}</b>
-                {t.isNew && <span className="chip chip-ok">নতুন</span>}
-                <p>{t.description}</p>
-              </div>
-              <div className="tpl-pick-actions">
-                <a className="dash-btn alt" href={`/preview/${t.id}`} target="_blank" rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}>
-                  প্রিভিউ দেখুন
-                </a>
-                <span className={`tpl-select-state${selectedId === t.id ? ' on' : ''}`}>
-                  {selectedId === t.id ? '✓ সিলেক্ট হয়েছে' : 'সিলেক্ট করুন'}
-                </span>
-              </div>
-            </div>
-          ))}
+      <StepCard num={2} title="প্রোডাক্ট অ্যাটাচ করুন (ঐচ্ছিক)" done={!!selectedProduct}
+        hint="প্রোডাক্ট বাছলে টেমপ্লেটের দাম ও ছবি ওই প্রোডাক্ট থেকেই বসবে। না বাছলেও চলবে — পরে এডিটর থেকে যোগ করা যাবে।">
+        {products.length > 0 ? (
+          <div className="field">
+            <label htmlFor="new-page-product">প্রোডাক্ট বাছুন</label>
+            <select id="new-page-product" value={form.productId}
+              onChange={(e) => setForm({ ...form, productId: e.target.value })}>
+              <option value="">— প্রোডাক্ট ছাড়া (পরে যোগ করবো) —</option>
+              {products.map((p) => <option key={p.id} value={p.id}>{p.name} (৳{p.price})</option>)}
+            </select>
+            {selectedProduct && (
+              <p className="picked-chip">
+                ✓ <b>{selectedProduct.name}</b> — ৳{selectedProduct.price} এই পেজে বিক্রি হবে
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="step-empty">
+            <p>এখনো কোনো প্রোডাক্ট যোগ করা হয়নি।</p>
+            <Link className="dash-btn alt" href="/dashboard/products/new">＋ আগে প্রোডাক্ট যোগ করুন</Link>
+            <p className="settings-note">অথবা প্রোডাক্ট ছাড়াই পেজ Save করে পরে অ্যাটাচ করুন — কোনো সমস্যা নেই।</p>
+          </div>
+        )}
+      </StepCard>
+
+      <StepCard num={3} title="টেমপ্লেট সিলেক্ট করুন" done
+        hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে কার্ডের ছবির উপর ‘প্রিভিউ দেখুন’ চাপুন — নতুন ট্যাবে খুলবে।">
+        <div className="tpl-grid" role="group" aria-label="টেমপ্লেট বাছুন">
+          {TEMPLATES.map((t) => {
+            const isSel = selectedId === t.id;
+            return (
+              <article key={t.id}
+                className={`tpl-card${isSel ? ' selected' : ''}`}
+                onClick={() => setSelectedId(t.id)}>
+                <div className="tpl-thumb-wrap">
+                  <TemplateThumb template={t} />
+                  {isSel && <span className="tpl-check" aria-hidden="true">✓</span>}
+                  <a className="tpl-preview-btn" href={`/preview/${t.id}`}
+                    target="_blank" rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}>
+                    <svg className="inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> প্রিভিউ দেখুন
+                  </a>
+                </div>
+                <div className="tpl-body">
+                  <h3>{t.name}</h3>
+                  <p>{t.description}</p>
+                </div>
+                <button type="button" aria-pressed={isSel}
+                  className={`tpl-select-btn${isSel ? ' on' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); setSelectedId(t.id); }}>
+                  {isSel ? '✓ সিলেক্ট হয়েছে' : 'এই টেমপ্লেটটি সিলেক্ট করুন'}
+                </button>
+              </article>
+            );
+          })}
         </div>
-      </div>
+      </StepCard>
 
       {msg && <p className="save-ok">{msg}</p>}
       {errMsg && <p className="form-error">{errMsg}</p>}
 
       {/* ধাপ ৪ — explicit, sticky Save bar: visible on desktop and
           mobile without scrolling to hunt for it. */}
-      <div className="editor-savebar">
+      <div className="editor-savebar newpage-savebar">
         <span className="editor-savebar-note">
           <b>ধাপ ৪ — Save:</b>{' '}
-          {form.title.trim() ? `“${form.title.trim()}”` : 'টাইটেল বাকি'}
+          {hasTitle ? `“${form.title.trim()}”` : 'টাইটেল বাকি আছে'}
           {' · '}{selectedProduct ? selectedProduct.name : 'প্রোডাক্ট ছাড়া'}
           {' · '}{selected.name}
         </span>

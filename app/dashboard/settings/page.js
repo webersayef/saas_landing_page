@@ -11,6 +11,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getIncompleteSettings, DEFAULT_WHATSAPP_TEMPLATE } from '@/lib/incomplete';
 import { getDashboardTheme } from '@/lib/dashboard-theme';
+import { getSiteSettings } from '@/lib/site-settings';
+import MediaPicker from '@/components/MediaPicker';
 import {
   loadSettingsUser, useSettingsSave, SaveFeedback, SettingsLoadError,
   secretPlaceholder,
@@ -38,6 +40,9 @@ const MOVED_AREAS = [
 export default function SettingsPage() {
   const [tab, setTab] = useState('general');
   const [shopName, setShopName] = useState(null);
+  const [siteTitle, setSiteTitle] = useState('');
+  const [faviconUrl, setFaviconUrl] = useState('');
+  const [faviconPickerOpen, setFaviconPickerOpen] = useState(false);
   const [theme, setTheme] = useState('light');
   const [inc, setInc] = useState(null);
   const [telegramTokenSet, setTelegramTokenSet] = useState(false);
@@ -49,6 +54,9 @@ export default function SettingsPage() {
     try {
       const user = await loadSettingsUser();
       setShopName(user.shopName || '');
+      const site = getSiteSettings(user);
+      setSiteTitle(site.title);
+      setFaviconUrl(site.faviconUrl);
       setTheme(getDashboardTheme(user));
       setInc({ ...getIncompleteSettings(user), telegramBotToken: '' });
       setTelegramTokenSet(!!user.incompleteTelegramTokenSet);
@@ -65,8 +73,16 @@ export default function SettingsPage() {
 
   async function saveGeneral(e) {
     e.preventDefault();
-    const user = await save({ shopName });
-    if (user) setShopName(user.shopName || '');
+    const user = await save({
+      shopName,
+      modules: { site: { title: siteTitle, faviconUrl } },
+    });
+    if (user) {
+      setShopName(user.shopName || '');
+      const site = getSiteSettings(user);
+      setSiteTitle(site.title);
+      setFaviconUrl(site.faviconUrl);
+    }
   }
 
   async function chooseTheme(next) {
@@ -132,6 +148,52 @@ export default function SettingsPage() {
                 onChange={(e) => setShopName(e.target.value)}
               />
             </div>
+
+            <h2 className="section-title">সাইট সেটিংস (টাইটেল ও ফেভিকন)</h2>
+            <p className="settings-note">
+              WordPress-এর মতো — কাস্টমার আপনার পেজ খুললে ব্রাউজারের ট্যাবে এই
+              টাইটেল আর ছোট্ট আইকন (ফেভিকন) দেখাবে। সব পেজেই প্রযোজ্য হবে।
+            </p>
+            <div className="field">
+              <label htmlFor="site-title">সাইটের টাইটেল</label>
+              <input
+                id="site-title"
+                value={siteTitle}
+                onChange={(e) => setSiteTitle(e.target.value)}
+                placeholder="যেমন: আমার শপ — সারা দেশে ক্যাশ অন ডেলিভারি"
+                maxLength={120}
+              />
+              <p className="settings-note">
+                খালি রাখলে প্রতিটি পেজের নিজের টাইটেলই ট্যাবে দেখাবে।
+              </p>
+            </div>
+            <div className="field">
+              <label>ফেভিকন (ট্যাবের ছোট্ট আইকন)</label>
+              <div className="favicon-row">
+                {faviconUrl ? (
+                  <img className="favicon-preview" src={faviconUrl} alt="ফেভিকন প্রিভিউ" />
+                ) : (
+                  <span className="favicon-preview favicon-empty" aria-hidden="true">F</span>
+                )}
+                <button type="button" className="edit-btn"
+                  onClick={() => setFaviconPickerOpen(true)}>
+                  {faviconUrl ? 'ফেভিকন বদলান' : 'মিডিয়া থেকে ফেভিকন বাছুন'}
+                </button>
+                {faviconUrl && (
+                  <button type="button" className="danger-btn"
+                    onClick={() => setFaviconUrl('')}>
+                    ফেভিকন সরান
+                  </button>
+                )}
+              </div>
+              <p className="settings-note">
+                বর্গাকার (square) ছবি ভালো দেখাবে — যেমন আপনার লোগো। নতুন ছবি
+                আপলোডও করা যাবে মিডিয়া পিকার থেকেই।
+              </p>
+              <MediaPicker open={faviconPickerOpen}
+                onClose={() => setFaviconPickerOpen(false)}
+                onPick={(urls) => { if (urls[0]) setFaviconUrl(urls[0]); }} />
+            </div>
             <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
             <p>
               <button type="submit" className="cta-btn add-btn" disabled={saving}>
@@ -141,12 +203,12 @@ export default function SettingsPage() {
           </form>
 
           <section className="settings-group">
-            <h2 className="section-title">ড্যাশবোর্ড থিম</h2>
+            <h2 className="section-title">মেনু থিম</h2>
             <p className="settings-note">
-              হালকা থিমই ডিফল্ট। ডার্ক বাছলে পুরো ড্যাশবোর্ড কালো থিমে বদলে যাবে —
-              পছন্দটি আপনার অ্যাকাউন্টে সেভ থাকবে।
+              হালকা মেনুই ডিফল্ট। ডার্ক বাছলে শুধু বামপাশের মেনু প্যানেলটাই ডার্ক হবে —
+              বাকি স্ক্রিন আগের মতোই সাদা থাকবে। পছন্দটি আপনার অ্যাকাউন্টে সেভ থাকবে।
             </p>
-            <div className="theme-toggle" role="group" aria-label="ড্যাশবোর্ড থিম">
+            <div className="theme-toggle" role="group" aria-label="মেনু থিম">
               <button type="button" disabled={saving}
                 className={`theme-option theme-option-light${theme === 'light' ? ' active' : ''}`}
                 aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')}>

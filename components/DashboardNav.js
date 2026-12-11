@@ -54,6 +54,12 @@ export default function DashboardNav({
   const pathname = usePathname() || '';
   const searchParams = useSearchParams();
   const currentPage = searchParams?.get('page') || '';
+  const currentTab = searchParams?.get('tab') || '';
+  // In-page tab switches use history.replaceState (no RSC refetch /
+  // skeleton flash), which useSearchParams cannot see — the pages
+  // screen broadcasts the change so the submenu highlight follows.
+  const [tabOverride, setTabOverride] = useState(null);
+  const effectiveTab = tabOverride ?? currentTab;
   const [collapsed, setCollapsedState] = useState(false);
   const [openKey, setOpenKey] = useState(null);
   const [tip, setTip] = useState(null);
@@ -70,8 +76,10 @@ export default function DashboardNav({
           label: 'ল্যান্ডিং পেজসমূহ',
           icon: IconPages,
           children: [
-            { href: '/dashboard/pages', label: 'সব পেজ' },
+            { href: '/dashboard/pages', label: 'সব পেজ', tab: 'pages' },
             { href: '/dashboard/pages/new', label: 'নতুন পেজ (টেমপ্লেট)' },
+            { href: '/dashboard/pages?tab=style', label: 'স্টাইল', tab: 'style' },
+            { href: '/dashboard/pages?tab=domain', label: 'ডোমেইন কানেক্ট', tab: 'domain' },
           ],
         },
         { key: 'site', href: '/', label: 'সাইট দেখুন', icon: IconSite, external: true },
@@ -152,6 +160,11 @@ export default function DashboardNav({
       return pathname === '/dashboard/orders' && currentPage === (child.page || '');
     }
     const base = child.href.split('?')[0];
+    if (item.key === 'pages' && child.tab) {
+      // Phase 21: tab children light up only on their own tab
+      // (no ?tab= means the default পেজসমূহ tab).
+      return pathname === '/dashboard/pages' && (effectiveTab || 'pages') === child.tab;
+    }
     if (base === '/dashboard/products' || base === '/dashboard/pages' || base === '/dashboard/courier') {
       return pathname === base;
     }
@@ -175,7 +188,7 @@ export default function DashboardNav({
     return null;
     // childActive reads pathname/currentPage from closure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sections, pathname, currentPage]);
+  }, [sections, pathname, currentPage, effectiveTab]);
 
   // Default expanded; a previously saved collapse state is restored
   // (owner's code: localStorage 'sb-collapsed').
@@ -193,6 +206,13 @@ export default function DashboardNav({
     return () => window.removeEventListener('funnelbd:dashboard-theme', onTheme);
   }, []);
 
+  useEffect(() => {
+    const onTab = (e) => setTabOverride(e.detail || 'pages');
+    window.addEventListener('funnelbd:pages-tab', onTab);
+    return () => window.removeEventListener('funnelbd:pages-tab', onTab);
+  }, []);
+  useEffect(() => { setTabOverride(null); }, [pathname, currentTab]);
+
   // Keep the active section's submenu open when navigating.
   useEffect(() => {
     if (activeParentKey) setOpenKey(activeParentKey);
@@ -206,7 +226,11 @@ export default function DashboardNav({
     }
   }
 
-  function onParentClick(item) {
+  // Phase 20 (owner): clicking the parent label navigates straight
+  // to its default page (অর্ডারসমূহ → সব অর্ডার, প্রোডাক্ট → সব
+  // প্রোডাক্ট, ল্যান্ডিং পেজসমূহ → সব পেজ, কুরিয়ার → কুরিয়ার হাব).
+  // Only the chevron toggles the submenu accordion.
+  function onChevronClick(item) {
     if (collapsed) {
       setCollapsed(false);
       setOpenKey(item.key);
@@ -276,21 +300,33 @@ export default function DashboardNav({
         key={item.key}
         className={`sb-item${open ? ' open' : ''}${active ? ' has-active' : ''}`}
       >
-        <button
-          type="button"
+        <div
           className="sb-link has-sub"
-          aria-expanded={open}
-          onClick={() => onParentClick(item)}
           onMouseEnter={(e) => showTip(e, item.label)}
           onMouseLeave={() => setTip(null)}
-          onFocus={(e) => showTip(e, item.label)}
-          onBlur={() => setTip(null)}
         >
-          <Icon size={20} className="ico" />
-          <span className="txt">{item.label}</span>
-          {renderBadge(item)}
-          <IconChevronRight size={16} className="sb-chevron" />
-        </button>
+          <Link
+            href={item.href}
+            className="sb-parent"
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+            onFocus={(e) => showTip(e, item.label)}
+            onBlur={() => setTip(null)}
+          >
+            <Icon size={20} className="ico" />
+            <span className="txt">{item.label}</span>
+            {renderBadge(item)}
+          </Link>
+          <button
+            type="button"
+            className="sb-chevron-btn"
+            aria-expanded={open}
+            aria-label={`${item.label} সাবমেনু ${open ? 'বন্ধ করুন' : 'খুলুন'}`}
+            onClick={() => onChevronClick(item)}
+          >
+            <IconChevronRight size={16} className="sb-chevron" />
+          </button>
+        </div>
         <div className="sb-sub">
           <div className="sb-sub-inner">
             <ul className="sb-sub-list">
