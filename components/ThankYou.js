@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { thankYouSummaryFor } from '@/lib/checkout';
+import { dataLayerFlags, purchaseDataLayerEvent } from '@/lib/data-layer';
 
 // Thank-you view (Phase 10, the demo's /thank-you model): the
 // order form stashed the SERVER-built summary in sessionStorage
@@ -9,7 +10,10 @@ import { thankYouSummaryFor } from '@/lib/checkout';
 // renders ONLY when its slug matches this page — another shop's
 // leftover is never shown, and nothing is fetched by order id, so
 // no customer's order can be enumerated from this route.
-export default function ThankYou({ slug, shopName, pixelId }) {
+export default function ThankYou({
+  slug, shopName, pixelId, purchaseMode = 'instant', gtmId = '',
+  gtmDataLayer = false, gtmOrderDataLayer = false, tiktokPixelId = '',
+}) {
   const [order, setOrder] = useState(undefined); // undefined = loading
   const [backHref, setBackHref] = useState(`/s/${slug}`);
 
@@ -23,14 +27,39 @@ export default function ThankYou({ slug, shopName, pixelId }) {
     } catch { /* storage unavailable — fallback view */ }
     const summary = thankYouSummaryFor(raw, slug);
     setOrder(summary);
-    // Pixel Purchase (demo parity): fire once for this order, the
-    // order id doubling as the event id. Inert without a pixel.
-    if (summary && pixelId && typeof window.fbq === 'function') {
-      try {
-        window.fbq('track', 'Purchase', {
-          value: summary.total, currency: 'BDT',
-        }, { eventID: summary.orderId });
-      } catch { /* pixel blocked — the order already stands */ }
+    // Phase 22 purchase mode: 'instant' fires browser Purchase here
+    // (eventID = order id, deduplicated against the server CAPI
+    // twin); 'confirmed' fires NOTHING here — the server sends
+    // Purchase only when the seller confirms the order (owner's
+    // WordPress logic). GTM dataLayer + TikTok follow the same rule.
+    if (summary && purchaseMode !== 'confirmed') {
+      if (pixelId && typeof window.fbq === 'function') {
+        try {
+          window.fbq('track', 'Purchase', {
+            value: summary.total, currency: 'BDT',
+          }, { eventID: summary.orderId });
+        } catch { /* pixel blocked — the order already stands */ }
+      }
+      if (tiktokPixelId && window.ttq && typeof window.ttq.track === 'function') {
+        try {
+          window.ttq.track('CompletePayment', {
+            value: summary.total, currency: 'BDT',
+            content_type: 'product', quantity: summary.items?.length || 1,
+          }, { event_id: summary.orderId });
+        } catch { /* blocked — order stands */ }
+      }
+      // Phase 23: GTM purchase data only when the seller enabled
+      // both the data layer and the order data layer in the GTM tab.
+      const dl = dataLayerFlags({
+        gtmEnabled: Boolean(gtmId), gtmDataLayer, gtmOrderDataLayer,
+      });
+      if (gtmId && dl.order) {
+        try {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ ecommerce: null });
+          window.dataLayer.push(purchaseDataLayerEvent(summary));
+        } catch { /* blocked — order stands */ }
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);

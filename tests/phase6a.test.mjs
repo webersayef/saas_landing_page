@@ -292,12 +292,19 @@ test('6a courier: unconfigured tenant gets a clear Bangla error, written back as
     userId: user.id, pageId: null, productId: null, customerName: 'জামাল',
     phone: '01612345678', address: 'খুলনা', quantity: 1, total: 300,
   });
+  // Phase 23: not enabled at all → "চালু করা নেই" guidance.
   const res = await courier.sendOrderToCourier(order, 'steadfast', {});
   assert.equal(res.ok, false);
-  assert.ok(res.error.includes('Steadfast সেটআপ সম্পূর্ণ নয়'));
+  assert.ok(res.error.includes('Steadfast চালু করা নেই'));
   const saved = await store.getOrderByIdForUser(order.id, user.id);
   assert.equal(saved.courierStatus, 'failed');
-  assert.ok(saved.courierError.includes('সেটআপ সম্পূর্ণ নয়'));
+  assert.ok(saved.courierError.includes('চালু করা নেই'));
+  // Enabled but credentials missing → setup-incomplete guidance.
+  const res2 = await courier.sendOrderToCourier(order, 'steadfast', {
+    enabledProviders: { steadfast: true },
+  });
+  assert.equal(res2.ok, false);
+  assert.ok(res2.error.includes('Steadfast সেটআপ সম্পূর্ণ নয়'));
 });
 
 test('6a courier: provider API failure is written back with its message', async () => {

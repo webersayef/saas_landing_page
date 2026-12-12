@@ -18,8 +18,17 @@ import { getSubscriptionStatus } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing } from '@/lib/settings';
 import { cleanDashboardTheme } from '@/lib/dashboard-theme';
+import { cleanDashboardLanguage } from '@/lib/i18n';
 import { cleanPageDesign } from '@/lib/page-design';
 import { getSiteSettings, cleanSiteSettings } from '@/lib/site-settings';
+import {
+  getMarketingSettings, cleanMarketingSettings, sendCapiTestEvent,
+  maybeSendConfirmedPurchase, sendTikTokTestEvent,
+} from '@/lib/marketing';
+import { getOrderByIdForUser } from '@/lib/store';
+import { normalizeStatus } from '@/lib/order-status';
+import { cleanCourierEnabledProviders } from '@/lib/integration-settings';
+import { maybeAutoSendCourier } from '@/lib/courier';
 
 // Phase 13: every tenant-API response is explicitly no-store — the
 // GET lists used to ship without any Cache-Control header, so the
@@ -140,6 +149,20 @@ async function postHandler(req, { params }) {
     if (!v.ok) return err(v.error);
     return J({ product: await createProduct({ userId: user.id, ...v.product }) });
   }
+  if (resource === 'marketing-test') {
+    // Phase 22: send a Meta test Purchase (test_event_code) so the
+    // seller can verify Pixel ID + Access Token in Events Manager.
+    try {
+      if (body.provider === 'tiktok') {
+        await sendTikTokTestEvent(user, body.testEventCode);
+        return J({ ok: true, message: 'টেস্ট ইভেন্ট পাঠানো হয়েছে — TikTok Events Manager-এর Test Events-এ দেখুন।' });
+      }
+      await sendCapiTestEvent(user, body.testEventCode);
+      return J({ ok: true, message: 'টেস্ট ইভেন্ট পাঠানো হয়েছে — Meta Events Manager-এর Test Events-এ দেখুন।' });
+    } catch (e) {
+      return err(e.message || 'টেস্ট ইভেন্ট পাঠানো যায়নি।');
+    }
+  }
   if (resource === 'wallet') {
     // Deposit request (bKash/Nagad + TrxID) — super admin approves.
     if (!body.amount || Number(body.amount) <= 0 || !body.trxId || !body.method) {
@@ -203,8 +226,23 @@ async function patchHandler(req, { params }) {
     return product ? J({ product }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
   }
   if (resource === 'orders') {
+    const before = body.id ? await getOrderByIdForUser(String(body.id), user.id) : null;
     const order = await updateOrderStatusForUser(body.id, user.id, String(body.status || 'pending'));
-    return order ? J({ order }) : err('অর্ডার পাওয়া যায়নি।', 404);
+    if (!order) return err('অর্ডার পাওয়া যায়নি।', 404);
+    // Phase 22 confirmed-purchase mode: first arrival at processing
+    // (the seller's confirm) fires the server CAPI Purchase, once.
+    // Bulk status changes loop through this same PATCH, so they are
+    // covered. Never blocks the status change itself.
+    const confirmedNow = normalizeStatus(order.status) === 'processing'
+      && !['processing', 'shipped', 'delivered', 'completed']
+        .includes(normalizeStatus(before?.status));
+    if (confirmedNow) {
+      await maybeSendConfirmedPurchase(user, order).catch(() => {});
+      // Phase 23: auto-send to the default courier on confirm, when
+      // the seller enabled it in Courier Integration.
+      await maybeAutoSendCourier(user, order).catch(() => {});
+    }
+    return J({ order });
   }
   if (resource === 'incomplete') {
     // Discard / restore only — 'converted' is terminal (set by the
@@ -224,11 +262,34 @@ async function patchHandler(req, { params }) {
     if (body.courier && typeof body.courier === 'object') {
       // Credentials are masked in API responses, so an empty submitted
       // credential means "unchanged" — never wipe a saved secret with
-      // the masked empty string. Non-credential fields save as given.
+      // the masked empty string. Phase 23: whitelisted keys only, and
+      // enabledProviders merges per provider so saving one courier
+      // tab can never reset another tab's enable state.
       const merged = { ...(user.courier || {}) };
-      for (const [k, v] of Object.entries(body.courier)) {
+      const COURIER_KEYS = [
+        ...COURIER_CREDENTIAL_KEYS,
+        'pathaoStoreId', 'pathaoDefaultCityId', 'pathaoDefaultZoneId',
+        'pathaoDefaultAreaId', 'redxPickupStoreId', 'redxDefaultAreaId',
+        'redxDefaultAreaName', 'note',
+      ];
+      for (const k of COURIER_KEYS) {
+        if (!(k in body.courier)) continue;
+        const v = body.courier[k];
         if (COURIER_CREDENTIAL_KEYS.includes(k) && (v === '' || v == null)) continue;
-        merged[k] = typeof v === 'string' ? v.trim() : v;
+        merged[k] = String(v ?? '').trim().slice(0, k === 'note' ? 1000 : 500);
+      }
+      if ('enabledProviders' in body.courier) {
+        merged.enabledProviders = cleanCourierEnabledProviders(
+          body.courier.enabledProviders, merged.enabledProviders,
+        );
+      }
+      if ('defaultProvider' in body.courier) {
+        merged.defaultProvider = ['steadfast', 'pathao', 'redx']
+          .includes(body.courier.defaultProvider)
+          ? body.courier.defaultProvider : '';
+      }
+      if ('autoSendOnConfirm' in body.courier) {
+        merged.autoSendOnConfirm = Boolean(body.courier.autoSendOnConfirm);
       }
       patch.courier = merged;
     }
@@ -283,10 +344,14 @@ async function patchHandler(req, { params }) {
         mods.incomplete = next;
       }
       const dash = body.modules.dashboard;
-      if (dash && typeof dash === 'object' && 'theme' in dash) {
-        // Phase 17: dashboard light/dark preference, stored on the
-        // user record so it follows the account (light = default).
-        mods.dashboard = { ...(mods.dashboard || {}), theme: cleanDashboardTheme(dash.theme) };
+      if (dash && typeof dash === 'object' && ('theme' in dash || 'language' in dash)) {
+        // Phase 17/24: dashboard menu-theme + language preferences,
+        // stored on the user record so they follow the account
+        // (light menu + Bangla = defaults). Partial: saving one
+        // never wipes the other.
+        mods.dashboard = { ...(mods.dashboard || {}) };
+        if ('theme' in dash) mods.dashboard.theme = cleanDashboardTheme(dash.theme);
+        if ('language' in dash) mods.dashboard.language = cleanDashboardLanguage(dash.language);
       }
       const site = body.modules.site;
       if (site && typeof site === 'object') {
@@ -295,6 +360,13 @@ async function patchHandler(req, { params }) {
         // length-capped; unsafe favicon URLs never reach the
         // storefront head.
         mods.site = cleanSiteSettings(site, getSiteSettings(user));
+      }
+      const mkt = body.modules.marketing;
+      if (mkt && typeof mkt === 'object') {
+        // Phase 22: professional pixel settings. The CAPI token is
+        // masked in responses — blank keeps, null clears (cleaner
+        // enforces it); GTM/TikTok ids are whitelist-cleaned.
+        mods.marketing = cleanMarketingSettings(mkt, getMarketingSettings(user));
       }
       patch.modules = mods;
     }

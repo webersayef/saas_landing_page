@@ -27,6 +27,7 @@ import {
   normalizeBdPhone, getProtectionSettings, evaluateProtection,
 } from '@/lib/order-protection';
 import { getIncompleteSettings } from '@/lib/incomplete';
+import { maybeSendInstantPurchase } from '@/lib/marketing';
 
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
@@ -89,6 +90,16 @@ export async function POST(req) {
     return NextResponse.json({ error: dc.error }, { status: 400 });
   }
   const total = priced.subtotal + dc.deliveryCharge;
+  // Phase 22: Meta browser identifiers ride with the order (owner's
+  // WordPress logic) so a later confirmed-Purchase CAPI event can
+  // match the ad click. Read from the Cookie header — the order
+  // form posts same-origin, so _fbp/_fbc arrive automatically.
+  const cookieHeader = req.headers.get('cookie') || '';
+  const cookieVal = (name) => {
+    const hit = cookieHeader.split(';').map((c) => c.trim())
+      .find((c) => c.startsWith(`${name}=`));
+    return hit ? decodeURIComponent(hit.slice(name.length + 1)).slice(0, 500) : null;
+  };
   const order = await createOrder({
     userId: page.userId, pageId: page.id,
     productId: priced.lines[0]?.product?.id || null,
@@ -96,7 +107,14 @@ export async function POST(req) {
     quantity: priced.totalQty, total,
     items: priced.items, subtotal: priced.subtotal,
     deliveryCharge: dc.deliveryCharge, ip,
+    fbp: cookieVal('_fbp'), fbc: cookieVal('_fbc'),
+    userAgent: (req.headers.get('user-agent') || '').slice(0, 500) || null,
   });
+
+  // Phase 22 instant mode: server CAPI twin of the thank-you browser
+  // Purchase (same event_id → Meta dedupes). Confirmed mode sends
+  // nothing here. Best-effort — never affects the placed order.
+  await maybeSendInstantPurchase(owner, order).catch(() => {});
 
   // Phase 6B: Incomplete Orders auto-conversion (the demo's
   // two-layer match — session first, phone as fallback), scoped to

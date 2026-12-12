@@ -7,6 +7,9 @@ import { fraudWarnPhones, normalizeBdPhone, getProtectionSettings } from '@/lib/
 import { ordersToCsv, invoiceTotals } from '@/lib/order-export';
 import { IconSearch, IconX, IconCheck } from '@/components/adminIcons';
 import { SkeletonTable, BusyText } from '@/components/Skeleton';
+import {
+  enabledCourierProviders, defaultCourierProviderFrom, courierTrackingUrl,
+} from '@/lib/integration-settings';
 
 const PAGE_SIZE = 20;
 
@@ -59,9 +62,15 @@ export default function OrdersPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [quickId]);
 
-  const steadfastReady = !!(courierSet?.steadfastApiKey && courierSet?.steadfastSecret);
-  const pathaoReady = !!(courierSet?.pathaoClientId && courierSet?.pathaoSecret && courierInfo?.pathaoStoreId);
-  const defaultProvider = steadfastReady ? 'steadfast' : pathaoReady ? 'pathao' : 'steadfast';
+  // Phase 23: only enabled + set-up couriers appear as send options;
+  // the seller's default courier is preselected.
+  const courierOptions = courierInfo
+    ? enabledCourierProviders(courierInfo, courierSet || {}) : [];
+  const defaultProvider = courierInfo
+    ? defaultCourierProviderFrom(courierInfo, courierSet || {}) : '';
+  const effectiveProvider = (sel) => (
+    courierOptions.some((p) => p.id === sel) ? sel : defaultProvider
+  );
 
   function patchLocal(id, patch) {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
@@ -112,7 +121,7 @@ export default function OrdersPage() {
   }
 
   async function sendOne(o) {
-    const provider = providerSel[o.id] || defaultProvider;
+    const provider = effectiveProvider(providerSel[o.id]);
     setBusyId(o.id);
     setMsg(null);
     const r = await sendCourier(o, provider);
@@ -137,7 +146,7 @@ export default function OrdersPage() {
   }
 
   async function bulkSendCourier() {
-    const provider = bulkProvider || defaultProvider;
+    const provider = effectiveProvider(bulkProvider);
     const targets = orders.filter((o) => selected.includes(o.id));
     let sent = 0; let skipped = 0; let failed = 0;
     setBulkBusy(true);
@@ -271,14 +280,23 @@ export default function OrdersPage() {
           <button type="button" className="edit-btn" disabled={bulkBusy} onClick={bulkApplyStatus}>
             <IconCheck size={15} /> স্ট্যাটাস প্রয়োগ
           </button>
-          <select value={bulkProvider || defaultProvider}
-            onChange={(e) => setBulkProvider(e.target.value)} aria-label="বাল্ক কুরিয়ার">
-            <option value="steadfast">Steadfast</option>
-            <option value="pathao">Pathao</option>
-          </select>
-          <button type="button" className="edit-btn" disabled={bulkBusy} onClick={bulkSendCourier}>
-            {bulkBusy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
-          </button>
+          {courierOptions.length > 0 ? (
+            <>
+              <select value={effectiveProvider(bulkProvider)}
+                onChange={(e) => setBulkProvider(e.target.value)} aria-label="বাল্ক কুরিয়ার">
+                {courierOptions.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+              <button type="button" className="edit-btn" disabled={bulkBusy} onClick={bulkSendCourier}>
+                {bulkBusy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
+              </button>
+            </>
+          ) : (
+            <Link className="edit-btn" href="/dashboard/courier">
+              কুরিয়ার চালু করুন
+            </Link>
+          )}
           <button type="button" className="danger-btn" disabled={bulkBusy}
             onClick={() => setSelected([])}>সিলেকশন মুছুন</button>
         </div>
@@ -456,8 +474,16 @@ export default function OrdersPage() {
                 <div>
                   {quickOrder.courierStatus === 'sent'
                     ? (
-                      <span className="courier-chip ok">
-                        {quickOrder.courierProvider}: {quickOrder.courierConsignmentId}
+                      <span className="qv-courier">
+                        <span className="courier-chip ok">
+                          {quickOrder.courierProvider}: {quickOrder.courierConsignmentId}
+                        </span>
+                        {courierTrackingUrl(quickOrder.courierProvider, quickOrder.courierConsignmentId, quickOrder.phone) && (
+                          <a className="edit-btn" target="_blank" rel="noreferrer"
+                            href={courierTrackingUrl(quickOrder.courierProvider, quickOrder.courierConsignmentId, quickOrder.phone)}>
+                            ট্র্যাক করুন
+                          </a>
+                        )}
                       </span>
                     )
                     : (
@@ -467,16 +493,25 @@ export default function OrdersPage() {
                             ব্যর্থ হয়েছে{quickOrder.courierError ? `: ${quickOrder.courierError}` : ''}
                           </span>
                         )}
-                        <select value={providerSel[quickOrder.id] || defaultProvider}
-                          onChange={(e) => setProviderSel({ ...providerSel, [quickOrder.id]: e.target.value })}
-                          aria-label="কুরিয়ার প্রোভাইডার">
-                          <option value="steadfast">Steadfast</option>
-                          <option value="pathao">Pathao</option>
-                        </select>
-                        <button type="button" className="edit-btn" disabled={busyId === quickOrder.id}
-                          onClick={() => sendOne(quickOrder)}>
-                          {busyId === quickOrder.id ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
-                        </button>
+                        {courierOptions.length > 0 ? (
+                          <>
+                            <select value={effectiveProvider(providerSel[quickOrder.id])}
+                              onChange={(e) => setProviderSel({ ...providerSel, [quickOrder.id]: e.target.value })}
+                              aria-label="কুরিয়ার প্রোভাইডার">
+                              {courierOptions.map((p) => (
+                                <option key={p.id} value={p.id}>{p.label}</option>
+                              ))}
+                            </select>
+                            <button type="button" className="edit-btn" disabled={busyId === quickOrder.id}
+                              onClick={() => sendOne(quickOrder)}>
+                              {busyId === quickOrder.id ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
+                            </button>
+                          </>
+                        ) : (
+                          <Link className="edit-btn" href="/dashboard/courier">
+                            আগে কুরিয়ার চালু করুন
+                          </Link>
+                        )}
                       </span>
                     )}
                 </div>

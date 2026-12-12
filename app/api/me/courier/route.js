@@ -27,7 +27,7 @@ export async function POST(req) {
       order,
     });
   }
-  const provider = body.provider === 'pathao' || body.provider === 'steadfast'
+  const provider = ['pathao', 'steadfast', 'redx'].includes(body.provider)
     ? body.provider
     : defaultCourierProvider(user.courier);
   const result = await sendOrderToCourier(order, provider, user.courier || {});

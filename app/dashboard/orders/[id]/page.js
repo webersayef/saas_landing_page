@@ -6,6 +6,9 @@ import { ORDER_STATUSES, normalizeStatus, statusLabel } from '@/lib/order-status
 import { invoiceTotals } from '@/lib/order-export';
 import { IconPrinter } from '@/components/adminIcons';
 import { SkeletonPage, BusyText } from '@/components/Skeleton';
+import {
+  enabledCourierProviders, defaultCourierProviderFrom, courierTrackingUrl,
+} from '@/lib/integration-settings';
 
 // Order detail (Phase 14 parity with the demo's /admin/orders/[id]):
 // customer / order / courier groups + the printable invoice sheet
@@ -44,9 +47,12 @@ export default function OrderDetailPage() {
     }).catch(() => setNotFound(true));
   }, [id]);
 
-  const steadfastReady = !!(courierSet?.steadfastApiKey && courierSet?.steadfastSecret);
-  const pathaoReady = !!(courierSet?.pathaoClientId && courierSet?.pathaoSecret && courierInfo?.pathaoStoreId);
-  const defaultProvider = steadfastReady ? 'steadfast' : pathaoReady ? 'pathao' : 'steadfast';
+  const courierOptions = courierInfo
+    ? enabledCourierProviders(courierInfo, courierSet || {}) : [];
+  const defaultProvider = courierInfo
+    ? defaultCourierProviderFrom(courierInfo, courierSet || {}) : '';
+  const effectiveProvider = courierOptions.some((p) => p.id === provider)
+    ? provider : defaultProvider;
 
   async function setStatus(status) {
     const prev = order;
@@ -66,7 +72,7 @@ export default function OrderDetailPage() {
   }
 
   async function sendCourier() {
-    const p = provider || defaultProvider;
+    const p = effectiveProvider;
     setBusy(true);
     setMsg(null);
     try {
@@ -179,6 +185,17 @@ export default function OrderDetailPage() {
               </div>
               <div><dt>প্রোভাইডার</dt><dd>{o.courierProvider}</dd></div>
               <div><dt>কনসাইনমেন্ট আইডি</dt><dd>{o.courierConsignmentId}</dd></div>
+              {courierTrackingUrl(o.courierProvider, o.courierConsignmentId, o.phone) && (
+                <div>
+                  <dt>ট্র্যাকিং</dt>
+                  <dd>
+                    <a className="edit-btn" target="_blank" rel="noreferrer"
+                      href={courierTrackingUrl(o.courierProvider, o.courierConsignmentId, o.phone)}>
+                      ট্র্যাক করুন
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
           ) : (
             <>
@@ -188,17 +205,28 @@ export default function OrderDetailPage() {
                   {o.courierError && <span className="cell-sub"> {o.courierError}</span>}
                 </p>
               )}
-              <div className="field">
-                <label htmlFor="detail-courier-provider">কুরিয়ার প্রোভাইডার</label>
-                <select id="detail-courier-provider" value={provider || defaultProvider}
-                  onChange={(e) => setProvider(e.target.value)}>
-                  <option value="steadfast">Steadfast</option>
-                  <option value="pathao">Pathao</option>
-                </select>
-              </div>
-              <button type="button" className="cta-btn add-btn" disabled={busy} onClick={sendCourier}>
-                {busy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
-              </button>
+              {courierOptions.length > 0 ? (
+                <>
+                  <div className="field">
+                    <label htmlFor="detail-courier-provider">কুরিয়ার প্রোভাইডার</label>
+                    <select id="detail-courier-provider" value={effectiveProvider}
+                      onChange={(e) => setProvider(e.target.value)}>
+                      {courierOptions.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <button type="button" className="cta-btn add-btn" disabled={busy} onClick={sendCourier}>
+                    {busy ? <BusyText>পাঠানো হচ্ছে…</BusyText> : 'কুরিয়ারে পাঠান'}
+                  </button>
+                </>
+              ) : (
+                <p className="settings-note">
+                  কোনো কুরিয়ার চালু করা নেই।{' '}
+                  <Link href="/dashboard/courier">কুরিয়ার ইন্টিগ্রেশনে</Link>{' '}
+                  গিয়ে একটি কুরিয়ার চালু করে সেভ করুন।
+                </p>
+              )}
             </>
           )}
         </section>

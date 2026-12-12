@@ -257,3 +257,17 @@ create index if not exists saas_admin_activity_created_idx on saas_admin_activit
 
 -- The app connects with the service_role key (server-side only), so RLS
 -- stays disabled here exactly like the existing SHERA IT projects.
+
+-- Phase 22: Meta identifiers captured at order time (_fbp/_fbc cookies
+-- + user agent) and the once-only CAPI Purchase flag/error, for the
+-- professional pixel system (confirmed-purchase mode). Idempotent.
+alter table saas_orders add column if not exists fbp text;
+alter table saas_orders add column if not exists fbc text;
+alter table saas_orders add column if not exists user_agent text;
+alter table saas_orders add column if not exists purchase_sent_at timestamptz;
+alter table saas_orders add column if not exists purchase_error text;
+
+-- Phase 23: TikTok Events API once-only flag/error (server
+-- CompletePayment twin). Idempotent; run before Phase 22+23 push.
+alter table saas_orders add column if not exists tiktok_purchase_sent_at timestamptz;
+alter table saas_orders add column if not exists tiktok_purchase_error text;

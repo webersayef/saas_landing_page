@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { isFreeDelivery } from '@/lib/checkout';
+import { pushFunnelEvents } from '@/lib/data-layer';
 import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX } from './landingIcons';
 
 // Phase 10 checkout — the Next.js landing system's CheckoutForm
@@ -218,6 +219,13 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
   }, [captureEnabled]);
 
   function toggleLine(p, on) {
+    if (on && !sel[p.id]) {
+      // GTM e-commerce data layer (only fires when enabled in the
+      // GTM tab — the helper checks the published flags).
+      pushFunnelEvents('add_to_cart', [{
+        product: p, quantity: 1, unitPrice: unitPrice(p), variants: effectiveChoices(p),
+      }]);
+    }
     setSel((prev) => {
       const next = { ...prev };
       if (on) next[p.id] = next[p.id] || 1;
@@ -246,6 +254,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       setState('অন্তত একটি প্রোডাক্ট বাছুন।');
       return;
     }
+    pushFunnelEvents('begin_checkout', lines, total);
     setSending(true);
     setState('পাঠানো হচ্ছে…');
     setPopup(null);

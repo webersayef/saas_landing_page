@@ -10,6 +10,7 @@ import { orderableProducts, publicProduct } from '@/lib/products';
 import { getPageDelivery } from '@/lib/checkout';
 import { getTheme } from '@/lib/templates';
 import { storefrontMetadata } from '@/lib/site-settings';
+import StorefrontTracking from '@/components/StorefrontTracking';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,19 +67,7 @@ export default async function PublicPage({ params }) {
   };
   return (
     <PageShell templateId={page.templateId} shopName={owner.shopName || page.title} design={page.design}>
-      {owner.pixelId && (
-        <>
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${owner.pixelId.replace(/[^0-9]/g, '')}');fbq('track','PageView');`,
-            }}
-          />
-          <noscript>
-            <img height="1" width="1" style={{ display: 'none' }} alt=""
-              src={`https://www.facebook.com/tr?id=${owner.pixelId.replace(/[^0-9]/g, '')}&ev=PageView&noscript=1`} />
-          </noscript>
-        </>
-      )}
+      <StorefrontTracking owner={owner} page={page} products={orderProducts} />
       {visibleSections(page.sections).map((section, i) => (
         <SectionRenderer key={i} section={section} page={page} product={product}
           products={orderProducts} capture={capture} delivery={delivery}

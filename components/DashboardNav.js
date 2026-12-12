@@ -138,12 +138,22 @@ export default function DashboardNav({
           label: 'কুরিয়ার ইন্টিগ্রেশন',
           icon: IconTruck,
           children: [
-            { href: '/dashboard/courier', label: 'কুরিয়ার হাব' },
-            { href: '/dashboard/courier/steadfast', label: 'Steadfast' },
-            { href: '/dashboard/courier/pathao', label: 'Pathao' },
+            { href: '/dashboard/courier?tab=steadfast', label: 'Steadfast', tab: 'steadfast' },
+            { href: '/dashboard/courier?tab=pathao', label: 'Pathao', tab: 'pathao' },
+            { href: '/dashboard/courier?tab=redx', label: 'RedX', tab: 'redx' },
           ],
         },
-        { key: 'marketing', href: '/dashboard/marketing', label: 'পিক্সেল ও মার্কেটিং', icon: IconPixel },
+        {
+          key: 'marketing',
+          href: '/dashboard/marketing',
+          label: 'পিক্সেল ও মার্কেটিং',
+          icon: IconPixel,
+          children: [
+            { href: '/dashboard/marketing?tab=facebook', label: 'Facebook Pixel', tab: 'facebook' },
+            { href: '/dashboard/marketing?tab=gtm', label: 'Google Tag Manager', tab: 'gtm' },
+            { href: '/dashboard/marketing?tab=tiktok', label: 'TikTok Pixel', tab: 'tiktok' },
+          ],
+        },
       ],
     },
     {
@@ -160,10 +170,15 @@ export default function DashboardNav({
       return pathname === '/dashboard/orders' && currentPage === (child.page || '');
     }
     const base = child.href.split('?')[0];
-    if (item.key === 'pages' && child.tab) {
-      // Phase 21: tab children light up only on their own tab
-      // (no ?tab= means the default পেজসমূহ tab).
-      return pathname === '/dashboard/pages' && (effectiveTab || 'pages') === child.tab;
+    if (child.tab) {
+      // Phase 21/23: tab children light up only on their own tab
+      // (no ?tab= means that screen's default tab).
+      const defaults = {
+        '/dashboard/pages': 'pages',
+        '/dashboard/courier': 'steadfast',
+        '/dashboard/marketing': 'facebook',
+      };
+      return pathname === base && (effectiveTab || defaults[base] || '') === child.tab;
     }
     if (base === '/dashboard/products' || base === '/dashboard/pages' || base === '/dashboard/courier') {
       return pathname === base;
@@ -228,7 +243,7 @@ export default function DashboardNav({
 
   // Phase 20 (owner): clicking the parent label navigates straight
   // to its default page (অর্ডারসমূহ → সব অর্ডার, প্রোডাক্ট → সব
-  // প্রোডাক্ট, ল্যান্ডিং পেজসমূহ → সব পেজ, কুরিয়ার → কুরিয়ার হাব).
+  // প্রোডাক্ট, ল্যান্ডিং পেজসমূহ → সব পেজ, কুরিয়ার → কুরিয়ার ট্যাব).
   // Only the chevron toggles the submenu accordion.
   function onChevronClick(item) {
     if (collapsed) {

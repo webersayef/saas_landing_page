@@ -101,3 +101,56 @@ export function SettingsLoadError({ message, onRetry }) {
 export function secretPlaceholder(isSet, fallback = '') {
   return isSet ? '•••••• সেট করা আছে — বদলাতে নতুন মান লিখুন' : fallback;
 }
+
+// Phase 23 enable-first switch: the first control in every
+// integration tab. Fields below stay disabled until this is on.
+export function EnableSwitch({ id, checked, onChange, label, hint, disabled = false }) {
+  return (
+    <div className={`enable-row${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`}>
+      <div className="enable-copy">
+        <label htmlFor={id}>{label}</label>
+        {hint ? <span>{hint}</span> : null}
+      </div>
+      <button
+        type="button"
+        id={id}
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        className={`enable-switch${checked ? ' on' : ''}`}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+      >
+        <span className="enable-knob" aria-hidden="true" />
+        <span className="enable-state">{checked ? 'চালু' : 'বন্ধ'}</span>
+      </button>
+    </div>
+  );
+}
+
+// Phase 23 integration tabs: one tab per service with an enabled
+// badge, so the page stays short — the seller opens only the tab
+// they want. tabs: [{ id, label, enabled, chip }] where chip is an
+// optional React node (brand icon) rendered before the label.
+export function IntegrationTabs({ tabs, active, onChange, ariaLabel }) {
+  return (
+    <div className="integration-tabs" role="tablist" aria-label={ariaLabel}>
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={active === t.id}
+          className={`integration-tab${active === t.id ? ' active' : ''}`}
+          onClick={() => onChange(t.id)}
+        >
+          {t.chip || null}
+          <span className="integration-tab-label">{t.label}</span>
+          <span className={`tab-state-badge ${t.enabled ? 'on' : 'off'}`}>
+            {t.enabled ? 'চালু' : 'বন্ধ'}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}

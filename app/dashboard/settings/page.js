@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getIncompleteSettings, DEFAULT_WHATSAPP_TEMPLATE } from '@/lib/incomplete';
 import { getDashboardTheme } from '@/lib/dashboard-theme';
+import { getDashboardLanguage } from '@/lib/i18n';
 import { getSiteSettings } from '@/lib/site-settings';
 import MediaPicker from '@/components/MediaPicker';
 import {
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   const [faviconUrl, setFaviconUrl] = useState('');
   const [faviconPickerOpen, setFaviconPickerOpen] = useState(false);
   const [theme, setTheme] = useState('light');
+  const [language, setLanguage] = useState('bn');
   const [inc, setInc] = useState(null);
   const [telegramTokenSet, setTelegramTokenSet] = useState(false);
   const [loadErr, setLoadErr] = useState('');
@@ -58,6 +60,7 @@ export default function SettingsPage() {
       setSiteTitle(site.title);
       setFaviconUrl(site.faviconUrl);
       setTheme(getDashboardTheme(user));
+      setLanguage(getDashboardLanguage(user));
       setInc({ ...getIncompleteSettings(user), telegramBotToken: '' });
       setTelegramTokenSet(!!user.incompleteTelegramTokenSet);
     } catch (e) {
@@ -93,6 +96,16 @@ export default function SettingsPage() {
     window.dispatchEvent(new CustomEvent('funnelbd:dashboard-theme', { detail: next }));
     const user = await save({ modules: { dashboard: { theme: next } } });
     if (user) setTheme(getDashboardTheme(user));
+  }
+
+  async function chooseLanguage(next) {
+    if (next === language) return;
+    setLanguage(next);
+    // Switch the whole dashboard instantly; the save below persists
+    // it on the account (Bangla is the default).
+    window.dispatchEvent(new CustomEvent('funnelbd:dashboard-language', { detail: next }));
+    const user = await save({ modules: { dashboard: { language: next } } });
+    if (user) setLanguage(getDashboardLanguage(user));
   }
 
   async function saveIncomplete(e) {
@@ -220,6 +233,23 @@ export default function SettingsPage() {
                 aria-pressed={theme === 'dark'} onClick={() => chooseTheme('dark')}>
                 <span className="theme-swatch" aria-hidden="true" />
                 ডার্ক
+              </button>
+            </div>
+            <SaveFeedback okMsg={okMsg} errMsg={errMsg} />
+          </section>
+
+          <section className="settings-group">
+            <h2 className="section-title">ভাষা</h2>
+            <div className="theme-toggle" role="group" aria-label="ভাষা">
+              <button type="button" disabled={saving} data-no-translate
+                className={`theme-option${language === 'bn' ? ' active' : ''}`}
+                aria-pressed={language === 'bn'} onClick={() => chooseLanguage('bn')}>
+                বাংলা
+              </button>
+              <button type="button" disabled={saving} data-no-translate
+                className={`theme-option${language === 'en' ? ' active' : ''}`}
+                aria-pressed={language === 'en'} onClick={() => chooseLanguage('en')}>
+                English
               </button>
             </div>
             <SaveFeedback okMsg={okMsg} errMsg={errMsg} />

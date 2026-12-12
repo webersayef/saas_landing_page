@@ -50,8 +50,10 @@ test('sidebar menu structure: sections, accordion, badges, collapse persistence'
   for (const href of [
     '/dashboard', '/dashboard/orders', '/dashboard/incomplete',
     '/dashboard/blocker', '/dashboard/products', '/dashboard/pages',
-    '/dashboard/media', '/dashboard/courier/steadfast',
-    '/dashboard/courier/pathao', '/dashboard/marketing',
+    '/dashboard/media', '/dashboard/courier?tab=steadfast',
+    '/dashboard/courier?tab=pathao', '/dashboard/courier?tab=redx',
+    '/dashboard/marketing?tab=facebook', '/dashboard/marketing?tab=gtm',
+    '/dashboard/marketing?tab=tiktok',
     '/dashboard/wallet', '/dashboard/settings',
   ]) {
     assert.ok(nav.includes(`href: '${href}'`), `nav missing ${href}`);

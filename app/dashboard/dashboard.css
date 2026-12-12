@@ -1799,3 +1799,189 @@
   .dash-shell .lp-tabs { width: 100%; }
   .dash-shell .lp-tab { flex: 1; padding: 8px 4px; font-size: 14.5px; white-space: nowrap; }
 }
+
+/* ---------- Phase 22: professional pixel / marketing ---------- */
+.dash-shell .mkt-intro { margin: 0 0 18px; max-width: 760px; }
+.dash-shell .mkt-section { border-radius: 16px; }
+.dash-shell .mkt-head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.dash-shell .mkt-head .mkt-title { margin: 0; flex: 0 1 auto; text-align: left; }
+.dash-shell .mkt-head .active-badge { margin-left: auto; }
+.dash-shell .mkt-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 12px; flex: none; color: #fff;
+  box-shadow: 0 5px 14px -5px rgba(23, 23, 43, .45);
+}
+.dash-shell .mkt-chip-facebook { background: linear-gradient(135deg, #1877f2, #0d5fd6); }
+.dash-shell .mkt-chip-gtm { background: linear-gradient(135deg, #4285f4, #34a853); }
+.dash-shell .mkt-chip-tiktok { background: linear-gradient(135deg, #25f4ee, #fe2c55); }
+.dash-shell .mkt-chip-mode { background: var(--brand-grad); }
+.dash-shell .mkt-single-field { max-width: 520px; }
+.dash-shell .mkt-test-row {
+  display: flex; gap: 12px; align-items: end; flex-wrap: wrap;
+  background: var(--d-soft); border: 1px solid var(--d-line-soft);
+  border-radius: 12px; padding: 14px;
+}
+.dash-shell .mkt-test-field { flex: 1; min-width: 200px; max-width: 320px; }
+.dash-shell .mkt-test-btn { white-space: nowrap; }
+.dash-shell .mkt-mode-grid {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.dash-shell .mkt-mode-card {
+  text-align: left; cursor: pointer; font-family: inherit;
+  background: var(--d-card); border: 1.5px solid var(--d-line);
+  border-radius: 14px; padding: 16px 18px; display: grid; gap: 6px;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.dash-shell .mkt-mode-card strong {
+  font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
+  font-size: 18px; font-weight: 700; color: var(--d-ink); line-height: 1.4;
+}
+.dash-shell .mkt-mode-card span {
+  font-size: 14.5px; line-height: 1.65; color: var(--d-muted);
+}
+.dash-shell .mkt-mode-card:hover { transform: translateY(-1px); border-color: #d8ccfb; }
+.dash-shell .mkt-mode-card.selected {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--d-card), var(--d-card)) padding-box,
+    var(--brand-grad) border-box;
+  box-shadow: 0 8px 22px -10px rgba(124, 58, 237, .5);
+}
+.dash-shell .mkt-mode-card.selected strong {
+  background: var(--brand-grad);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media (max-width: 640px) {
+  .dash-shell .mkt-test-row { align-items: stretch; }
+  .dash-shell .mkt-test-field { max-width: none; }
+  .dash-shell .mkt-test-btn { width: 100%; }
+}
+
+/* ---------- Phase 23: integration tabs + enable-first ---------- */
+.dash-shell .integration-tabs {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 18px; max-width: 100%;
+}
+.dash-shell .integration-tab {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
+  font-size: 16px; font-weight: 700; line-height: 1.3;
+  color: var(--d-text); background: var(--d-card);
+  border: 1.5px solid var(--d-line); border-radius: 999px;
+  padding: 8px 14px 8px 10px; cursor: pointer; min-width: 0;
+  transition: border-color .15s, box-shadow .15s, color .15s, transform .15s;
+}
+.dash-shell .integration-tab:hover {
+  color: var(--d-accent); border-color: #d8ccfb; transform: translateY(-1px);
+}
+.dash-shell .integration-tab.active {
+  color: #fff; border-color: transparent; background: var(--brand-grad);
+  box-shadow: 0 8px 20px -8px rgba(124, 58, 237, .55);
+}
+.dash-shell .integration-tab-label { white-space: nowrap; }
+.dash-shell .tab-state-badge {
+  font-family: "Noto Sans Bengali", sans-serif;
+  font-size: 12px; font-weight: 700; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+  background: #f3f4f6; color: #6b7280;
+}
+.dash-shell .tab-state-badge.on { background: var(--d-success-bg); color: #146c2e; }
+.dash-shell .integration-tab.active .tab-state-badge {
+  background: rgba(255, 255, 255, .22); color: #fff;
+}
+.dash-shell .mkt-chip-small { width: 26px; height: 26px; border-radius: 8px; }
+.dash-shell .mkt-subhead {
+  display: flex; align-items: center; gap: 10px; margin-top: 6px;
+}
+.dash-shell .mkt-subhead h3 { margin: 0; }
+.dash-shell .enable-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  background: var(--d-soft); border: 1.5px solid var(--d-line);
+  border-radius: 14px; padding: 14px 16px;
+  transition: border-color .15s, background .15s;
+}
+.dash-shell .enable-row.on {
+  border-color: transparent;
+  background:
+    linear-gradient(#f6f1fe, #f6f1fe) padding-box,
+    var(--brand-grad) border-box;
+}
+.dash-shell .enable-row.disabled { opacity: .55; }
+.dash-shell .enable-copy { display: grid; gap: 3px; flex: 1 1 240px; min-width: 0; }
+.dash-shell .enable-copy label {
+  font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
+  font-size: 17px; font-weight: 700; color: var(--d-ink); line-height: 1.4;
+  cursor: pointer;
+}
+.dash-shell .enable-copy span {
+  font-size: 14px; line-height: 1.6; color: var(--d-muted);
+}
+.dash-shell .enable-switch {
+  display: inline-flex; align-items: center; gap: 9px; flex: none;
+  font-family: inherit; cursor: pointer;
+  background: none; border: 0; padding: 4px;
+}
+.dash-shell .enable-switch:disabled { cursor: not-allowed; }
+.dash-shell .enable-knob {
+  position: relative; width: 54px; height: 30px; border-radius: 999px;
+  background: #d7d7e4; transition: background .18s; flex: none;
+}
+.dash-shell .enable-knob::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(23, 23, 43, .25);
+  transition: transform .18s;
+}
+.dash-shell .enable-switch.on .enable-knob { background: var(--brand-grad); }
+.dash-shell .enable-switch.on .enable-knob::after { transform: translateX(24px); }
+.dash-shell .enable-state {
+  font-size: 14.5px; font-weight: 700; color: var(--d-muted); min-width: 34px;
+}
+.dash-shell .enable-switch.on .enable-state { color: var(--d-accent); }
+.dash-shell .enable-switch:focus-visible {
+  outline: 2px solid var(--d-accent); outline-offset: 2px; border-radius: 999px;
+}
+.dash-shell .integration-fields {
+  border: 0; margin: 0; padding: 0; min-width: 0;
+  display: grid; gap: 14px; align-content: start;
+}
+.dash-shell .integration-fields:disabled { opacity: .45; }
+.dash-shell .integration-fields-off { display: grid; gap: 14px; opacity: .55; }
+.dash-shell .integration-save-row {
+  display: flex; justify-content: flex-end; margin-top: 2px;
+}
+@media (max-width: 640px) {
+  .dash-shell .integration-tabs { gap: 6px; }
+  .dash-shell .integration-tab {
+    flex: 1 1 auto; justify-content: center;
+    padding: 8px 8px; font-size: 14.5px;
+  }
+  .dash-shell .integration-tab .mkt-chip-small { display: none; }
+  .dash-shell .enable-row { padding: 12px 14px; }
+  .dash-shell .integration-save-row .cta-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-shell .integration-tab,
+  .dash-shell .enable-knob,
+  .dash-shell .enable-knob::after { transition: none; }
+}
+
+/* ---------- Phase 23b/24: neat-clean tabs + language ---------- */
+/* Owner: tabs simpler, no instruction clutter — generous whitespace,
+   one clear hierarchy: head -> enable -> fields -> save. */
+.dash-shell .mkt-section { padding: 24px; display: grid; gap: 18px; align-content: start; }
+.dash-shell .mkt-section .section-title { margin: 0; }
+.dash-shell .integration-fields { gap: 18px; }
+.dash-shell .integration-fields-off { gap: 12px; }
+.dash-shell .enable-row { padding: 16px 18px; }
+.dash-shell .mkt-subhead { margin-top: 4px; }
+.dash-shell .mkt-test-row { padding: 16px; }
+.dash-shell .integration-save-row { margin-top: 4px; }
+.dash-shell .integration-tabs { margin-bottom: 16px; }
+@media (max-width: 640px) {
+  .dash-shell .mkt-section { padding: 18px 16px; gap: 16px; }
+}

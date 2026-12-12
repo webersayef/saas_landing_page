@@ -2025,3 +2025,212 @@ WordPress-এর মতো সাইট টাইটেল + ফেভিকন 
 
 ### লাইভে পাঠাতে হলে
 - শুধু কোড push/deploy (parent-এর হাতে) — **SQL কিছু লাগবে না।**
+
+## Phase 22 — প্রফেশনাল পিক্সেল সিস্টেম (CAPI/GTM/TikTok/কনফার্ম-Purchase) + RedX কুরিয়ার (2026-12-12)
+
+মালিকের নির্দেশে ফ্রড চেক স্থগিত; বাকি দুটো (অ্যানালাইসিস:
+~/workspace/research_notes/funnelbd-pixel-fraud-courier/ANALYSIS.md)।
+শুধু লোকালে বিল্ড/প্রিভিউ — **push/deploy হয়নি।** মার্কেটিং সেটিংস
+`modules.marketing` jsonb-তে (SQL লাগে না); অর্ডারে fbp/fbc সেভের
+জন্য **ছোট SQL লাগবে** (নিচে)।
+
+### যা বদলেছে
+- `lib/marketing.js` (নতুন) — সেটিংস get/clean (টোকেন: খালি=আগেরটা,
+  null=মুছবে; GTM/TikTok whitelist), CAPI Purchase ইভেন্ট বিল্ডার
+  (হ্যাশ করা ফোন 88-প্রিফিক্সসহ/নাম, fbp/fbc/IP/user-agent, contents),
+  `sendCapiPurchase` (একবারই পাঠানোর পতাকা `purchaseSentAt`, ব্যর্থতায়
+  `purchaseError` নোট, কখনো throw করে না), instant মোডে অর্ডারের
+  সাথেই CAPI (event_id = অর্ডার ID — ব্রাউজার ইভেন্টের সাথে ডিডুপ),
+  confirmed মোডে প্রথম processing-এ CAPI (`fc_purchase_<id>` —
+  মালিকের WordPress লজিক হুবহু), টেস্ট ইভেন্ট (test_event_code)।
+- `app/dashboard/marketing/page.js` — নতুন করে সেকশনভিত্তিক সুন্দর
+  ডিজাইন: Facebook Pixel + Access Token (মাস্ক করা) + টেস্ট ইভেন্ট
+  বাটন, Purchase মোড রেডিও কার্ড (অর্ডার হলেই / শুধু কনফার্ম হলে,
+  গ্রেডিয়েন্ট সিলেক্টেড রিং), GTM ID, TikTok Pixel ID; ব্র্যান্ড চিপ
+  আইকন, চালু/বন্ধ ব্যাজ, বাংলায় গাইড নোট।
+- `components/StorefrontTracking.js` (নতুন) — সব শপ পেজে (ল্যান্ডিং +
+  thank-you) Facebook/GTM/TikTok ট্যাগ ইনজেকশন; `components/ThankYou.js`
+  Purchase/CompletePayment/dataLayer purchase শুধু instant মোডে।
+- `app/api/public/order/route.js` — অর্ডারের সাথে `_fbp`/`_fbc` কুকি +
+  user-agent সেভ; instant মোডে সার্ভার CAPI টুইন।
+- `app/api/me/[resource]/route.js` — settings PATCH-এ
+  `modules.marketing` মার্জ; `POST /api/me/marketing-test` টেস্ট
+  ইভেন্ট; অর্ডার স্ট্যাটাস PATCH-এ কনফার্ম হুক (বাল্কও একই পথে)।
+- `lib/auth-server.js` — CAPI টোকেন + RedX টোকেন মাস্ক
+  (`marketingTokenSet`, courierSet-এ redxToken)।
+- `lib/store.js` + `supabase-saas-setup.sql` — অর্ডারে fbp/fbc/
+  userAgent/purchaseSentAt/purchaseError (দুই ব্যাকএন্ডেই)।
+- **RedX কুরিয়ার** — `lib/courier.js`-এ payload builder + send
+  (`POST openapi.redx.com.bd/v1.0.0-beta/parcel`,
+  `API-ACCESS-TOKEN: Bearer <jwt>`, tracking_id write-back),
+  `app/dashboard/courier/redx/page.js` সেটিংস (টোকেন মাস্ক, Pickup
+  Store ID, ডিফল্ট ডেলিভারি এরিয়া ID+নাম), কুরিয়ার হাবে RedX কার্ড,
+  সাইডবার সাবমেনু, অর্ডার লিস্ট/ডিটেইলে RedX অপশন + ডিফল্ট প্রোভাইডার।
+- `app/dashboard/dashboard.css` — Phase 22 ব্লক (মার্কেটিং সেকশন,
+  ব্র্যান্ড চিপ, মোড কার্ড, টেস্ট রো, মোবাইল)।
+- `tests/phase22.test.mjs` (নতুন, ৭টি)।
+
+### যাচাই
+- টেস্ট **189/189** (182 + নতুন 7), production build সবুজ।
+- লোকাল প্রোডাকশন smoke (JSON মোড + fake Meta Graph + fake RedX,
+  ২৫টি চেক সব পাস): সেটিংস সেভ/মাস্ক/খালি টোকেনে সংরক্ষণ,
+  storefront-এ FB+GTM+TikTok মার্কার, টেস্ট ইভেন্টে test_event_code,
+  instant অর্ডারে CAPI (event_id=অর্ডার ID, fbp/fbc/UAসহ),
+  confirmed মোডে অর্ডারের সময় CAPI নেই → processing-এ একবারই ফায়ার
+  (পুনরায় processing-এ দ্বিতীয়বার নয়), RedX send + write-back +
+  auth হেডার, অন্য টেন্যান্টের অর্ডারে 404 (আইসোলেশন)।
+  `data/store.json` ব্যাকআপ থেকে restore (md5 মিলেছে)।
+- স্ক্রিনশট eye-checked (screenshots/phase22-*.png, ৫টি): marketing
+  desktop/mobile, courier RedX desktop/mobile, courier hub desktop;
+  সব স্ক্রিনে h-overflow 0।
+
+### লাইভে পাঠাতে হলে
+- আগে এই SQL লাইভে চালাতে হবে (idempotent, setup SQL-এও আছে):
+  `alter table saas_orders add column if not exists fbp text;`
+  `alter table saas_orders add column if not exists fbc text;`
+  `alter table saas_orders add column if not exists user_agent text;`
+  `alter table saas_orders add column if not exists purchase_sent_at timestamptz;`
+  `alter table saas_orders add column if not exists purchase_error text;`
+- অযাচাইকৃত: আসল Meta CAPI/RedX API (শুধু fake সার্ভার; RedX
+  ডিফল্ট এরিয়া মডেল — প্রতি-অর্ডার এরিয়া পিকার নেই), TikTok
+  সার্ভার-সাইড Events API নেই (শুধু ব্রাউজার; confirmed মোডে TikTok
+  CompletePayment যায় না), ViewContent/InitiateCheckout ইভেন্ট নেই।
+
+## Phase 23 — ট্যাব + Enable-First (মার্কেটিং ও কুরিয়ার) + রিসার্চ extras (2026-12-12)
+
+মালিকের রিডিজাইন: মার্কেটিংয়ের স্তূপ করা বাক্স ও কুরিয়ার "হাব" বাদ —
+দুটোই এখন ট্যাব; প্রতিটি ট্যাবে আগে Enable সুইচ, তারপর ফিল্ড, নিচে
+Save। **মালিকের নতুন standing process (2026-12-12): আগে রিসার্চ —
+কোথায় কী লাগবে, কী কী থাকবে জানিয়ে তারপর বিল্ড; শুধু বলা কথাই
+বাস্তবায়ন নয়।** এই ফেজে প্রফেশনাল প্ল্যাটফর্ম (Shopify/WooCommerce
+পিক্সেল প্লাগিন, BD প্রতিযোগী) রিসার্চ করে বাড়তি জিনিস যোগ হয়েছে —
+নোট: ~/workspace/research_notes/funnelbd-pixel-fraud-courier/TAB-RESEARCH.md
+শুধু লোকালে বিল্ড/প্রিভিউ — **push/deploy হয়নি।**
+
+### রিসার্চ থেকে এখনই যোগ (included now)
+- Facebook: টেস্ট ইভেন্ট (আগের), **ডোমেইন ভেরিফিকেশন meta-tag ফিল্ড**
+  (পুরো tag পেস্ট করলেই storefront head-এ যাবে), **funnel events**
+  ViewContent/AddToCart/InitiateCheckout, advanced matching (CAPI হ্যাশ)।
+- GTM: **Enable Data Layer / E-commerce Data Layer / Order Data Layer**
+  সুইচ (ডিফল্ট বন্ধ; page_view, view_item, add_to_cart, begin_checkout,
+  purchase — items/value/currency/order, PII নেই, Purchase মোড মেনে)।
+- TikTok: **Events API Access Token + টেস্ট ইভেন্ট**, সার্ভার
+  CompletePayment (Purchase মোড + event_id ডিডুপ, একবারই), funnel events।
+- কুরিয়ার: **ডিফল্ট কুরিয়ার** বাছাই, **কনফার্ম হলেই অটো-সেন্ড** সুইচ,
+  অর্ডারে **ট্র্যাকিং লিংক** (Steadfast/Pathao; RedX-এর পাবলিক লিংক নেই),
+  COD = সর্বমোট (ডেলিভারি চার্জসহ) আগের মতোই।
+
+### পরে প্রস্তাব (proposed later)
+- Server-side GTM (নিজের সাবডোমেইন/hosting লাগে), GA4/Google Ads
+  সরাসরি ট্যাব (GTM দিয়েই হয়), Consent Mode, ইভেন্ট লগ/ডায়াগনস্টিকস,
+  প্রোডাক্ট ক্যাটালগ ফিড, কুরিয়ার webhook/status sync, connection
+  test/balance/store loading, লেবেল প্রিন্ট, COD reconciliation, SMS,
+  fraud history (মালিকের নির্দেশে স্থগিত), CarryBee/Paperfly।
+
+### যা বদলেছে
+- `lib/integration-settings.js` (নতুন, client-safe) — COURIER_PROVIDERS
+  (৪র্থ কুরিয়ারের কাঠামো প্রস্তুত), enable অনুমান (explicit জেতে;
+  পুরনো সেটআপ করা = চালু), enabled+ready ফিল্টার, ডিফল্ট কুরিয়ার,
+  অটো-সেন্ড ফ্ল্যাগ, ট্র্যাকিং URL।
+- `lib/marketing.js` — enable ফ্ল্যাগ (facebook/gtm/tiktok), data-layer
+  সুইচ, fbDomainVerification, tiktokAccessToken (মাস্কড, খালি=আগেরটা),
+  TikTok Events API সেন্ড/টেস্ট, instant/confirmed দুই মোডেই FB+TikTok।
+- `lib/data-layer.js` (নতুন) — dataLayer ইভেন্ট বিল্ডার + funnel
+  payload/push (FB/TikTok/GTM)।
+- `components/StorefrontTracking.js` — শুধু চালু ইন্টিগ্রেশন লোড হয়;
+  dataLayer পুশ GTM-এর আগে; ViewContent। `components/ThankYou.js` —
+  GTM purchase শুধু order data layer চালু থাকলে। `components/OrderForm.js`
+  — AddToCart/InitiateCheckout + dataLayer।
+- `app/dashboard/marketing/page.js` — ট্যাব (Facebook/GTM/TikTok),
+  enable-first, প্রতি ট্যাবে আলাদা partial save, `?tab=` ডিপ-লিংক।
+- `app/dashboard/courier/page.js` — ট্যাব (Steadfast/Pathao/RedX),
+  "এই কুরিয়ার চালু করুন", সাধারণ অপশন (ডিফল্ট/অটো-সেন্ড/নোট);
+  পুরনো `/dashboard/courier/<provider>` URL ট্যাবে redirect।
+- `components/DashboardNav.js` — "কুরিয়ার হাব" বাদ; কুরিয়ার ও
+  মার্কেটিং সাবমেনু ট্যাব ডিপ-লিংক, ট্যাব অনুযায়ী হাইলাইট।
+- অর্ডার লিস্ট/quick-view/ডিটেইল — শুধু চালু+সেটআপ-সম্পূর্ণ কুরিয়ার
+  অপশনে; একটাও না থাকলে সেটআপের লিংক; ট্র্যাকিং লিংক।
+- `lib/courier.js` — enabled+ready ছাড়া সেন্ড নয় (বাংলা গাইড),
+  ডিফল্ট কুরিয়ার, `maybeAutoSendCourier`; কোনো কুরিয়ার না থাকলে
+  ভুল provider লিখে failed করে না।
+- `app/api/me/[resource]/route.js` — courier whitelist + enabledProviders
+  প্রতি-provider মার্জ, defaultProvider/autoSendOnConfirm, কনফার্মে
+  অটো-সেন্ড হুক, marketing-test provider (facebook/tiktok)।
+- `lib/auth-server.js` — TikTok টোকেন মাস্ক। `lib/site-settings.js` —
+  ডোমেইন ভেরিফিকেশন meta। `lib/store.js` — TikTok অর্ডার ফ্ল্যাগ ম্যাপিং।
+- `app/dashboard/settings-shared.js` — EnableSwitch + IntegrationTabs।
+  `app/dashboard/dashboard.css` — ট্যাব/সুইচ/ব্যাজ স্টাইল, মোবাইল।
+- Enable অবস্থা per-tenant: marketing `modules.marketing` jsonb,
+  courier `user.courier.enabledProviders` — **নতুন SQL শুধু TikTok
+  ফ্ল্যাগের জন্য** (নিচে; Phase 22 SQL-এর সাথেই চালাতে হবে)।
+
+### যাচাই
+- টেস্ট **198/198** (আগের 189 + Phase 23-এর 9; পুরনো pin আপডেট:
+  marketing defaults, ThankYou dataLayer, sidebar ট্যাব লিংক, courier
+  disabled বার্তা)। Production build green।
+- JSON smoke **36/36** (fake Meta/TikTok/Steadfast সার্ভার): enable/
+  disable persistence, টোকেন মাস্ক, ডোমেইন meta, storefront মার্কার
+  প্রতি সুইচ, টেস্ট ইভেন্ট দুটোই, confirmed মোডে অর্ডারে ইভেন্ট নেই →
+  কনফার্মে CAPI+TikTok+অটো-কুরিয়ার, write-back, বন্ধ কুরিয়ার সেন্ড
+  ব্লক, পুরনো URL redirect। `data/store.json` restore (md5 মিলেছে)।
+- স্ক্রিনশট eye-checked (screenshots/phase23-*.png, ১০টি): marketing
+  ৩ ট্যাব desktop + facebook/gtm mobile, courier ৩ ট্যাব desktop +
+  steadfast/redx mobile; সব স্ক্রিনে h-overflow 0।
+
+### লাইভে পাঠাতে হলে
+- Phase 22 SQL-এর সাথে এই দুটোও (idempotent, setup SQL-এ আছে):
+  `alter table saas_orders add column if not exists tiktok_purchase_sent_at timestamptz;`
+  `alter table saas_orders add column if not exists tiktok_purchase_error text;`
+- অযাচাইকৃত: আসল Meta CAPI/TikTok Events API/RedX/Steadfast API
+  (শুধু fake সার্ভার), RedX ডিফল্ট এরিয়া মডেল, ttclid/_ttp ক্যাপচার
+  নেই (হ্যাশ ফোন/IP/UA দিয়ে ম্যাচ), আসল ফোনে ট্যাব টাচ আচরণ।
+
+## Phase 23b/24 — Neat-clean ট্যাব + ড্যাশবোর্ড ভাষা সিলেক্ট (2026-12-12)
+
+মালিকের ফিডব্যাক: ট্যাবগুলো আরো neat/clean/simple, instruction লেখা
+("Pixel ID অমুক জায়গায় পাবেন") বাদ। সাথে Settings-এ ভাষা সিলেক্ট —
+থিমের মতো, ডিফল্ট বাংলা, এক ক্লিকে English, per-user সেভ।
+শুধু লোকালে — **push/deploy হয়নি, মালিকের প্রিভিউ + OK বাকি।**
+
+### রিসার্চ (standing process)
+প্রফেশনাল প্ল্যাটফর্ম অ্যাডমিন chrome (মেনু/টাইটেল/বাটন/লেবেল/টেবিল/
+সেটিংস) localize করে, সেলারের নিজের কনটেন্ট (প্রোডাক্ট/পেজের লেখা,
+কাস্টমার ডাটা) কখনো অনুবাদ করে না — এই স্কোপই নেওয়া হয়েছে।
+- Included now: পুরো ড্যাশবোর্ড UI (সাইডবার, overview, orders,
+  products, pages/editor chrome, media, incomplete, wallet, blocker,
+  settings, marketing/courier ট্যাব), বাংলা সংখ্যা→English digit,
+  placeholder/title/aria-label।
+- Proposed later: সার্ভার error message-এর ইংরেজি, মার্কেটিং হোমপেজ ও
+  Super Admin-এর ভাষা, তারিখ ফরম্যাট per-language, storefront ভাষা
+  (সেলারের নিজের পছন্দ অনুযায়ী আলাদা ফিচার হিসেবে)।
+
+### যা বদলেছে
+- `app/dashboard/marketing/page.js` + `app/dashboard/courier/page.js`
+  — সব instruction note/hint বাদ, placeholder ছোট, Purchase মোডের
+  বর্ণনা এক লাইন। কোনো ফাংশনালিটি বাদ যায়নি।
+- `lib/i18n.js` (নতুন) — ভাষা preference (modules.dashboard.language,
+  jsonb — **SQL লাগবে না**) + বাংলা→English phrase dictionary +
+  translateDashboardText (বাংলা মোডে byte-identical)।
+- `components/DashboardLanguage.js` (নতুন) — English বাছলে ড্যাশবোর্ড
+  UI টেক্সট জায়গায় অনুবাদ (MutationObserver, form value ছোঁয় না,
+  বাংলায় ফিরলে হুবহু আগের লেখা restore)।
+- `app/dashboard/settings/page.js` — "ভাষা" সেকশন (বাংলা/English),
+  ক্লিকেই পুরো ড্যাশবোর্ড বদলায় + অ্যাকাউন্টে সেভ।
+- `app/dashboard/layout.js` — সার্ভার থেকে ভাষা (no-flash)।
+- `app/api/me/[resource]/route.js` — dashboard partial merge:
+  theme/language একটা সেভ করলে অন্যটা মোছে না, whitelist-clean।
+- `app/dashboard/dashboard.css` — Phase 23b/24 ব্লক: ট্যাব সেকশনে
+  বেশি whitespace, পরিষ্কার hierarchy।
+- `tests/phase24.test.mjs` (নতুন, ৫টি)।
+
+### যাচাই
+- টেস্ট **203/203** (198 + নতুন 5), production build সবুজ।
+- JSON smoke 12/12: ডিফল্ট বাংলা, English সেভ/persist, theme অক্ষত,
+  ভুল ভাষা→বাংলা, প্রধান রুট 200। `data/store.json` restore (md5 মিলেছে)।
+- স্ক্রিনশট eye-checked (screenshots/phase24-*.png, ৭টি): marketing
+  clean desktop/mobile, courier clean desktop, English overview/
+  orders/settings desktop, English mobile। Desktop h-overflow 0;
+  mobile overview-তে off-canvas মেনুর জন্য scrollWidth বেশি দেখায়
+  (আগের আচরণ, চোখে ঠিক আছে)।
+- অযাচাইকৃত: আসল ফোনে ভাষা বদলের অভিজ্ঞতা; কিছু লম্বা বাংলা
+  বাক্য (error message) English মোডেও বাংলায় থাকতে পারে।

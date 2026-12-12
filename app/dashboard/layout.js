@@ -9,6 +9,8 @@ import { normalizeStatus } from '@/lib/order-status';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
 import DashboardNav from '@/components/DashboardNav';
 import { getDashboardTheme } from '@/lib/dashboard-theme';
+import { getDashboardLanguage } from '@/lib/i18n';
+import DashboardLanguage from '@/components/DashboardLanguage';
 import './dashboard.css';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +63,7 @@ export default async function DashboardLayout({ children }) {
         supportWhatsApp={settings.supportWhatsApp || ''}
         initialTheme={getDashboardTheme(user)}
       >
+        <DashboardLanguage initialLanguage={getDashboardLanguage(user)} />
         {settings.announcement && <div className="banner amber">{settings.announcement}</div>}
         <SubscriptionBanner user={user} monthlyPrice={monthlyPrice} />
         {children}
