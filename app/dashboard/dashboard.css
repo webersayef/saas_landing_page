@@ -1052,10 +1052,18 @@
   width: 100%; height: 620px;
   border: 1px solid var(--d-line); border-radius: 12px; background: var(--d-card);
 }
+/* Phase 27: client-side live preview frame (scrollable phone-ish pane) */
+.dash-shell .live-preview-frame {
+  height: 620px; overflow-y: auto; overflow-x: hidden;
+  border: 1px solid var(--d-line); border-radius: 12px; background: #fff;
+  overscroll-behavior: contain;
+}
+.dash-shell .live-preview-frame .tpl-sticky-order { position: sticky; }
 @media (max-width: 900px) {
   .dash-shell .editor-layout { grid-template-columns: 1fr; }
   .dash-shell .editor-preview { position: static; }
   .dash-shell .editor-preview iframe { height: 480px; }
+  .dash-shell .live-preview-frame { height: 560px; }
 }
 .dash-shell .sec-head {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;
@@ -1202,35 +1210,43 @@
 .dash-shell .sec-actions { align-items: center; }
 .dash-shell .sec-actions .edit-btn,
 .dash-shell .sec-actions .danger-btn { min-height: 38px; padding: 6px 12px; }
-/* on/off switch */
+/* on/off switch — Phase 27: small + neat (owner) */
 .dash-shell .sec-toggle {
-  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
-  min-height: 38px; padding: 4px 6px; font-weight: 600; font-size: 14.5px;
+  display: inline-flex; align-items: center; cursor: pointer;
+  padding: 4px 2px;
 }
 .dash-shell .sec-toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
 .dash-shell .sec-toggle-track {
-  width: 46px; height: 26px; border-radius: 999px; flex: none;
+  width: 34px; height: 20px; border-radius: 999px; flex: none;
   background: var(--d-line); position: relative; transition: background .15s;
 }
 .dash-shell .sec-toggle-track::after {
   content: ''; position: absolute; top: 3px; left: 3px;
-  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
   box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .15s;
 }
 .dash-shell .sec-toggle input:checked + .sec-toggle-track { background: var(--d-accent); }
-.dash-shell .sec-toggle input:checked + .sec-toggle-track::after { transform: translateX(20px); }
+.dash-shell .sec-toggle input:checked + .sec-toggle-track::after { transform: translateX(14px); }
 .dash-shell .sec-toggle input:focus-visible + .sec-toggle-track { outline: 2px solid var(--d-accent); outline-offset: 2px; }
-/* insert-anywhere bar + picker */
-.dash-shell .insert-bar { margin: 2px 0 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-.dash-shell .insert-bar .insert-btn { flex: 1 1 220px; width: auto; }
-.dash-shell .insert-bar .insert-picker { flex-basis: 100%; }
-.dash-shell .insert-btn {
-  width: 100%; min-height: 42px; cursor: pointer;
-  border: 1.5px dashed var(--d-line); border-radius: 12px;
-  background: transparent; color: var(--d-muted);
-  font: inherit; font-size: 15px; font-weight: 600; padding: 8px 12px;
+/* insert-anywhere bar + picker — Phase 27: Elementor-style, two
+   small round icon buttons on a hairline, no text (owner) */
+.dash-shell .insert-bar {
+  margin: 4px 0 12px; display: flex; gap: 8px; flex-wrap: wrap;
+  align-items: center; justify-content: center; position: relative;
 }
-.dash-shell .insert-btn:hover { border-color: var(--d-accent); color: var(--d-accent); }
+.dash-shell .insert-bar::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 17px;
+  border-top: 1px dashed var(--d-line);
+}
+.dash-shell .insert-icon-btn {
+  position: relative; z-index: 1;
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--d-line); background: var(--d-card);
+  color: var(--d-muted); padding: 0;
+}
+.dash-shell .insert-icon-btn:hover { border-color: var(--d-accent); color: var(--d-accent); }
+.dash-shell .insert-bar .insert-picker { flex-basis: 100%; position: relative; z-index: 1; }
 .dash-shell .insert-picker {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 8px; margin-top: 8px; padding: 12px;
@@ -2010,4 +2026,69 @@
   .dash-shell .lib-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .dash-shell .lib-card img { height: 130px; }
   .dash-shell .lib-overlay { padding: 12px 8px; }
+}
+
+/* ---------- Phase 28: Elementor-style editor ---------- */
+/* Bigger editing screen: panel fixed, preview takes the rest. */
+.dash-shell .editor-layout { grid-template-columns: 400px minmax(0, 1fr); }
+.dash-shell .live-preview-frame { height: min(80vh, 900px); }
+.dash-shell .live-preview-canvas { min-height: 100%; background: #fff; }
+.dash-shell .live-preview-frame.device-mobile {
+  background: var(--d-soft); padding: 18px 10px;
+}
+.dash-shell .live-preview-frame.device-mobile .live-preview-canvas {
+  width: 390px; max-width: 100%; margin: 0 auto; min-height: 100%;
+  border: 1px solid var(--d-line); border-radius: 22px; overflow: hidden;
+  box-shadow: 0 18px 40px -18px rgba(30, 10, 60, .35);
+}
+.dash-shell .device-toggle {
+  display: inline-flex; gap: 4px; padding: 3px; margin-left: 10px;
+  background: var(--d-soft); border: 1.5px solid var(--d-line); border-radius: 11px;
+}
+.dash-shell .device-toggle button {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 13.5px; font-weight: 700; color: var(--d-muted);
+  padding: 5px 11px; border-radius: 8px;
+}
+.dash-shell .device-toggle button.on { background: #fff; color: var(--d-ink); box-shadow: 0 2px 8px rgba(30,10,60,.14); }
+/* Click-to-edit affordances + selection highlight */
+.dash-shell .live-preview-frame [data-ws-field] { cursor: pointer; }
+.dash-shell .live-preview-frame [data-ws-field]:hover {
+  outline: 1.5px dashed rgba(124, 58, 237, .65); outline-offset: 2px;
+}
+.dash-shell .ws-sec-wrap.ws-sec-selected {
+  outline: 2px solid rgba(124, 58, 237, .55); outline-offset: -2px;
+}
+.dash-shell .live-preview-frame .ws-selected-el {
+  outline: 2px solid #c026d3 !important; outline-offset: 2px;
+}
+/* Element panel */
+.dash-shell .element-panel {
+  border: 1.5px solid rgba(124, 58, 237, .45);
+  box-shadow: 0 12px 30px -18px rgba(124, 58, 237, .55);
+}
+.dash-shell .element-panel-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  padding: 4px; margin: 10px 0 12px; border-radius: 12px;
+  background: var(--d-soft); border: 1.5px solid var(--d-line);
+}
+.dash-shell .element-panel-tabs button {
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 15px; font-weight: 800; color: var(--d-muted);
+  padding: 8px; border-radius: 9px;
+}
+.dash-shell .element-panel-tabs button.on {
+  background: var(--brand-grad); color: #fff;
+}
+.dash-shell .style-size-row { display: flex; align-items: center; gap: 8px; }
+.dash-shell .style-size-row input[type="range"] { flex: 1; accent-color: #7c3aed; }
+.dash-shell .style-size-row input[type="number"] { width: 74px; }
+.dash-shell .style-align-row { display: flex; gap: 6px; }
+.dash-shell .style-align-row .edit-btn.on {
+  background: var(--brand-grad); color: #fff; border-color: transparent;
+}
+@media (max-width: 900px) {
+  .dash-shell .editor-layout { grid-template-columns: 1fr; }
+  .dash-shell .live-preview-frame { height: 62vh; }
 }

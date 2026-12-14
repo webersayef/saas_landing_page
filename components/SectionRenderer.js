@@ -20,6 +20,7 @@ import CodeBoxSection from './CodeBoxSection';
 import DesignSection from './DesignSection';
 import { getDesign } from '@/lib/design-library';
 import { cleanPageDesign } from '@/lib/page-design';
+import { fieldStyleObject } from '@/lib/section-styles';
 import { codeBoxHasContent } from '@/lib/code-box';
 import { parseVariants, parseImages } from '@/lib/products';
 import { whatsappDigits } from '@/lib/incomplete';
@@ -42,7 +43,7 @@ const stripEmoji = (t) => String(t || '')
   .replace(/\s{2,}/g, ' ')
   .trim();
 
-export default function SectionRenderer({ section, page, product, products, capture, delivery, theme, contact, index = 0 }) {
+export default function SectionRenderer({ section, page, product, products, capture, delivery, theme, contact, index = 0, edit = false }) {
   if (!section || section.hidden) return null;
   const d = section.data || {};
   const themed = !!theme?.themed;
@@ -50,6 +51,17 @@ export default function SectionRenderer({ section, page, product, products, capt
   // unthemed keep the legacy inline wrap untouched.
   const sec = themed ? { className: 'lp-sec' } : { style: wrap };
   const secC = themed ? { className: 'lp-sec lp-center' } : { style: { ...wrap, textAlign: 'center' } };
+  // Phase 28: per-field element styles + editor click-to-edit markers.
+  // fp('headline', baseStyle) → props to spread on the element that
+  // renders that field; storefront gets only the style, the editor
+  // preview also gets data-ws-field so a click selects the field.
+  const fp = (key, base) => {
+    const out = {};
+    if (edit) out['data-ws-field'] = key;
+    const merged = { ...(base || {}), ...fieldStyleObject(d.styles?.[key]) };
+    if (Object.keys(merged).length) out.style = merged;
+    return out;
+  };
 
   switch (section.type) {
     case 'hero': {
@@ -60,25 +72,25 @@ export default function SectionRenderer({ section, page, product, products, capt
       if (themed) {
         return (
           <section className="lp-sec lp-hero">
-            {d.badgeText && <span className="lp-badge">{stripEmoji(d.badgeText)}</span>}
-            <h1 className="lp-h1">{stripEmoji(d.headline || product?.name || '')}</h1>
-            {sub && <p className="lp-sub">{sub}</p>}
+            {d.badgeText && <span className="lp-badge" {...fp('badgeText')}>{stripEmoji(d.badgeText)}</span>}
+            <h1 className="lp-h1" {...fp('headline')}>{stripEmoji(d.headline || product?.name || '')}</h1>
+            {sub && <p className="lp-sub" {...fp('subtext')}>{sub}</p>}
             {image && (
-              <div className="lp-hero-img"><img src={image} alt="" /></div>
+              <div className="lp-hero-img"><img src={image} alt="" {...fp('imageUrl')} /></div>
             )}
             <p className="lp-cta-row">
-              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a>
+              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
             </p>
           </section>
         );
       }
       return (
         <section style={{ ...wrap, textAlign: 'center' }}>
-          {d.badgeText && <span className="tpl-badge">{stripEmoji(d.badgeText)}</span>}
-          <h1 style={{ fontSize: 32, lineHeight: 1.3 }}>{stripEmoji(d.headline || product?.name || '')}</h1>
-          {sub && <p style={{ fontSize: 18 }}>{sub}</p>}
-          {image && <img src={image} alt="" style={{ maxWidth: '100%', borderRadius: 14 }} />}
-          <p><a href="#order" className="btn order-cta" style={{ fontSize: 18 }}><IconCart size={20} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
+          {d.badgeText && <span className="tpl-badge" {...fp('badgeText')}>{stripEmoji(d.badgeText)}</span>}
+          <h1 {...fp('headline', { fontSize: 32, lineHeight: 1.3 })}>{stripEmoji(d.headline || product?.name || '')}</h1>
+          {sub && <p {...fp('subtext', { fontSize: 18 })}>{sub}</p>}
+          {image && <img src={image} alt="" {...fp('imageUrl', { maxWidth: '100%', borderRadius: 14 })} />}
+          <p><a href="#order" className="btn order-cta" style={{ fontSize: 18 }}><IconCart size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     }
@@ -95,7 +107,7 @@ export default function SectionRenderer({ section, page, product, products, capt
               {oldPrice > price && (
                 <p className="lp-offer-old">রেগুলার মূল্য <s>৳{oldPrice}</s> টাকা</p>
               )}
-              <h2 className="lp-offer-title">{d.text}</h2>
+              <h2 className="lp-offer-title" {...fp('text')}>{d.text}</h2>
               <p className="lp-offer-price">মাত্র <b>৳{price}</b> টাকা</p>
               {delivery?.freeDelivery?.enabled && (
                 <p className="lp-free-banner"><IconTruck size={19} /><span>{stripEmoji(d.freeDeliveryText) || 'হোম ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!'}</span></p>
@@ -112,7 +124,7 @@ export default function SectionRenderer({ section, page, product, products, capt
         <section className="tpl-offer" style={{
           ...wrap, textAlign: 'center', borderRadius: 14, background: '#fef3c7',
         }}>
-          <h2>{d.text}</h2>
+          <h2 {...fp('text')}>{d.text}</h2>
           <p style={{ fontSize: 22 }}>
             এখন মাত্র <b>৳{price}</b>{' '}
             {oldPrice > price && <s style={{ color: '#b91c1c' }}>৳{oldPrice}</s>}
@@ -133,7 +145,7 @@ export default function SectionRenderer({ section, page, product, products, capt
       if (themed) {
         return (
           <section className="lp-sec">
-            {d.title && <h2 className="lp-h2">{stripEmoji(d.title)}</h2>}
+            {d.title && <h2 className="lp-h2" {...fp('title')}>{stripEmoji(d.title)}</h2>}
             {mode === 'trust' ? (
               <div className="lp-trust">
                 {items.map((it, i) => {
@@ -141,7 +153,7 @@ export default function SectionRenderer({ section, page, product, products, capt
                   return (
                     <div className="lp-trust-box" key={i}>
                       <span className="lp-trust-ico"><TrustIcon size={30} /></span>
-                      <span>{it}</span>
+                      <span {...fp('items')}>{it}</span>
                     </div>
                   );
                 })}
@@ -153,7 +165,7 @@ export default function SectionRenderer({ section, page, product, products, capt
                   return (
                     <li key={i}>
                       <span className="lp-feat-ico"><FeatureIcon size={22} /></span>
-                      <span>{it}</span>
+                      <span {...fp('items')}>{it}</span>
                     </li>
                   );
                 })}
@@ -161,7 +173,7 @@ export default function SectionRenderer({ section, page, product, products, capt
             ) : (
               <ul className="lp-check">
                 {items.map((it, i) => (
-                  <li key={i}><span className="lp-check-ico"><IconCheck size={16} /></span><span>{it}</span></li>
+                  <li key={i}><span className="lp-check-ico"><IconCheck size={16} /></span><span {...fp('items')}>{it}</span></li>
                 ))}
               </ul>
             )}
@@ -170,7 +182,7 @@ export default function SectionRenderer({ section, page, product, products, capt
       }
       return (
         <section style={wrap}>
-          {d.title && <h2>{stripEmoji(d.title)}</h2>}
+          {d.title && <h2 {...fp('title')}>{stripEmoji(d.title)}</h2>}
           {mode === 'trust' ? (
             <div className="ben-trust">
               {items.map((it, i) => {
@@ -178,7 +190,7 @@ export default function SectionRenderer({ section, page, product, products, capt
                 return (
                   <div className="ben-trust-box" key={i}>
                     <span className="ben-trust-ico"><TrustIcon size={28} /></span>
-                    <span>{it}</span>
+                    <span {...fp('items')}>{it}</span>
                   </div>
                 );
               })}
@@ -187,11 +199,11 @@ export default function SectionRenderer({ section, page, product, products, capt
             <ul className="ben-icons">
               {items.map((it, i) => {
                 const FeatureIcon = FEATURE_ICONS[i % FEATURE_ICONS.length];
-                return <li key={i}><span className="ben-ico"><FeatureIcon size={19} /></span> {it}</li>;
+                return <li key={i} {...fp('items')}><span className="ben-ico"><FeatureIcon size={19} /></span> {it}</li>;
               })}
             </ul>
           ) : (
-            <ul className="ben-check">{items.map((it, i) => <li key={i}><span className="ben-check-ico"><IconCheck size={14} /></span><span>{it}</span></li>)}</ul>
+            <ul className="ben-check">{items.map((it, i) => <li key={i}><span className="ben-check-ico"><IconCheck size={14} /></span><span {...fp('items')}>{it}</span></li>)}</ul>
           )}
         </section>
       );
@@ -203,19 +215,19 @@ export default function SectionRenderer({ section, page, product, products, capt
       if ((d.mode || 'grid') === 'carousel') {
         return (
           <section {...sec}>
-            {d.title && <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>}
+            {d.title && <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>}
             <ImageCarousel images={images} />
           </section>
         );
       }
       return (
         <section {...sec}>
-          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>
           <div className={themed ? 'lp-gallery-grid' : undefined}
             style={themed ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
             {images.map((src, i) => (
               <img key={i} src={src} alt=""
-                style={themed ? undefined : { width: '100%', borderRadius: 12 }} />
+                {...fp('images', themed ? undefined : { width: '100%', borderRadius: 12 })} />
             ))}
           </div>
         </section>
@@ -224,10 +236,10 @@ export default function SectionRenderer({ section, page, product, products, capt
     case 'howToUse':
       return (
         <section {...sec}>
-          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>
           <ol className={themed ? 'lp-steps' : undefined}>
             {(d.steps || []).map((s, i) => (
-              <li key={i} style={themed ? undefined : { fontSize: 17, margin: '6px 0' }}>{s}</li>
+              <li key={i} {...fp('steps', themed ? undefined : { fontSize: 17, margin: '6px 0' })}>{s}</li>
             ))}
           </ol>
         </section>
@@ -235,10 +247,10 @@ export default function SectionRenderer({ section, page, product, products, capt
     case 'reviews':
       return (
         <section {...sec}>
-          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>
           {(d.items || []).map((r, i) => (
             <div className={themed ? 'lp-review' : 'card'} key={i}>
-              <b className="review-stars">{[0,1,2,3,4].map((n) => <IconStar key={n} size={16} />)}<span>{r.name}</span></b><p>{r.text}</p>
+              <b className="review-stars" {...fp('items')}>{[0,1,2,3,4].map((n) => <IconStar key={n} size={16} />)}<span>{r.name}</span></b><p>{r.text}</p>
             </div>
           ))}
         </section>
@@ -246,11 +258,11 @@ export default function SectionRenderer({ section, page, product, products, capt
     case 'faq':
       return (
         <section {...sec}>
-          <h2 className={themed ? 'lp-h2' : undefined}>{d.title}</h2>
+          <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>
           {(d.items || []).map((f, i) => (
             <details key={i} className={themed ? 'lp-faq' : undefined}
               style={themed ? undefined : { margin: '8px 0' }}>
-              <summary style={themed ? undefined : { fontWeight: 700, cursor: 'pointer' }}>{f.q}</summary>
+              <summary {...fp('items', themed ? undefined : { fontWeight: 700, cursor: 'pointer' })}>{f.q}</summary>
               <p>{f.a}</p>
             </details>
           ))}
@@ -264,22 +276,22 @@ export default function SectionRenderer({ section, page, product, products, capt
       return (
         <section {...sec} >
           <div className="ps-block ps-problem">
-            <h2>{d.problemTitle || 'আপনার সমস্যা'}</h2>
+            <h2 {...fp('problemTitle')}>{d.problemTitle || 'আপনার সমস্যা'}</h2>
             <div className="ps-grid">
               {problems.map((t, i) => (
                 <div className="ps-box" key={i}>
-                  <span className="ps-ico ps-x">{(() => { const I = PS_ICONS_X[i % 3]; return <I size={20} />; })()}</span><span>{t}</span>
+                  <span className="ps-ico ps-x">{(() => { const I = PS_ICONS_X[i % 3]; return <I size={20} />; })()}</span><span {...fp('problems')}>{t}</span>
                 </div>
               ))}
             </div>
           </div>
           <div className="ps-arrow" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v15m-6-6 6 6 6-6" /></svg></div>
           <div className="ps-block ps-solution">
-            <h2>{d.solutionTitle || 'আমাদের সমাধান'}</h2>
+            <h2 {...fp('solutionTitle')}>{d.solutionTitle || 'আমাদের সমাধান'}</h2>
             <div className="ps-grid">
               {solutions.map((t, i) => (
                 <div className="ps-box" key={i}>
-                  <span className="ps-ico ps-ok">{(() => { const I = PS_ICONS_OK[i % 3]; return <I size={20} />; })()}</span><span>{t}</span>
+                  <span className="ps-ico ps-ok">{(() => { const I = PS_ICONS_OK[i % 3]; return <I size={20} />; })()}</span><span {...fp('solutions')}>{t}</span>
                 </div>
               ))}
             </div>
@@ -291,17 +303,17 @@ export default function SectionRenderer({ section, page, product, products, capt
       if (themed) {
         return (
           <section className="lp-sec lp-center lp-cta-sec">
-            {d.headline && <h2 className="lp-h2 lp-closing">{d.headline}</h2>}
+            {d.headline && <h2 className="lp-h2 lp-closing" {...fp('headline')}>{d.headline}</h2>}
             <p className="lp-cta-row">
-              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a>
+              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
             </p>
           </section>
         );
       }
       return (
         <section style={{ ...wrap, textAlign: 'center' }} className="cta-banner">
-          {d.headline && <h2 style={{ lineHeight: 1.4 }}>{d.headline}</h2>}
-          <p><a href="#order" className="btn tpl-cta order-cta"><IconBag size={20} /><span>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
+          {d.headline && <h2 {...fp('headline', { lineHeight: 1.4 })}>{d.headline}</h2>}
+          <p><a href="#order" className="btn tpl-cta order-cta"><IconBag size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     case 'contact': {
@@ -311,16 +323,16 @@ export default function SectionRenderer({ section, page, product, products, capt
       if (themed) {
         return (
           <section className="lp-sec lp-center">
-            <h2 className="lp-h2">{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
+            <h2 className="lp-h2" {...fp('title')}>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
             <div className="lp-contact-btns">
               {waDigits && (
                 <a className="lp-contact-btn lp-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
-                  <IconChat size={20} /><span>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
+                  <IconChat size={20} /><span {...fp('whatsappText')}>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
                 </a>
               )}
               {phone && (
                 <a className="lp-contact-btn lp-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
-                  <IconPhone size={20} /><span>{d.callText || 'সরাসরি ফোন করুন'}</span>
+                  <IconPhone size={20} /><span {...fp('callText')}>{d.callText || 'সরাসরি ফোন করুন'}</span>
                 </a>
               )}
             </div>
@@ -329,16 +341,16 @@ export default function SectionRenderer({ section, page, product, products, capt
       }
       return (
         <section style={{ ...wrap, textAlign: 'center' }} className="contact-sec">
-          <h2>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
+          <h2 {...fp('title')}>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>
           <div className="contact-btns">
             {waDigits && (
               <a className="btn contact-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
-                <IconChat size={20} /><span>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
+                <IconChat size={20} /><span {...fp('whatsappText')}>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
               </a>
             )}
             {phone && (
               <a className="btn contact-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
-                <IconPhone size={20} /><span>{d.callText || 'সরাসরি ফোন করুন'}</span>
+                <IconPhone size={20} /><span {...fp('callText')}>{d.callText || 'সরাসরি ফোন করুন'}</span>
               </a>
             )}
           </div>
@@ -396,7 +408,7 @@ export default function SectionRenderer({ section, page, product, products, capt
         const sellable = products || (product ? [product] : []);
         return (
           <section id="order">
-            <DesignSection data={d} uid={uid} themeColor={themeColor} />
+            <DesignSection data={d} uid={uid} themeColor={themeColor} annotate={edit} />
             <div style={{ maxWidth: 760, margin: '0 auto', padding: '0 20px 30px' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
                 products={sellable} delivery={delivery} />
@@ -404,14 +416,14 @@ export default function SectionRenderer({ section, page, product, products, capt
           </section>
         );
       }
-      return <DesignSection data={d} uid={uid} themeColor={themeColor} />;
+      return <DesignSection data={d} uid={uid} themeColor={themeColor} annotate={edit} />;
     }
     case 'orderForm': {
       const sellable = products || (product ? [product] : []);
       if (themed) {
         return (
           <section className="lp-sec" id="order">
-            <h2 className="lp-h2 lp-center">{d.title}</h2>
+            <h2 className="lp-h2 lp-center" {...fp('title')}>{d.title}</h2>
             <div className="lp-checkout">
               <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
                 products={sellable} delivery={delivery} />
@@ -421,7 +433,7 @@ export default function SectionRenderer({ section, page, product, products, capt
       }
       return (
         <section style={wrap} id="order">
-          <h2>{d.title}</h2>
+          <h2 {...fp('title')}>{d.title}</h2>
           {sellable.length === 1 && (
             <p style={{ fontSize: 18 }}>
               {sellable[0].name} — <b>৳{sellable[0].price}</b>

@@ -2331,3 +2331,77 @@ push/deploy হয়নি, প্রিভিউ + OK বাকি। SQL ল�
   immutable হেডার, সার্ভ করা বাইট মূল ফাইলের md5-হুবহু, হোমপেজ ও
   /preview/tpl-honey HTML-এ শুধু /api/img রেফারেন্স। store.json
   md5 অপরিবর্তিত। SQL লাগবে না।
+
+## Phase 26 — instruction/helper text cleanup (2026-12-14, local only)
+মালিকের অভিযোগ: পরামর্শ-ধাঁচের লেখা ("— সুন্দর লিংক, কাস্টমারকে এটাই
+দেবেন।") অপেশাদার/AI-লেখা মনে হয়। পুরো UI অডিট করে ১৪২টি
+instruction/helper/advice টেক্সট সরানো (ড্যাশবোর্ড ১০৬ + auth/super/
+homepage/components/i18n ৩৬)। লেবেল/বাটন/error/empty-state থাকে।
+Kept-essential (TrxID নির্দেশনা, DNS রেকর্ড, মিডিয়া সীমা, WhatsApp
+ভ্যারিয়েবল ইত্যাদি) তালিকায় কারণসহ flag। সাবডোমেইন ব্যানার এখন শুধু
+লিংক+copy; slug লেবেল শুধু "লিংকের নাম"। পূর্ণ তালিকা:
+~/workspace/research_notes/funnelbd-instruction-texts/LIST.md
+টেস্ট 211/211 (3টি string-assert আপডেট), build সবুজ, লোকাল সার্ভারে
+HTML যাচাই (advice টেক্সট ০), store.json md5 অপরিবর্তিত। স্ক্রিনশট
+নেওয়া যায়নি (headless Chrome WebGL policy ব্লক)। Push হয়নি।
+
+## Phase 26 REVERTED + Phase 27 — এডিটর প্যানেল ফিক্স (2026-12-14, local only)
+মালিক Phase 26-এর ১৪২ লেখা সরানো প্রত্যাখ্যান করেছেন ("এত সরানোর
+দরকার নাই, যেমন আছে থাকুক")। Phase 26-এ বদলানো ২৫ ফাইল GitHub
+main (লাইভ অবস্থা) থেকে হুবহু রিস্টোর — শুধু সাবডোমেইন ব্যানারের
+পরামর্শ লাইন "— সুন্দর লিংক, কাস্টমারকে এটাই দেবেন।" সরানো আছে
+(app/dashboard/pages/new/page.js)।
+Phase 27 এডিটর (মালিকের অভিযোগ অনুযায়ী):
+- Insert bar: বড় টেক্সট বাটন বাদ — Elementor-স্টাইলে শুধু দুটো
+  ছোট গোল আইকন বাটন (＋ নতুন সেকশন / ফোল্ডার সেকশন লাইব্রেরি),
+  hairline-এর ওপর, hover tooltip।
+- সেকশন on/off টগল ছোট (34×20), "চালু/বন্ধ" লেবেল বাদ।
+- TRUE লাইভ প্রিভিউ: সেভ-করা iframe বাদ; এডিটরের বর্তমান state
+  ক্লায়েন্ট-সাইডে স্টোরফ্রন্টের একই SectionRenderer/PageShell দিয়ে
+  রেন্ডার — টেক্সট/ছবি/কালার এডিট, সেকশন যোগ/মোছা/reorder/on-off
+  সাথে সাথে প্রিভিউতে, Save ছাড়াই। প্রিভিউতে incomplete capture
+  বন্ধ + form submit/link click ব্লক (অর্ডার/নেভিগেশন হবে না)।
+  সৎ সীমা: ডিজাইন সেকশনের নিজের JS (স্লাইডার অ্যানিমেশন) প্রিভিউতে
+  চলবে না, কনটেন্ট/কালার সাথে সাথে বদলাবে।
+- যাচাই: টেস্ট 216/216 (নতুন tests/phase27.test.mjs ৫টি), build
+  সবুজ, headless Chrome-এ ডেমো এডিটরে হেডলাইন টাইপ করে সেভ ছাড়াই
+  প্রিভিউ বদলাতে দেখা গেছে (স্ক্রিনশট phase27-editor-desktop/
+  mobile/livepreview), store.json md5 অপরিবর্তিত। Push হয়নি।
+
+## Phase 28 — Elementor-style এডিটর (2026-12-14, local only)
+মালিকের চাওয়া: বড় এডিটিং স্ক্রিন, Desktop/Mobile প্রিভিউ টগল,
+প্রিভিউতে লেখা/ছবিতে ক্লিক করলেই বাম প্যানেলে সেই ফিল্ড এডিট,
+Style ট্যাবে কালার/ফন্ট সাইজ। রিসার্চ:
+~/workspace/research_notes/funnelbd-editor-click-edit/RESEARCH.md
+- লেআউট: বাম প্যানেল 400px ফিক্সড, প্রিভিউ বাকি পুরো জায়গা
+  (আগে প্রিভিউ ছিল মাত্র 340px), প্রিভিউ হাইট 80vh পর্যন্ত।
+- ডিভাইস টগল (ডেস্কটপ/মোবাইল): মোবাইলে 390px ফোন ফ্রেমে প্রিভিউ।
+- Click-to-edit: ডিজাইন সেকশনের টেক্সট ফিল্ড render-এ
+  data-ws-field span (শুধু এডিটর প্রিভিউতে; ছবিতে img ট্যাগে),
+  ক্লাসিক সেকশনে SectionRenderer edit prop দিয়ে একই মার্কার।
+  ক্লিক → সেকশন+ফিল্ড সিলেক্ট, এলিমেন্ট হাইলাইট (ম্যাজেন্টা
+  আউটলাইন), বাম প্যানেলের ওপরে ElementPanel খোলে, ইনপুট ফোকাস।
+  মোবাইলে প্রিভিউতে ক্লিক করলে এডিট প্যানেলে নিয়ে যায়।
+- ElementPanel: কনটেন্ট ট্যাব (সেই ফিল্ডের এডিটর) + স্টাইল ট্যাব
+  (লেখার কালার, ব্যাকগ্রাউন্ড কালার, ফন্ট সাইজ স্লাইডার+px,
+  ফন্ট ওজন, অ্যালাইনমেন্ট; প্রতিটায় রিসেট)। স্টাইল থাকে
+  section.data.styles[fieldKey]-তে (jsonb, SQL লাগে না),
+  lib/section-styles.js দিয়ে সার্ভার-সাইড whitelist sanitize,
+  স্টোরফ্রন্ট ও লাইভ প্রিভিউতে হুবহু একই প্রয়োগ। স্টাইল ছাড়া
+  পেজ আগের মতোই byte-identical রেন্ডার।
+- সৎ সীমা: অর্ডার ফর্মের ভেতরের ফিল্ড/বাটন, কোড-বক্স আর
+  কালার-অপশন সেকশনে ফিল্ড-ক্লিক নেই (সেকশন সিলেক্ট হয়);
+  ডিজাইন সেকশনের JS অ্যানিমেশন প্রিভিউতে চলে না (Phase 27-এর মতো)।
+- যাচাই: টেস্ট 220/220 (নতুন tests/phase28.test.mjs ৪টি, phase27-এর
+  ১ assert নতুন ম্যাপিংয়ে আপডেট), build সবুজ, headless Chrome-এ
+  ডেমো এডিটরে হেডলাইনে আসল মাউস ক্লিক → প্যানেল+ফোকাস+হাইলাইট,
+  টাইপে প্রিভিউ সাথে সাথে বদল, স্টাইল কালার #dc2626 + 44px
+  প্রিভিউতে প্রমাণিত, মোবাইল টগলে ক্যানভাস 390px, মোবাইল
+  ভিউপোর্টে প্রিভিউ-ক্লিক → প্যানেল। স্ক্রিনশট phase28-*।
+  store.json md5 অপরিবর্তিত (70e58a91…)। Push হয়নি।
+- Push ফাইল: lib/section-styles.js (নতুন), lib/design-render.js,
+  lib/design-library.js, lib/page-sections.js,
+  components/DesignSection.js, components/SectionRenderer.js,
+  app/dashboard/pages/[id]/edit/page.js, app/dashboard/dashboard.css,
+  tests/phase27.test.mjs, tests/phase28.test.mjs, CHANGED-FILES.md
+  (Phase 27-এর ফাইলগুলোও এখনো push বাকি — একসাথে যাবে।)

@@ -5,8 +5,8 @@
 // the design's own accent (hubhu original).
 import { renderDesign, cleanHexColor } from '@/lib/design-render';
 
-export default function DesignSection({ data, uid, themeColor, children }) {
-  const r = renderDesign(data, uid);
+export default function DesignSection({ data, uid, themeColor, children, annotate = false }) {
+  const r = renderDesign(data, uid, { annotate });
   if (!r) return null;
   const color = cleanHexColor(data?.color) || cleanHexColor(themeColor) || r.design.accent;
   return (

@@ -7,12 +7,15 @@
 // only the owner can save.
 import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { SECTIONS, SECTION_TYPES, TEMPLATES } from '@/lib/templates';
+import { SECTIONS, SECTION_TYPES, TEMPLATES, getTheme } from '@/lib/templates';
 import {
   insertSection, removeSection, moveSection, reorderSection,
   toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
 import { getPageDelivery } from '@/lib/checkout';
+import { orderableProducts, publicProduct } from '@/lib/products';
+import SectionRenderer from '@/components/SectionRenderer';
+import PageShell from '@/components/PageShell';
 import { cleanPageDesign } from '@/lib/page-design';
 import DomainCard from '@/components/DomainCard';
 import PageDesignCard from '@/components/PageDesignCard';
@@ -387,6 +390,151 @@ function DesignFieldsEditor({ data, onChange }) {
   );
 }
 
+
+// Phase 28 — Elementor-style element panel: clicking any text/image
+// in the live preview selects that exact field; this panel (top of
+// the সেকশন tab) edits its content and, on the স্টাইল tab, its
+// colour / font size / weight / alignment / background. Styles are
+// stored in section.data.styles[fieldKey] and render identically on
+// the storefront and in the preview.
+function StyleControls({ style, isImage, onChange }) {
+  const st = style || {};
+  const set = (patch) => {
+    const next = { ...st, ...patch };
+    for (const k of Object.keys(next)) if (next[k] === '' || next[k] == null) delete next[k];
+    onChange(next);
+  };
+  const colorRow = (label, key, fallback) => (
+    <div className="field">
+      <label>{label}</label>
+      <div className="color-row">
+        <input type="color" value={st[key] || fallback}
+          onChange={(e) => set({ [key]: e.target.value })} />
+        <span>{st[key] || 'ডিফল্ট'}</span>
+        {st[key] && (
+          <button type="button" className="edit-btn"
+            onClick={() => set({ [key]: '' })}>রিসেট</button>
+        )}
+      </div>
+    </div>
+  );
+  return (
+    <div className="sec-fields">
+      {!isImage && colorRow('লেখার কালার', 'color', '#111111')}
+      {colorRow('ব্যাকগ্রাউন্ড কালার', 'bg', '#ffffff')}
+      {!isImage && (
+        <>
+          <div className="field">
+            <label>ফন্ট সাইজ {st.fontSize ? `(${st.fontSize}px)` : '(ডিফল্ট)'}</label>
+            <div className="style-size-row">
+              <input type="range" min="10" max="80" step="1"
+                value={st.fontSize || 18}
+                onChange={(e) => set({ fontSize: Number(e.target.value) })} />
+              <input type="number" min="10" max="80" value={st.fontSize || ''}
+                placeholder="px"
+                onChange={(e) => set({ fontSize: e.target.value === '' ? '' : Number(e.target.value) })} />
+              {st.fontSize && (
+                <button type="button" className="edit-btn"
+                  onClick={() => set({ fontSize: '' })}>রিসেট</button>
+              )}
+            </div>
+          </div>
+          <div className="field">
+            <label>ফন্ট ওজন</label>
+            <select value={st.fontWeight || ''}
+              onChange={(e) => set({ fontWeight: e.target.value === '' ? '' : Number(e.target.value) })}>
+              <option value="">ডিফল্ট</option>
+              <option value="400">সাধারণ (400)</option>
+              <option value="600">সেমি-বোল্ড (600)</option>
+              <option value="700">বোল্ড (700)</option>
+              <option value="800">এক্সট্রা বোল্ড (800)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>অ্যালাইনমেন্ট</label>
+            <div className="style-align-row" role="group" aria-label="অ্যালাইনমেন্ট">
+              {[['left', 'বামে'], ['center', 'মাঝে'], ['right', 'ডানে']].map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={st.align === v}
+                  className={`edit-btn${st.align === v ? ' on' : ''}`}
+                  onClick={() => set({ align: st.align === v ? '' : v })}>{label}</button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
+  onFieldChange, onStyleChange, onClose, panelRef }) {
+  const isDesign = section.type === 'design';
+  const design = isDesign ? getDesign(section.data?.designId) : null;
+  const designField = design?.fields.find((f) => f.key === fieldKey) || null;
+  const label = designField?.label || FIELD_LABELS[fieldKey] || fieldKey || 'সেকশন';
+  const isImage = designField?.kind === 'image'
+    || fieldKey === 'imageUrl' || fieldKey === 'images';
+  const secName = isDesign
+    ? (design?.name || 'ডিজাইন সেকশন')
+    : (SECTIONS[section.type]?.name || section.type);
+  return (
+    <div className="settings-group element-panel" ref={panelRef}>
+      <div className="sec-head">
+        <b>{fieldKey ? label : secName}</b>
+        <span className="muted">সেকশন {sectionIndex + 1} · {secName}</span>
+        <span className="sec-actions">
+          <button type="button" className="edit-btn" onClick={onClose}
+            aria-label="প্যানেল বন্ধ করুন">✕</button>
+        </span>
+      </div>
+      {fieldKey ? (
+        <>
+          <div className="element-panel-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={panelTab === 'content'}
+              className={panelTab === 'content' ? 'on' : ''}
+              onClick={() => setPanelTab('content')}>কনটেন্ট</button>
+            <button type="button" role="tab" aria-selected={panelTab === 'style'}
+              className={panelTab === 'style' ? 'on' : ''}
+              onClick={() => setPanelTab('style')}>স্টাইল</button>
+          </div>
+          {panelTab === 'content' ? (
+            <div className="element-panel-body" data-panel-content>
+              {isDesign && designField ? (
+                <div className="field field-wide">
+                  <label>{designField.label}</label>
+                  {designField.kind === 'textarea' ? (
+                    <textarea rows={3}
+                      value={section.data.fields?.[fieldKey] ?? designField.default}
+                      onChange={(e) => onFieldChange(e.target.value)} />
+                  ) : (
+                    <input value={section.data.fields?.[fieldKey] ?? designField.default}
+                      onChange={(e) => onFieldChange(e.target.value)} />
+                  )}
+                </div>
+              ) : (
+                <div className="sec-fields">
+                  <FieldEditor sectionType={section.type} fieldKey={fieldKey}
+                    value={section.data?.[fieldKey]}
+                    onChange={onFieldChange} />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="element-panel-body">
+              <StyleControls style={section.data?.styles?.[fieldKey]}
+                isImage={isImage} onChange={onStyleChange} />
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="settings-note">
+          প্রিভিউতে যেকোনো লেখা বা ছবিতে ক্লিক করুন — সেই অংশটাই এখানে এডিট করা যাবে।
+        </p>
+      )}
+    </div>
+  );
+}
+
 // Phase 25 — Elementor-style section library: category tabs, each
 // design with a visible preview thumbnail, click to import here.
 function SectionLibraryModal({ onClose, onPick }) {
@@ -422,17 +570,20 @@ function SectionLibraryModal({ onClose, onPick }) {
   );
 }
 
+// Phase 27 (owner): Elementor-style — just two small icon buttons
+// (+ add section, folder = section library), no big text buttons.
 function InsertBar({ open, onToggle, onPick, onLibrary }) {
   return (
     <div className="insert-bar">
-      <button type="button" className="insert-btn" aria-expanded={open} onClick={onToggle}>
-        <span className="insert-plus" aria-hidden="true">{open ? '✕' : '＋'}</span>
-        {open ? 'বন্ধ করুন' : 'এখানে নতুন সেকশন যোগ করুন'}
+      <button type="button" className="insert-icon-btn" aria-expanded={open}
+        onClick={onToggle} title="নতুন সেকশন যোগ করুন" aria-label="নতুন সেকশন যোগ করুন">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">{open
+          ? <path d="M6 6l12 12M18 6L6 18" />
+          : <path d="M12 5v14M5 12h14" />}</svg>
       </button>
-      <button type="button" className="insert-btn insert-lib-btn"
-        onClick={onLibrary} title="সেকশন লাইব্রেরি থেকে ডিজাইন বাছুন">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-        সেকশন লাইব্রেরি
+      <button type="button" className="insert-icon-btn"
+        onClick={onLibrary} title="সেকশন লাইব্রেরি" aria-label="সেকশন লাইব্রেরি">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
       </button>
       {open && (
         <div className="insert-picker" role="menu" aria-label="সেকশনের ধরন বাছুন">
@@ -481,10 +632,15 @@ export default function EditPage({ params }) {
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [saving, setSaving] = useState(false);
-  const [previewKey, setPreviewKey] = useState(0);
   // Phase 20: on mobile the editor and preview are two panes behind
   // a clear segmented toggle (desktop shows both side by side).
   const [mobileView, setMobileView] = useState('edit');
+  // Phase 28: preview device + click-to-edit selection.
+  const [device, setDevice] = useState('desktop');
+  const [selection, setSelection] = useState(null); // { sec, field }
+  const [panelTab, setPanelTab] = useState('content');
+  const previewRef = useRef(null);
+  const panelRef = useRef(null);
   // Phase 20: unsaved-changes indicator — snapshot of the last
   // loaded/saved state, compared against the live form state.
   const [savedSnap, setSavedSnap] = useState(null);
@@ -535,6 +691,69 @@ export default function EditPage({ params }) {
 
   const updateField = (i, key, value) =>
     setSections((prev) => setSectionData(prev, i, { ...(prev[i]?.data || {}), [key]: value }));
+
+  // Phase 28: click in preview → select section+field, open panel.
+  function selectElement(sec, field) {
+    setSelection({ sec, field });
+    setPanelTab('content');
+    setTab('sections');
+    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec])]);
+    if (window.innerWidth <= 900) setMobileView('edit');
+  }
+  function onPreviewClick(e) {
+    const secEl = e.target.closest?.('[data-ws-sec]');
+    if (!secEl) return;
+    const fieldEl = e.target.closest?.('[data-ws-field]');
+    selectElement(Number(secEl.dataset.wsSec), fieldEl?.dataset.wsField || null);
+  }
+  // Highlight the selected element in the preview (re-applied after
+  // every render since preview nodes are recreated on edit).
+  useEffect(() => {
+    const frame = previewRef.current;
+    if (!frame) return;
+    frame.querySelectorAll('.ws-selected-el')
+      .forEach((el) => el.classList.remove('ws-selected-el'));
+    if (selection?.field) {
+      const el = frame.querySelector(
+        `[data-ws-sec="${selection.sec}"] [data-ws-field="${selection.field}"]`);
+      if (el) el.classList.add('ws-selected-el');
+    }
+  }, [selection, sections, device, mobileView]);
+  // Bring the panel into view and focus the field input on select.
+  useEffect(() => {
+    if (!selection?.field) return undefined;
+    const t = setTimeout(() => {
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      panelRef.current?.querySelector('[data-panel-content] input, [data-panel-content] textarea')
+        ?.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [selection]);
+  const setElementField = (value) => {
+    if (!selection?.field) return;
+    const { sec, field } = selection;
+    setSections((prev) => {
+      const data = { ...(prev[sec]?.data || {}) };
+      if (prev[sec]?.type === 'design') {
+        data.fields = { ...(data.fields || {}), [field]: value };
+      } else {
+        data[field] = value;
+      }
+      return setSectionData(prev, sec, data);
+    });
+  };
+  const setElementStyle = (style) => {
+    if (!selection?.field) return;
+    const { sec, field } = selection;
+    setSections((prev) => {
+      const data = { ...(prev[sec]?.data || {}) };
+      const styles = { ...(data.styles || {}) };
+      if (style && Object.keys(style).length) styles[field] = style;
+      else delete styles[field];
+      data.styles = styles;
+      return setSectionData(prev, sec, data);
+    });
+  };
 
   const dirty = savedSnap !== null && JSON.stringify({
     title, sections, attached, delivery, design,
@@ -618,7 +837,6 @@ export default function EditPage({ params }) {
         design: cleanPageDesign(data.page.design),
       }));
       setMsg('সেভ হয়েছে — পাবলিক পেজে এখনই দেখা যাচ্ছে।');
-      setPreviewKey((k) => k + 1);
     } else {
       setErrMsg(data.error || 'সেভ করা যায়নি। আবার চেষ্টা করুন।');
     }
@@ -638,6 +856,10 @@ export default function EditPage({ params }) {
   }
 
   const templateName = TEMPLATES.find((t) => t.id === page.templateId)?.name || page.templateId || '—';
+  // Phase 27: live-preview products follow the current attach list.
+  const previewProducts = orderableProducts(
+    { productIds: attached, productId: page.productId }, products,
+  ).map(publicProduct);
   const saveButton = (
     <button type="button" className="cta-btn add-btn" onClick={save} disabled={saving}>
       {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : 'সেভ করুন'}
@@ -723,6 +945,13 @@ export default function EditPage({ params }) {
 
           {tab === 'sections' && (
             <>
+              {selection && sections[selection.sec] && (
+                <ElementPanel section={sections[selection.sec]}
+                  sectionIndex={selection.sec} fieldKey={selection.field}
+                  panelTab={panelTab} setPanelTab={setPanelTab}
+                  onFieldChange={setElementField} onStyleChange={setElementStyle}
+                  onClose={() => setSelection(null)} panelRef={panelRef} />
+              )}
               <p className="settings-note">
                 সেকশন টেনে (⠿ হ্যান্ডল ধরে) উপরে-নিচে সরান, অথবা ↑ ↓ বাটন
                 ব্যবহার করুন। সুইচ বন্ধ করলে সেকশনটি পেজে দেখা যাবে না।
@@ -760,7 +989,6 @@ export default function EditPage({ params }) {
                             aria-label={`${SECTIONS[s.type]?.name || s.type} চালু/বন্ধ`}
                             onChange={() => setSections((p) => toggleSectionHidden(p, i))} />
                           <span className="sec-toggle-track" aria-hidden="true" />
-                          <span className="sec-toggle-label">{s.hidden ? 'বন্ধ' : 'চালু'}</span>
                         </label>
                         <button type="button" className="edit-btn sec-edit-btn" aria-expanded={isExpanded(i)}
                           onClick={() => toggleExpanded(i)}>
@@ -779,7 +1007,7 @@ export default function EditPage({ params }) {
                     {isExpanded(i) && (
                       <div className="sec-body">
                         <p className="sec-body-hint">
-                          নিচের ঘরগুলো বদলান — শেষে নিচের <b>Save</b> বাটন চাপলেই লাইভ পেজে দেখা যাবে।
+                          নিচের ঘরগুলো বদলান — পাশের লাইভ প্রিভিউতে সাথে সাথে দেখা যাবে, শেষে <b>Save</b> করুন।
                         </p>
                         {s.type === 'design' ? (
                           <DesignFieldsEditor data={s.data || {}}
@@ -817,14 +1045,58 @@ export default function EditPage({ params }) {
           <div className="settings-group">
             <div className="sec-head">
               <b>লাইভ প্রিভিউ</b>
+              <span className="device-toggle" role="group" aria-label="প্রিভিউ ডিভাইস">
+                <button type="button" aria-pressed={device === 'desktop'}
+                  className={device === 'desktop' ? 'on' : ''}
+                  onClick={() => setDevice('desktop')} title="ডেস্কটপ ভিউ">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>
+                  ডেস্কটপ
+                </button>
+                <button type="button" aria-pressed={device === 'mobile'}
+                  className={device === 'mobile' ? 'on' : ''}
+                  onClick={() => setDevice('mobile')} title="মোবাইল ভিউ">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                  মোবাইল
+                </button>
+              </span>
               <span className="sec-actions">
-                <button type="button" className="edit-btn" onClick={() => setPreviewKey((k) => k + 1)}>↻ রিফ্রেশ</button>
                 <a className="edit-btn" href={`/s/${page.slug}`} target="_blank" rel="noreferrer">নতুন ট্যাবে ↗</a>
               </span>
             </div>
-            <iframe key={previewKey} src={`/s/${page.slug}`} title="পেজ প্রিভিউ" />
+            {/* Phase 27 (owner): TRUE live preview — renders the
+                current editor state client-side with the same
+                SectionRenderer/PageShell as the storefront, so
+                every edit/add/delete/reorder/toggle shows
+                instantly, before Save. Capture is disabled and
+                form submits/link clicks are blocked so the
+                preview can never place an order or navigate. */}
+            <div className={`live-preview-frame device-${device}`} ref={previewRef}
+              onSubmitCapture={(e) => e.preventDefault()}
+              onClickCapture={(e) => {
+                const a = e.target.closest?.('a');
+                if (a && !a.getAttribute('href')?.startsWith('#')) e.preventDefault();
+                onPreviewClick(e);
+              }}>
+              <div className="live-preview-canvas">
+              <PageShell templateId={page.templateId} shopName={title || page.title} design={design}>
+                {sections.map((section, i) => (section.hidden ? null : (
+                  <div key={i} data-ws-sec={i}
+                    className={`ws-sec-wrap${selection?.sec === i ? ' ws-sec-selected' : ''}`}>
+                    <SectionRenderer index={i} section={section} edit
+                      page={{ ...page, title, sections }}
+                      product={previewProducts[0] || null}
+                      products={previewProducts}
+                      capture={{ enabled: false, delaySeconds: 0 }}
+                      delivery={getPageDelivery({ delivery })}
+                      theme={getTheme(page.templateId)}
+                      contact={{ phone: '', whatsapp: '' }} />
+                  </div>
+                )))}
+              </PageShell>
+              </div>
+            </div>
             <p className="settings-note">
-              প্রিভিউতে সেভ করা অবস্থাটাই দেখা যায় — বদল করে সেভ করলেই এখানে আপডেট হবে।
+              যেকোনো লেখা বা ছবিতে ক্লিক করলেই বাম প্যানেলে এডিট করা যাবে। বদল সাথে সাথে এখানে দেখা যাবে — Save করলে লাইভ পেজে যাবে।
             </p>
           </div>
         </div>

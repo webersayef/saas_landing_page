@@ -189,7 +189,7 @@ export default function NewPagePage() {
           <svg className="inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> আপনার ফ্রি সাবডোমেইন লিংক হবে:{' '}
           <b>{subdomainHost(previewedSlug)}</b>
           {slugIsAscii
-            ? ' — সুন্দর লিংক, কাস্টমারকে এটাই দেবেন।'
+            ? ''
             : ' — সতর্কতা: লিংকের নাম বাংলায় হলে ব্রাউজারে সাবডোমেইন কুৎসিত (xn--…) দেখাবে। উপরে ইংরেজিতে লিখুন, যেমন hijab — তাহলে hijab.funnelbd.com-এর মতো সুন্দর লিংক পাবেন।'}
         </p>
       </StepCard>

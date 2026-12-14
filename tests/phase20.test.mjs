@@ -46,7 +46,7 @@ test('editor: grouped fields, mobile edit/preview toggle, dirty note', () => {
   assert.ok(editor.includes('dirty-note'), 'unsaved-changes indicator');
   assert.ok(editor.includes('drag-handle'), 'drag handle kept');
   assert.ok(editor.includes('sec-toggle'), 'on/off switch kept');
-  assert.ok(editor.includes('insert-btn'), 'insert-anywhere kept');
+  assert.ok(editor.includes('insert-icon-btn'), 'insert-anywhere kept'); // Phase 27: icon-only
 });
 
 test('orders table: essential columns, no forced horizontal scroll', () => {
