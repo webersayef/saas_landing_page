@@ -2309,3 +2309,25 @@ push/deploy হয়নি, প্রিভিউ + OK বাকি। SQL ল�
   হেডার ইম্পোর্ট করে এডিটর মোবাইল) চোখে যাচাই, store.json md5
   অপরিবর্তিত। SQL লাগবে না। Push-এ binary: section-thumbs ৩ +
   template-assets ৩ আলাদা করে যেতে হবে।
+
+## Phase 25 push fix — ছবি কোডে প্যাক, এক push-এ সব (2026-12-14)
+সমস্যা: ৮৩টা binary ছবি push-files নেয় না, আলাদা আপলোডে প্রতিটায়
+মালিকের Allow কার্ড। সমাধান: সব ছবি base64 হিসেবে কোডে প্যাক।
+- scripts/pack-images.mjs: public/{template-thumbs,section-thumbs,
+  template-assets}/*.jpg (১১+৫১+২১=৮৩) → lib/images-data.js (3.1MB,
+  server-only, client bundle-এ যায় না)।
+- app/api/img/[...path]/route.js: /api/img/<dir>/<file> থেকে JPEG
+  সার্ভ, Cache-Control immutable (ব্রাউজার একবারই নামাবে); সাবডোমেইনেও
+  চলে (middleware /api/* পাস করে)।
+- রেফারেন্স বদল: app/page.js, dashboard/pages/new (পিকার),
+  dashboard/pages/[id]/edit (লাইব্রেরি + ছবি-ফিল্ড প্রিভিউ),
+  lib/preview-data.js → /api/img/...; lib/design-render.js রেন্ডারের
+  সময় /template-assets/ → /api/img/template-assets/ (DB-তে ছোট পাথই
+  থাকে, data URI ঢোকে না)।
+- public/ ফাইলগুলো লোকালে অক্ষত, কিন্তু সাইট আর ওগুলোর ওপর নির্ভর
+  করে না। ছবি বদলালে pack-images আবার চালাতে হবে।
+- যাচাই: টেস্ট 211/211 (নতুন packed-image টেস্টসহ), build সবুজ
+  (dashboard bundle অপরিবর্তিত), লোকাল সার্ভারে img রুট 200 +
+  immutable হেডার, সার্ভ করা বাইট মূল ফাইলের md5-হুবহু, হোমপেজ ও
+  /preview/tpl-honey HTML-এ শুধু /api/img রেফারেন্স। store.json
+  md5 অপরিবর্তিত। SQL লাগবে না।

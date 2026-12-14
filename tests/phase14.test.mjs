@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEMPLATES } from '../lib/templates.js';
+import IMAGES from '../lib/images-data.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -111,11 +112,14 @@ test('template picker is screenshot boxes with select + Save, no iframe', () => 
 });
 
 test('every template ships a thumbnail image', () => {
+  // Phase 25 push fix: thumbnails are packed as base64 in
+  // lib/images-data.js and served via /api/img (binary files
+  // cannot go through the code push).
   for (const t of TEMPLATES) {
-    const file = path.join(root, 'public', 'template-thumbs', `${t.id}.png`);
-    assert.ok(fs.existsSync(file), `missing thumbnail for template ${t.id}`);
-    const buf = fs.readFileSync(file);
+    const b64 = IMAGES[`template-thumbs/${t.id}.jpg`];
+    assert.ok(b64, `missing thumbnail for template ${t.id}`);
+    const buf = Buffer.from(b64, 'base64');
     assert.ok(buf.length > 5000, `thumbnail ${t.id} suspiciously small (${buf.length}B)`);
-    assert.equal(buf.subarray(1, 4).toString('ascii'), 'PNG', `${t.id} is not a PNG`);
+    assert.deepEqual([...buf.subarray(0, 2)], [0xff, 0xd8], `${t.id} is not a JPEG`);
   }
 });

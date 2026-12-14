@@ -368,7 +368,7 @@ function DesignFieldsEditor({ data, onChange }) {
           ) : f.kind === 'image' ? (
             <>
               {(fields[f.key] ?? f.default) && (
-                <img src={fields[f.key] ?? f.default} alt="" className="design-field-img" />
+                <img src={String(fields[f.key] ?? f.default).replace(/^\/template-assets\//, '/api/img/template-assets/')} alt="" className="design-field-img" />
               )}
               <input value={fields[f.key] ?? f.default}
                 onChange={(e) => setField(f.key, e.target.value)} />
@@ -411,7 +411,7 @@ function SectionLibraryModal({ onClose, onPick }) {
           {libraryDesigns(cat).map((d) => (
             <button key={d.id} type="button" className="lib-card"
               onClick={() => onPick(d.id)}>
-              <img src={`/section-thumbs/${d.id}.jpg`} alt={`${d.name} ডিজাইন`}
+              <img src={`/api/img/section-thumbs/${d.id}.jpg`} alt={`${d.name} ডিজাইন`}
                 loading="lazy" />
               <span>স্টাইল {['১','২','৩','৪','৫','৬','৭','৮','৯'][d.style - 1]} — {d.name}</span>
             </button>

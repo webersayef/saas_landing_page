@@ -11,6 +11,7 @@ import {
 import { renderDesign } from '../lib/design-render.js';
 import { sanitizeSections } from '../lib/page-sections.js';
 import { cleanPageDesign } from '../lib/page-design.js';
+import IMAGES from '../lib/images-data.js';
 
 const product = {
   name: 'টেস্ট প্রোডাক্ট', price: 850, regularPrice: 1400,
@@ -46,12 +47,12 @@ test('section library: 8 categories, 6 styles each (header 9) with thumbnails', 
     // Phase 25c: owner added new header styles 1/3/5 on top of the 6
     assert.equal(list.length, c.id === 'header' ? 9 : 6, c.id);
     for (const d of list) {
-      assert.ok(fs.existsSync(`public/section-thumbs/${d.id}.png`), d.id);
+      assert.ok(IMAGES[`section-thumbs/${d.id}.jpg`], d.id);
       assert.ok(d.fields.length >= 2, `${d.id} editable fields`);
     }
   }
   for (const t of DESIGN_TEMPLATES) {
-    assert.ok(fs.existsSync(`public/template-thumbs/${t.id}.png`), t.id);
+    assert.ok(IMAGES[`template-thumbs/${t.id}.jpg`], t.id);
   }
 });
 
@@ -97,4 +98,21 @@ test('theme colour sanitised in page design', () => {
   assert.equal(cleanPageDesign({ themeColor: '#DB2777' }).themeColor, '#db2777');
   assert.equal(cleanPageDesign({ themeColor: 'red' }).themeColor, '');
   assert.equal(cleanPageDesign({}).themeColor, '');
+});
+
+test('packed images: every template photo default resolves via /api/img', () => {
+  // Stored field values keep short /template-assets/... paths;
+  // renderDesign rewrites them to the packed-image route, and
+  // every referenced file must exist in lib/images-data.js.
+  for (const t of DESIGN_TEMPLATES) {
+    for (const sec of buildSections(t.id, null)) {
+      const out = renderDesign(sec.data, 'u1');
+      assert.ok(!out.html.includes('"/template-assets/'), t.id);
+      for (const m of out.html.matchAll(/\/api\/img\/(template-assets\/[A-Za-z0-9._-]+)/g)) {
+        assert.ok(IMAGES[m[1]], m[1]);
+      }
+    }
+  }
+  const route = fs.readFileSync('app/api/img/[...path]/route.js', 'utf8');
+  assert.ok(route.includes('immutable'), 'packed images must cache immutably');
 });
