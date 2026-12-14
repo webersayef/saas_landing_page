@@ -18,6 +18,9 @@ import DomainCard from '@/components/DomainCard';
 import PageDesignCard from '@/components/PageDesignCard';
 import MediaPicker from '@/components/MediaPicker';
 import { SkeletonPage, BusyText } from '@/components/Skeleton';
+import {
+  DESIGN_CATEGORIES, libraryDesigns, getDesign, newDesignSection,
+} from '@/lib/design-library';
 
 async function api(path, opts) {
   const res = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -333,16 +336,107 @@ function DeliveryCard({ products, delivery, onChange }) {
 
 // added at ANY position, not only at the bottom. Tapping it opens a
 // picker grid of every section type (code-box included).
-function InsertBar({ open, onToggle, onPick }) {
+
+// Phase 25 — editable fields of an owner design section, generated
+// from the design's field schema + section colour override.
+function DesignFieldsEditor({ data, onChange }) {
+  const design = getDesign(data?.designId);
+  const [pickerFor, setPickerFor] = useState(null);
+  if (!design) return <p className="settings-note">ডিজাইনটি পাওয়া যাচ্ছে না।</p>;
+  const fields = data.fields || {};
+  const setField = (key, v) => onChange({ ...data, fields: { ...fields, [key]: v } });
+  return (
+    <div className="sec-fields">
+      <div className="field">
+        <label>সেকশনের কালার (থিম কালার বদলাতে সাধারণ ট্যাবে যান)</label>
+        <div className="color-row">
+          <input type="color" value={data.color || design.accent}
+            onChange={(e) => onChange({ ...data, color: e.target.value })} />
+          <span>{data.color ? data.color : 'পেজের থিম কালার'}</span>
+          {data.color && (
+            <button type="button" className="edit-btn"
+              onClick={() => onChange({ ...data, color: '' })}>থিমে ফিরুন</button>
+          )}
+        </div>
+      </div>
+      {design.fields.map((f) => (
+        <div key={f.key} className={`field${f.kind === 'textarea' ? ' field-wide' : ''}`}>
+          <label>{f.label}</label>
+          {f.kind === 'textarea' ? (
+            <textarea rows={3} value={fields[f.key] ?? f.default}
+              onChange={(e) => setField(f.key, e.target.value)} />
+          ) : f.kind === 'image' ? (
+            <>
+              {(fields[f.key] ?? f.default) && (
+                <img src={fields[f.key] ?? f.default} alt="" className="design-field-img" />
+              )}
+              <input value={fields[f.key] ?? f.default}
+                onChange={(e) => setField(f.key, e.target.value)} />
+              <button type="button" className="edit-btn"
+                onClick={() => setPickerFor(f.key)}>মিডিয়া থেকে বাছুন</button>
+              <MediaPicker open={pickerFor === f.key} onClose={() => setPickerFor(null)}
+                onPick={(urls) => { if (urls[0]) setField(f.key, urls[0]); }} />
+            </>
+          ) : (
+            <input value={fields[f.key] ?? f.default}
+              onChange={(e) => setField(f.key, e.target.value)} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Phase 25 — Elementor-style section library: category tabs, each
+// design with a visible preview thumbnail, click to import here.
+function SectionLibraryModal({ onClose, onPick }) {
+  const [cat, setCat] = useState(DESIGN_CATEGORIES[0].id);
+  return (
+    <div className="lib-overlay" role="dialog" aria-modal="true" aria-label="সেকশন লাইব্রেরি"
+      onClick={onClose}>
+      <div className="lib-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="lib-head">
+          <b>সেকশন লাইব্রেরি</b>
+          <span className="settings-note">পছন্দের ডিজাইনে ক্লিক করলেই এই জায়গায় যোগ হয়ে যাবে</span>
+          <button type="button" className="edit-btn" onClick={onClose} aria-label="বন্ধ করুন">✕</button>
+        </div>
+        <div className="lib-cats" role="tablist">
+          {DESIGN_CATEGORIES.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={cat === c.id}
+              className={`lib-cat${cat === c.id ? ' on' : ''}`}
+              onClick={() => setCat(c.id)}>{c.bn}</button>
+          ))}
+        </div>
+        <div className="lib-grid">
+          {libraryDesigns(cat).map((d) => (
+            <button key={d.id} type="button" className="lib-card"
+              onClick={() => onPick(d.id)}>
+              <img src={`/section-thumbs/${d.id}.png`} alt={`${d.name} ডিজাইন`}
+                loading="lazy" />
+              <span>স্টাইল {['১','২','৩','৪','৫','৬','৭','৮','৯'][d.style - 1]} — {d.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InsertBar({ open, onToggle, onPick, onLibrary }) {
   return (
     <div className="insert-bar">
       <button type="button" className="insert-btn" aria-expanded={open} onClick={onToggle}>
         <span className="insert-plus" aria-hidden="true">{open ? '✕' : '＋'}</span>
         {open ? 'বন্ধ করুন' : 'এখানে নতুন সেকশন যোগ করুন'}
       </button>
+      <button type="button" className="insert-btn insert-lib-btn"
+        onClick={onLibrary} title="সেকশন লাইব্রেরি থেকে ডিজাইন বাছুন">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+        সেকশন লাইব্রেরি
+      </button>
       {open && (
         <div className="insert-picker" role="menu" aria-label="সেকশনের ধরন বাছুন">
-          {SECTION_TYPES.map((t) => (
+          {SECTION_TYPES.filter((t) => t !== 'design').map((t) => (
             <button key={t} type="button" role="menuitem"
               className={`insert-option${t === 'codeBox' ? ' code' : ''}`}
               onClick={() => onPick(t)}>
@@ -375,6 +469,7 @@ export default function EditPage({ params }) {
   const [title, setTitle] = useState('');
   const [sections, setSections] = useState([]);
   const [insertAt, setInsertAt] = useState(null); // index whose picker is open
+  const [libraryAt, setLibraryAt] = useState(null); // Phase 25: section library target index
   const [expanded, setExpanded] = useState(null); // null = default (first open)
   const [dragFrom, setDragFrom] = useState(null);
   // Ref mirror: drop can fire before React re-renders the dragstart
@@ -462,6 +557,18 @@ export default function EditPage({ params }) {
     const cur = prev === null ? [0] : prev;
     return [...new Set(cur.map(fn).filter((x) => x !== null && x !== undefined))];
   });
+  function pickLibrary(index, designId) {
+    const sec = newDesignSection(designId, product);
+    if (!sec) return;
+    setSections((p) => {
+      const list = [...p];
+      list.splice(Math.min(index, list.length), 0, sec);
+      return list;
+    });
+    remapExpanded((x) => (x >= index ? x + 1 : x));
+    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
+    setLibraryAt(null);
+  }
   function pickInsert(index, type) {
     setSections((p) => insertSection(p, type, index, product));
     remapExpanded((x) => (x >= index ? x + 1 : x));
@@ -624,7 +731,7 @@ export default function EditPage({ params }) {
               </p>
               <InsertBar open={insertAt === 0}
                 onToggle={() => setInsertAt(insertAt === 0 ? null : 0)}
-                onPick={(t) => pickInsert(0, t)} />
+                onPick={(t) => pickInsert(0, t)} onLibrary={() => setLibraryAt(0)} />
               {sections.map((s, i) => (
                 <div key={i}>
                   <div
@@ -641,7 +748,7 @@ export default function EditPage({ params }) {
                         <span className="grip-dots" aria-hidden="true" />
                       </span>
                       <span className="sec-num" aria-hidden="true">{i + 1}</span>
-                      <b className="sec-name">{SECTIONS[s.type]?.name || s.type}</b>
+                      <b className="sec-name">{s.type === 'design' ? (getDesign(s.data?.designId)?.name ? `${DESIGN_CATEGORIES.find((c) => c.id === getDesign(s.data.designId).category)?.bn || ''} — ${getDesign(s.data.designId).name}` : 'ডিজাইন সেকশন') : (SECTIONS[s.type]?.name || s.type)}</b>
                       {s.hidden && <span className="active-badge off">বন্ধ আছে — পেজে দেখা যাবে না</span>}
                       <span className="sec-actions">
                         <button type="button" className="edit-btn" title="উপরে নিন" aria-label="উপরে নিন"
@@ -674,6 +781,10 @@ export default function EditPage({ params }) {
                         <p className="sec-body-hint">
                           নিচের ঘরগুলো বদলান — শেষে নিচের <b>Save</b> বাটন চাপলেই লাইভ পেজে দেখা যাবে।
                         </p>
+                        {s.type === 'design' ? (
+                          <DesignFieldsEditor data={s.data || {}}
+                            onChange={(data) => setSections((prev) => setSectionData(prev, i, data))} />
+                        ) : (
                         <div className="sec-fields">
                           {Object.entries(s.data || {})
                       // Code-box: one combined box is the main field;
@@ -686,12 +797,13 @@ export default function EditPage({ params }) {
                                 onChange={(v) => updateField(i, key, v)} />
                             ))}
                         </div>
+                        )}
                       </div>
                     )}
                   </div>
                   <InsertBar open={insertAt === i + 1}
                     onToggle={() => setInsertAt(insertAt === i + 1 ? null : i + 1)}
-                    onPick={(t) => pickInsert(i + 1, t)} />
+                    onPick={(t) => pickInsert(i + 1, t)} onLibrary={() => setLibraryAt(i + 1)} />
                 </div>
               ))}
               {sections.length === 0 && (
@@ -717,6 +829,11 @@ export default function EditPage({ params }) {
           </div>
         </div>
       </div>
+
+      {libraryAt !== null && (
+        <SectionLibraryModal onClose={() => setLibraryAt(null)}
+          onPick={(designId) => pickLibrary(libraryAt, designId)} />
+      )}
 
       {/* Phase 18: always-visible Save bar (the owner could not find
           Save) — sticky at the bottom on desktop and mobile alike. */}

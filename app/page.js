@@ -152,15 +152,11 @@ export default async function Home() {
           <h2>রেডি টেমপ্লেট — বেছে নিন, পেজ বানান</h2>
           <p className="lead">প্রতিটা টেমপ্লেটেই হিরো, অফার, রিভিউ আর অর্ডার ফর্ম সাজানো থাকে — শুধু প্রোডাক্ট বসালেই হলো।</p>
           <div className="tpl-grid">
-            {TEMPLATES.map((t, i) => (
+            {TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t, i) => (
               <div className="tpl" key={t.id}>
-                <div className={`tpl-prev tpl-p${i % 3}`}>
-                  <div className="bar" style={{ background: '#7c3aed', width: '42%' }} />
-                  <div className="bar" style={{ background: '#c4b5fd', width: '88%' }} />
-                  <div className="bar" style={{ background: '#ddd6fe', width: '70%' }} />
-                  <div className="btnline" style={{ background: '#16a34a' }} />
-                  <div className="bar" style={{ background: '#e9e4f8', width: '95%' }} />
-                  <div className="bar" style={{ background: '#e9e4f8', width: '80%' }} />
+                <div className="tpl-prev">
+                  <img src={`/template-thumbs/${t.id}.png`} alt={`${t.name} ডিজাইন`}
+                    loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
                 </div>
                 <div className="tpl-body">
                   <h3>{t.name}</h3>

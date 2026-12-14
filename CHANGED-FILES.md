@@ -2234,3 +2234,78 @@ Save। **মালিকের নতুন standing process (2026-12-12): আ�
   (আগের আচরণ, চোখে ঠিক আছে)।
 - অযাচাইকৃত: আসল ফোনে ভাষা বদলের অভিজ্ঞতা; কিছু লম্বা বাংলা
   বাক্য (error message) English মোডেও বাংলায় থাকতে পারে।
+
+## Phase 25 — মালিকের ৬ ল্যান্ডিং পেজ + সেকশন লাইব্রেরি (2026-12-14)
+মালিকের দেওয়া zip (landing-pages.zip ৬ পেজ + section-library.zip
+৮ ক্যাটাগরি × ৬ স্টাইল = ৪৮ ডিজাইন) হুবহু বসানো। শুধু লোকালে —
+push/deploy হয়নি, প্রিভিউ + OK বাকি। SQL লাগবে না।
+- রিসার্চ: ~/workspace/research_notes/funnelbd-templates-library/RESEARCH.md
+  (Elementor/Brizy/Divi মডেল: structured data, category+thumbnail
+  library, global colour token, dynamic price/image binding)।
+- Extraction: প্রতিটা ডিজাইনের টেক্সট/ছবি editable field
+  ({{fN}} placeholder + schema), CSS রং var(--ws-theme) token-এ
+  (hue-offset, ডিফল্টে হুবহু আসল রং), JS uid-scoped।
+  lib/design-library-data.js (সার্ভার) + design-library-meta.js
+  (ড্যাশবোর্ড বান্ডল), lib/design-library.js, lib/design-render.js,
+  components/DesignSection.js। টেমপ্লেট ছবি public/template-assets/।
+- পিকার: শুধু "ল্যান্ডিং পেজ ১–৬" বড় স্ক্রিনশটসহ; পুরনো ৫
+  টেমপ্লেট hiddenFromPicker (আগের পেজ ভাঙবে না, renderer অক্ষত)।
+  হোমপেজেও আসল স্ক্রিনশট।
+- ইম্পোর্ট: ৮ design সেকশন, প্রোডাক্ট থেকে ছবি/দাম বাইন্ড,
+  এডিট/ডিলিট/drag-drop/on-off/যেকোনো জায়গায় যোগ — সব আগের এডিটরে।
+- সেকশন লাইব্রেরি: insert bar-এ ফোল্ডার বাটন → modal, ৮ ক্যাটাগরি
+  ট্যাব, ৪৮ thumbnail প্রিভিউ, ক্লিকে ওই জায়গায় ইম্পোর্ট।
+- থিম কালার: PageDesignCard-এ পেজ থিম কালার (design.themeColor)
+  পুরো পেজ recolor; সেকশন-ভিত্তিক কালার override + reset।
+- Checkout ডিজাইন: হেডিং ডিজাইন + আমাদের OrderForm (COD লজিক আমাদের)।
+- Thumbnail: public/template-thumbs/tpl-*.png (৬) +
+  public/section-thumbs/*.png (৪৮) + template-assets (১৮) —
+  push-এ binary ফাইল আলাদা করে যেতে হবে।
+- যাচাই: টেস্ট 210/210, build সবুজ, JSON smoke (৬ preview 200,
+  ইম্পোর্ট→storefront, থিম recolor, সেকশন কালার, লাইব্রেরি insert,
+  field edit, delete; store.json md5 restore মিলেছে)।
+- সৎ গ্যাপ: checkout ফর্মের ভিতরের ডিজাইন আমাদের ফর্ম (হেডিং ডিজাইন
+  হুবহু); আইকন/সাজসজ্জা এডিটেবল নয় (টেক্সট/ছবি/দাম/কালার এডিটেবল);
+  আসল ফোনে touch-drag আগের মতোই অযাচাইকৃত।
+
+## Phase 25b — টেমপ্লেট ছবি মিলিয়ে বদল (2026-12-14)
+মালিকের ফিডব্যাক: মধুর পেজে তরমুজের ছবি, পাঞ্জাবিতে স্যুটের ছবি —
+মিলছে না এমন ছবি প্রফেশনাল মিলিয়ে-যাওয়া ছবি দিয়ে বদল। শুধু
+লোকালে, push হয়নি।
+- বদলানো ছবি (একই ফাইলনাম/অনুপাত, Pexels ফ্রি লাইসেন্স, লোকালে
+  public/template-assets/-এ সংরক্ষিত): tpl-honey-1 (তরমুজ → মধুর
+  জার+ডিপার), tpl-honey-3 (অলিভ অয়েল → মৌচাক), tpl-panjabi-1/2/3
+  (স্যুট/শার্ট → পাঞ্জাবি পরা মডেল), tpl-attar-1/2/3 (ব্র্যান্ডেড
+  Chanel → আনব্র্যান্ডেড আতর/পারফিউম বোতল)। স্মার্টওয়াচ/স্কিনকেয়ার/
+  ইবুকের ছবি আগেই মিলছিল, অপরিবর্তিত।
+- lib/preview-data.js: ৬ টেমপ্লেটের প্রিভিউতে generic DEMO
+  প্লেসহোল্ডারের বদলে টেমপ্লেটের নিজের ছবি (tplBundle) — পিকার ও
+  প্রিভিউতে আসল ডিজাইন দেখা যায়।
+- থাম্বনেইল regenerate: public/template-thumbs/tpl-*.png (৬)।
+  সেকশন লাইব্রেরির ছবি মালিকের নিজের প্রোডাক্ট ছবি — অপরিবর্তিত।
+- বাকি (মালিক পাঠাবেন): হেডার সেকশনের ৬ স্টাইলের নতুন কোড —
+  বর্তমানগুলো প্রায় একই রকম, নতুন কোড এলে বসবে; এখন ছোঁয়া হয়নি।
+- যাচাই: টেস্ট 210/210, build সবুজ, স্ক্রিনশট phase25b-*
+  (পিকার ডেস্কটপ + ৬ টেমপ্লেট মোবাইল) চোখে যাচাই, store.json md5
+  অপরিবর্তিত।
+
+## Phase 25c — নতুন হেডার স্টাইল ১/৩/৫ অতিরিক্ত যোগ (2026-12-14)
+মালিকের header-section.zip থেকে শুধু স্টাইল ১, ৩, ৫ — আগের ৬ হেডার
+অক্ষত রেখে অতিরিক্ত যোগ (মোট ৯ হেডার)। শুধু লোকালে, push হয়নি।
+- lib/design-library-data.js + design-library-meta.js: header-7
+  (White Image First, নতুন ১), header-8 (Purple Gradient Gadget,
+  নতুন ৩), header-9 (Rose Pink Arch, নতুন ৫) — Phase 25-এর একই
+  extraction: editable {{fN}} field, CSS রং var(--ws-theme) token
+  (ডিফল্টে হুবহু আসল রং, থিম কালারে recolor), uid-scoped class।
+  ছাড়ের লাল badge/live dot semantic রং হিসেবে অপরিবর্তিত।
+- ছবি লোকালে public/template-assets/header-new-{1,3,5}.jpg
+  (Unsplash থেকে নামানো; ১ নম্বরের তরমুজের ছবি মধুর ছবি দিয়ে বদল,
+  Phase 25b-র মতো মিলিয়ে)। Thumbnail public/section-thumbs/
+  header-{7,8,9}.png (430×560)।
+- এডিটর লাইব্রেরি কার্ডে স্টাইল ৭/৮/৯ লেবেল; tests/phase25.test.mjs
+  হেডার সংখ্যা ৯ ধরে আপডেট।
+- যাচাই: টেস্ট 210/210, production build সবুজ, স্ক্রিনশট
+  phase25c-* (লাইব্রেরি হেডার ট্যাব desktop+mobile ৯ কার্ড, নতুন
+  হেডার ইম্পোর্ট করে এডিটর মোবাইল) চোখে যাচাই, store.json md5
+  অপরিবর্তিত। SQL লাগবে না। Push-এ binary: section-thumbs ৩ +
+  template-assets ৩ আলাদা করে যেতে হবে।

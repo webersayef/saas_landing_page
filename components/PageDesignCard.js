@@ -31,6 +31,19 @@ export default function PageDesignCard({ design, onChange, saveNote }) {
         </p>
       </div>
       <div className="field">
+        <label>থিম কালার (পুরো পেজের রং)</label>
+        <div className="color-row">
+          <input type="color" value={design.themeColor || '#7c3aed'}
+            onChange={(e) => set({ themeColor: e.target.value })} />
+          <span>{design.themeColor ? design.themeColor : 'ডিজাইনের আসল রং'}</span>
+          {design.themeColor && (
+            <button type="button" className="edit-btn"
+              onClick={() => set({ themeColor: '' })}>আসল রঙে ফিরুন</button>
+          )}
+        </div>
+        <p className="settings-note">বদলালে ডিজাইন সেকশনগুলোর রং পুরো পেজে একসাথে বদলে যাবে।</p>
+      </div>
+      <div className="field">
         <label>অর্ডার বাটনের স্টাইল</label>
         <div className="theme-toggle" role="group" aria-label="অর্ডার বাটনের স্টাইল">
           {BUTTON_STYLES.map((st) => (

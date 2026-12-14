@@ -17,6 +17,9 @@ import OrderForm from './OrderForm';
 import OfferCountdown from './OfferCountdown';
 import ImageCarousel from './ImageCarousel';
 import CodeBoxSection from './CodeBoxSection';
+import DesignSection from './DesignSection';
+import { getDesign } from '@/lib/design-library';
+import { cleanPageDesign } from '@/lib/page-design';
 import { codeBoxHasContent } from '@/lib/code-box';
 import { parseVariants, parseImages } from '@/lib/products';
 import { whatsappDigits } from '@/lib/incomplete';
@@ -39,7 +42,7 @@ const stripEmoji = (t) => String(t || '')
   .replace(/\s{2,}/g, ' ')
   .trim();
 
-export default function SectionRenderer({ section, page, product, products, capture, delivery, theme, contact }) {
+export default function SectionRenderer({ section, page, product, products, capture, delivery, theme, contact, index = 0 }) {
   if (!section || section.hidden) return null;
   const d = section.data || {};
   const themed = !!theme?.themed;
@@ -381,6 +384,27 @@ export default function SectionRenderer({ section, page, product, products, capt
           <CodeBoxSection data={d} />
         </section>
       );
+    }
+    case 'design': {
+      // Phase 25: owner design section. Checkout designs render
+      // their heading design + OUR order form (COD logic ours).
+      const design = getDesign(d.designId);
+      if (!design) return null;
+      const uid = `s${index}`;
+      const themeColor = cleanPageDesign(page?.design).themeColor;
+      if (design.category === 'checkout') {
+        const sellable = products || (product ? [product] : []);
+        return (
+          <section id="order">
+            <DesignSection data={d} uid={uid} themeColor={themeColor} />
+            <div style={{ maxWidth: 760, margin: '0 auto', padding: '0 20px 30px' }}>
+              <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
+                products={sellable} delivery={delivery} />
+            </div>
+          </section>
+        );
+      }
+      return <DesignSection data={d} uid={uid} themeColor={themeColor} />;
     }
     case 'orderForm': {
       const sellable = products || (product ? [product] : []);

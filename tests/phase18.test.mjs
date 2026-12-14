@@ -25,7 +25,7 @@ const base = buildSections('classic-sales', { name: 'পণ্য', price: 100 }
 
 test('codeBox is a known section type with one combined code field', () => {
   assert.ok(SECTION_TYPES.includes('codeBox'));
-  assert.equal(SECTION_TYPES.length, 13);
+  assert.equal(SECTION_TYPES.length, 14); // + design (Phase 25)
   const s = newSection('codeBox');
   assert.ok(s.data.code.includes('<div'));
   assert.equal(s.data.height, 0);

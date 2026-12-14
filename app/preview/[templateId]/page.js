@@ -41,7 +41,7 @@ export default async function TemplatePreview({ params }) {
       </div>
       <PageShell templateId={templateId} shopName={demo.shopName}>
         {visibleSections(buildSections(templateId, product)).map((section, i) => (
-          <SectionRenderer key={i} section={section} page={page} product={product}
+          <SectionRenderer key={i} index={i} section={section} page={page} product={product}
             products={[publicProduct(product)]} capture={capture} delivery={delivery}
             theme={getTheme(templateId)} contact={demo.contact} />
         ))}

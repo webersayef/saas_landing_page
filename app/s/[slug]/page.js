@@ -69,7 +69,7 @@ export default async function PublicPage({ params }) {
     <PageShell templateId={page.templateId} shopName={owner.shopName || page.title} design={page.design}>
       <StorefrontTracking owner={owner} page={page} products={orderProducts} />
       {visibleSections(page.sections).map((section, i) => (
-        <SectionRenderer key={i} section={section} page={page} product={product}
+        <SectionRenderer key={i} index={i} section={section} page={page} product={product}
           products={orderProducts} capture={capture} delivery={delivery}
           theme={theme} contact={contact} />
       ))}

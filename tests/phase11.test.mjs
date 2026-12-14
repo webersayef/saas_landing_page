@@ -25,7 +25,7 @@ test('section catalogue includes the four new types', () => {
     assert.ok(s.data && typeof s.data === 'object');
   }
   // 8 original + 4 new (+ codeBox in Phase 18)
-  assert.equal(SECTION_TYPES.length, 13);
+  assert.equal(SECTION_TYPES.length, 14); // + design (Phase 25)
 });
 
 test('new section defaults carry the spec fields', () => {
@@ -157,7 +157,7 @@ test('older templates build exactly as before', () => {
     ['hero', 'benefits', 'howToUse', 'gallery', 'reviews', 'faq', 'orderForm']);
   assert.deepEqual(types(buildSections('quick-order', product)),
     ['hero', 'offer', 'orderForm', 'faq']);
-  assert.equal(TEMPLATES.length, 5);
+  assert.equal(TEMPLATES.length, 11); // 5 old (hidden) + 6 owner (Phase 25)
   assert.equal(getTemplate('salat-hijab').isNew, true);
   assert.equal(getTemplate('watch').isNew, true);
 });

@@ -84,7 +84,8 @@ export default function NewPagePage() {
   const router = useRouter();
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ title: '', slug: '', productId: '' });
-  const [selectedId, setSelectedId] = useState(TEMPLATES[0]?.id || 'classic-sales');
+  const pickerTemplates = TEMPLATES.filter((t) => !t.hiddenFromPicker);
+  const [selectedId, setSelectedId] = useState(pickerTemplates[0]?.id || 'tpl-honey');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -97,7 +98,7 @@ export default function NewPagePage() {
     })();
   }, []);
 
-  const selected = TEMPLATES.find((t) => t.id === selectedId) || TEMPLATES[0];
+  const selected = pickerTemplates.find((t) => t.id === selectedId) || pickerTemplates[0];
   const selectedProduct = products.find((p) => p.id === form.productId) || null;
   const hasTitle = !!form.title.trim();
   // Which step the owner is on, for the progress strip: title first,
@@ -221,7 +222,7 @@ export default function NewPagePage() {
       <StepCard num={3} title="টেমপ্লেট সিলেক্ট করুন" done
         hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে কার্ডের ছবির উপর ‘প্রিভিউ দেখুন’ চাপুন — নতুন ট্যাবে খুলবে।">
         <div className="tpl-grid" role="group" aria-label="টেমপ্লেট বাছুন">
-          {TEMPLATES.map((t) => {
+          {pickerTemplates.map((t) => {
             const isSel = selectedId === t.id;
             return (
               <article key={t.id}

@@ -23,13 +23,24 @@ export default function PageShell({ templateId, shopName, design, children }) {
   ) : null;
 
   if (!theme.themed) {
+    // Phase 25: owner's pre-built design templates carry their own
+    // footer section — no extra footer line, but keep the sticky
+    // mobile order button.
+    const isDesignTpl = String(templateId || '').startsWith('tpl-');
     return (
       <main className={designClasses} style={{ fontFamily: font.family }}>
         {fontLink}
         {children}
-        <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
-          {shopName} — ক্যাশ অন ডেলিভারি সারা দেশে
-        </footer>
+        {!isDesignTpl && (
+          <footer style={{ textAlign: 'center', padding: 22 }} className="muted">
+            {shopName} — ক্যাশ অন ডেলিভারি সারা দেশে
+          </footer>
+        )}
+        {isDesignTpl && (
+          <a href="#order" className="tpl-sticky-order order-cta">
+            <IconCart size={21} /><span>অর্ডার করুন</span>
+          </a>
+        )}
       </main>
     );
   }

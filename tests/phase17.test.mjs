@@ -80,7 +80,7 @@ test('page design defaults + whitelist sanitize', () => {
   assert.deepEqual(cleanPageDesign({}), DEFAULT_PAGE_DESIGN);
   assert.deepEqual(
     cleanPageDesign({ font: 'galada', buttonStyle: 'solid', buttonAnimation: 'pulse' }),
-    { font: 'galada', buttonStyle: 'solid', buttonAnimation: 'pulse' },
+    { font: 'galada', buttonStyle: 'solid', buttonAnimation: 'pulse', themeColor: '' },
   );
   // Arbitrary input can never reach the storefront.
   assert.deepEqual(
