@@ -155,7 +155,7 @@ export default async function Home() {
             {TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t, i) => (
               <div className="tpl" key={t.id}>
                 <div className="tpl-prev">
-                  <img src={`/template-thumbs/${t.id}.png`} alt={`${t.name} ডিজাইন`}
+                  <img src={`/template-thumbs/${t.id}.jpg`} alt={`${t.name} ডিজাইন`}
                     loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
                 </div>
                 <div className="tpl-body">

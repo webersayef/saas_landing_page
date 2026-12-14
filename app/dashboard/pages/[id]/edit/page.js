@@ -411,7 +411,7 @@ function SectionLibraryModal({ onClose, onPick }) {
           {libraryDesigns(cat).map((d) => (
             <button key={d.id} type="button" className="lib-card"
               onClick={() => onPick(d.id)}>
-              <img src={`/section-thumbs/${d.id}.png`} alt={`${d.name} ডিজাইন`}
+              <img src={`/section-thumbs/${d.id}.jpg`} alt={`${d.name} ডিজাইন`}
                 loading="lazy" />
               <span>স্টাইল {['১','২','৩','৪','৫','৬','৭','৮','৯'][d.style - 1]} — {d.name}</span>
             </button>

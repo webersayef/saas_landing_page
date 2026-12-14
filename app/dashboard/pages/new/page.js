@@ -58,7 +58,7 @@ function TemplateThumb({ template }) {
     <div className="tpl-thumb">
       {state !== 'error' ? (
         <img
-          src={`/template-thumbs/${template.id}.png`}
+          src={`/template-thumbs/${template.id}.jpg`}
           alt={`${template.name} টেমপ্লেটের স্ক্রিনশট`}
           loading="eager"
           fetchPriority="high"
