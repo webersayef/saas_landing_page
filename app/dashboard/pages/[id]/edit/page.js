@@ -484,12 +484,16 @@ function SectionLibraryModal({ onClose, onPick }) {
 // the canvas shows this small floating toolbar on top of it —
 // + add section below, ::: drag to reorder, × delete. No
 // always-visible bars between sections any more.
-function SectionToolbar({ index, addOpen, onToggleAdd, onPick, onLibrary,
+// Phase 30 (owner): toolbar + does NOT open a list. It drops an
+// empty dashed placeholder box below the section holding the
+// same + / folder icons as the bottom add area; those then
+// behave exactly like the bottom ones.
+function SectionToolbar({ index, addActive, onToggleAdd,
   onDelete, onDragStart, onDragEnd }) {
   return (
     <div className="ws-sec-toolbar" role="toolbar" aria-label="সেকশনের অপশন"
       style={index === 0 ? { top: 6 } : undefined}>
-      <button type="button" aria-expanded={addOpen} onClick={onToggleAdd}
+      <button type="button" aria-expanded={addActive} onClick={onToggleAdd}
         title="নিচে নতুন সেকশন যোগ করুন" aria-label="নিচে নতুন সেকশন যোগ করুন">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       </button>
@@ -502,25 +506,6 @@ function SectionToolbar({ index, addOpen, onToggleAdd, onPick, onLibrary,
         title="সেকশন মুছুন" aria-label="সেকশন মুছুন">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
-      {addOpen && (
-        <div className="ws-sec-add-menu" role="menu" aria-label="নতুন সেকশন যোগ করুন">
-          <button type="button" role="menuitem" className="ws-sec-add-lib"
-            onClick={onLibrary}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-            সেকশন লাইব্রেরি থেকে নিন
-          </button>
-          <div className="insert-picker ws-sec-add-picker">
-            {SECTION_TYPES.filter((t) => t !== 'design').map((t) => (
-              <button key={t} type="button" role="menuitem"
-                className={`insert-option${t === 'codeBox' ? ' code' : ''}`}
-                onClick={() => onPick(t)}>
-                <b>{SECTIONS[t].name}</b>
-                {t === 'codeBox' && <span>নিজের HTML/CSS/JS পেস্ট করুন</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -638,7 +623,7 @@ export default function EditPage({ params }) {
   const [device, setDevice] = useState('desktop');
   const [selection, setSelection] = useState(null); // { sec, field }
   const [navOpen, setNavOpen] = useState(false); // Phase 29c: Navigator list
-  const [toolbarAdd, setToolbarAdd] = useState(false); // + menu on selected section
+  const [placeholderAt, setPlaceholderAt] = useState(null); // Phase 30: empty add-box index below a section (toolbar +)
   const [panelTab, setPanelTab] = useState('content');
   const previewRef = useRef(null);
   const panelRef = useRef(null);
@@ -679,7 +664,7 @@ export default function EditPage({ params }) {
   // Phase 28: click in preview → select section+field, open panel.
   function selectElement(sec, field) {
     setSelection({ sec, field });
-    setToolbarAdd(false);
+    setPlaceholderAt(null);
     setPanelTab('content');
     setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec])]);
     if (window.innerWidth <= 900) setMobileView('edit');
@@ -782,7 +767,7 @@ export default function EditPage({ params }) {
     setSections((prev) => removeSection(prev, i));
     remapExpanded((x) => (x === i ? null : x > i ? x - 1 : x));
     remapSelection((x) => (x === i ? null : x > i ? x - 1 : x));
-    setToolbarAdd(false);
+    setPlaceholderAt(null);
   }
   const setSectionBg = (bg) => {
     if (!selection) return;
@@ -796,7 +781,7 @@ export default function EditPage({ params }) {
   };
   function selectFromNavigator(i) {
     setSelection({ sec: i, field: null });
-    setToolbarAdd(false);
+    setPlaceholderAt(null);
     if (window.innerWidth <= 900) setMobileView('preview');
     setTimeout(() => {
       previewRef.current?.querySelector(`[data-ws-sec="${i}"]`)
@@ -814,14 +799,14 @@ export default function EditPage({ params }) {
     remapExpanded((x) => (x >= index ? x + 1 : x));
     remapSelection((x) => (x >= index ? x + 1 : x));
     setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
-    setLibraryAt(null); setToolbarAdd(false);
+    setLibraryAt(null); setPlaceholderAt(null);
   }
   function pickInsert(index, type) {
     setSections((p) => insertSection(p, type, index, product));
     remapExpanded((x) => (x >= index ? x + 1 : x));
     remapSelection((x) => (x >= index ? x + 1 : x));
     setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
-    setInsertAt(null); setCanvasInsertAt(null); setToolbarAdd(false);
+    setInsertAt(null); setCanvasInsertAt(null); setPlaceholderAt(null);
   }
   function dropOn(index) {
     const from = dragFromRef.current;
@@ -1052,10 +1037,14 @@ export default function EditPage({ params }) {
                       onDragOver={(e) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
                       onDrop={(e) => { e.preventDefault(); dropOn(i); }}>
                       {selection?.sec === i && (
-                        <SectionToolbar index={i} addOpen={toolbarAdd}
-                          onToggleAdd={() => setToolbarAdd(!toolbarAdd)}
-                          onPick={(t) => pickInsert(i + 1, t)}
-                          onLibrary={() => { setToolbarAdd(false); setLibraryAt(i + 1); }}
+                        <SectionToolbar index={i} addActive={placeholderAt === i + 1}
+                          onToggleAdd={() => {
+                            const next = placeholderAt === i + 1 ? null : i + 1;
+                            setPlaceholderAt(next); setCanvasInsertAt(null);
+                            if (next !== null) setTimeout(() => previewRef.current
+                              ?.querySelector('.ws-canvas-placeholder')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+                          }}
                           onDelete={() => deleteSection(i)}
                           onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
                           onDragEnd={() => { setDrag(null); setDragOver(null); }} />
@@ -1070,7 +1059,14 @@ export default function EditPage({ params }) {
                         contact={{ phone: '', whatsapp: '' }} />
                     </div>
                   )
-                ))}
+                )).flatMap((node, i) => placeholderAt === i + 1 ? [node, (
+                  <div key={`ph-${i}`} className="ws-canvas-placeholder">
+                    <InsertBar canvas open={canvasInsertAt === i + 1}
+                      onToggle={() => setCanvasInsertAt(canvasInsertAt === i + 1 ? null : i + 1)}
+                      onPick={(t) => pickInsert(i + 1, t)}
+                      onLibrary={() => setLibraryAt(i + 1)} />
+                  </div>
+                )] : [node])}
                 <div className="ws-canvas-bottom-add">
                   <InsertBar canvas open={canvasInsertAt === sections.length}
                     onToggle={() => setCanvasInsertAt(canvasInsertAt === sections.length ? null : sections.length)}

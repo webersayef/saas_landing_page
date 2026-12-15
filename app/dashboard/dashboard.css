@@ -2200,20 +2200,14 @@
 .dash-shell .ws-sec-toolbar > button:hover { background: #f1f5f9; color: #334155; }
 .dash-shell .ws-sec-toolbar-drag { cursor: grab; }
 .dash-shell .ws-sec-toolbar-drag:active { cursor: grabbing; }
-.dash-shell .ws-sec-add-menu {
-  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  width: min(430px, 86vw); max-height: 46vh; overflow: auto;
-  background: #fff; color: var(--d-ink); border: 1.5px solid var(--d-line);
-  border-radius: 14px; padding: 10px; text-align: left;
-  box-shadow: 0 24px 50px -18px rgba(30, 10, 60, .45);
+/* Phase 30 (owner): toolbar + drops this empty dashed box below
+   the section — same + / folder icons as the bottom add area. */
+.dash-shell .ws-canvas-placeholder {
+  margin: 14px 12px; padding: 26px 12px; background: #fff;
+  border: 1.5px dashed rgba(124, 58, 237, .45); border-radius: 14px;
+  font-family: inherit;
 }
-.dash-shell .ws-sec-add-lib {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  border: 0; border-radius: 10px; cursor: pointer; font: inherit;
-  font-size: 15px; font-weight: 800; color: #fff; padding: 11px 13px;
-  background: var(--brand-grad); margin-bottom: 10px;
-}
-.dash-shell .ws-sec-add-picker { position: static; }
+.dash-shell .ws-canvas-placeholder .insert-bar-canvas { opacity: 1; }
 .dash-shell .ws-canvas-bottom-add {
   padding: 16px 12px 22px; background: #fff; font-family: inherit;
 }

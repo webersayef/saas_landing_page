@@ -15,7 +15,9 @@ const renderer = read('components/SectionRenderer.js');
 
 test('canvas: no insert bars between sections, bottom add only', () => {
   assert.ok(!edit.includes('canvasInsertAt === 0'));
-  assert.ok(!edit.includes('canvasInsertAt === i + 1'));
+  // Phase 30: canvasInsertAt === i + 1 now only inside the
+  // toolbar-+ placeholder box, never an always-visible bar.
+  assert.ok(edit.includes('ws-canvas-placeholder'));
   assert.ok(edit.includes('ws-canvas-bottom-add'));
   assert.ok(edit.includes('canvasInsertAt === sections.length'));
 });
@@ -25,7 +27,9 @@ test('section toolbar: + add, drag handle, delete on selected section', () => {
   assert.ok(edit.includes('selection?.sec === i && ('));
   assert.ok(edit.includes('<SectionToolbar index={i}'));
   assert.ok(edit.includes('onPick={(t) => pickInsert(i + 1, t)}'));
-  assert.ok(edit.includes('onLibrary={() => { setToolbarAdd(false); setLibraryAt(i + 1); }}'));
+  // Phase 30: toolbar + drops a placeholder; its folder opens
+  // the library at i + 1 (no direct list from the toolbar).
+  assert.ok(edit.includes('onLibrary={() => setLibraryAt(i + 1)}'));
   assert.ok(edit.includes('onDelete={() => deleteSection(i)}'));
   assert.ok(css.includes('.ws-sec-toolbar'));
 });

@@ -2532,3 +2532,23 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   (চোখে যাচাই; টুলবার bg rgb(255,255,255) ব্রাউজারে মাপা),
   store.json md5 অপরিবর্তিত। Push হয়নি — Phase 29/29b/29c-র
   সঙ্গে একসাথে যাবে (SQL saas_orders.custom_fields আগের মতোই)।
+
+## Phase 30 — অর্ডার বাটন আইকন + টুলবার placeholder (2026-12-15, local only)
+- মালিকের স্ক্রিনশট: ডিজাইন সেকশনের অর্ডার/CTA বাটনের আইকন
+  ডট হয়ে দেখাত। কারণ: সরবরাহকৃত ডিজাইনের inline SVG-তে
+  shape ট্যাগ বন্ধ ছিল না (<circle><circle><path>) — SVG-তে
+  এগুলো sibling না হয়ে nested হয়ে যায়, shape তার child
+  আঁকে না, তাই শুধু প্রথম circle-এর ডট দেখাত। মোট ৯৯
+  ডিজাইনে ৬৯৬টি unclosed shape ট্যাগ। lib/design-render.js-এ
+  normalizeSvgMarkup: সব shape ট্যাগ self-closing + viewBox/
+  preserveAspectRatio camelCase — স্টোরফ্রন্ট ও এডিটর প্রিভিউ
+  দুটোতেই আইকন এখন ঠিকমতো আঁকা হয়। ক্লাসিক সেকশন/
+  OrderForm-এর আইকন আগেই inline SVG কম্পোনেন্ট ছিল, ঠিক আছে।
+- টুলবার + আচরণ (মালিক): + চাপলে আর লিস্ট খোলে না — সেকশনের
+  নিচে খালি dashed placeholder বক্স আসে, ভিতরে নিচের add
+  জায়গার মতোই + / ফোল্ডার আইকন; + = সেকশন টাইপ picker,
+  ফোল্ডার = সেকশন লাইব্রেরি, হুবহু ফুটারের আচরণ। পুরনো
+  ws-sec-add-menu বাদ।
+- টেস্ট 242/242 (নতুন phase30 ৩টি; phase29c-র ২টি assert নতুন
+  আচরণে আপডেট), production build সবুজ, store.json md5
+  অপরিবর্তিত। Push হয়নি।
