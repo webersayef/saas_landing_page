@@ -26,7 +26,11 @@ test('section toolbar: + add, drag handle, delete on selected section', () => {
   assert.ok(edit.includes('function SectionToolbar'));
   assert.ok(edit.includes('selection?.sec === i && ('));
   assert.ok(edit.includes('<SectionToolbar index={i}'));
-  assert.ok(edit.includes('onPick={(t) => pickInsert(i + 1, t)}'));
+  // Phase 34: the left panel's per-card insert bars are gone with
+  // the stacked cards; adding happens from the canvas placeholder
+  // (above the section) and the bottom add area.
+  assert.ok(edit.includes('onPick={(t) => pickInsert(i, t)}'), 'placeholder insert above');
+  assert.ok(edit.includes('onPick={(t) => pickInsert(sections.length, t)}'), 'bottom insert');
   // Phase 30/31: toolbar + drops a placeholder above the section;
   // its folder opens the library at i (no direct list from toolbar).
   assert.ok(edit.includes('onLibrary={() => setLibraryAt(i)}'));

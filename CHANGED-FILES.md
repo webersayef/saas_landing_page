@@ -2666,3 +2666,51 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   style, slider gallery, slider multi-select, section colour —
   চোখে যাচাই), store.json md5 restore মিলেছে
   (70e58a911cb90bc2e197d1d9fee701da)। Push হয়নি।
+
+## Phase 34 — এডিটর ফুলস্ক্রিন (icon-rail) + এক-সেকশন প্যানেল + sticky Publish + ছবির সাইজ (2026-12-16, local only)
+- এডিটর Elementor-স্টাইল ফুলস্ক্রিন: ড্যাশবোর্ড সাইডবার এডিটরে
+  খুললেই **collapsed icon-rail** (76px, শুধু আইকন — মালিকের
+  সংশোধন: পুরো সরানো নয়; saved dashboard preference বদলায় না,
+  এডিটরের ভিতরে চাইলে expand করা যায়, বাইরে গেলে আগের অবস্থা
+  ফিরে)। বাম প্যানেল (400px) + ডান canvas পুরো স্ক্রিন প্রস্থ
+  edge-to-edge — editor layout-এ কোনো max-width cap নেই
+  (1600px স্ক্রিনে মাপা: rail 76 + layout 76→1600)। প্যানেল ও
+  canvas নিজে নিজে scroll হয়; announcement/subscription banner
+  এডিটরে দেখায় না (অন্য সব রুটে আগের মতোই)। অন্য ড্যাশবোর্ড
+  রুটে সাইডবার হুবহু আগের মতো (264px expanded)।
+- বাম প্যানেলে **শুধু ক্লিক করা সেকশনের এডিটিং** — সব সেকশন কার্ডের
+  স্তূপ বাদ। General ট্যাব: ক্লিক করা ফিল্ড (+লিংক) ও তার নিচে ওই
+  সেকশনেরই বাকি ফিল্ড (reviews/FAQ/code-box-এর মতো click-এ
+  পৌঁছানো যায় না এমন ফিল্ডও এডিট করা যায়); Style ট্যাব আগের মতোই।
+  সেকশনের নিজের কন্ট্রোল (drag/↑/↓/on-off/মুছুন) প্যানেলের উপরেই।
+  কিছু সিলেক্ট না থাকলে পেজের ডিজাইন কার্ড (থিম কালার/পেজ প্রস্থ/
+  ফন্ট/বাটন) + কমপ্যাক্ট সেকশন jump-list; topbar-এ স্পষ্ট
+  **পেজের ডিজাইন** বাটনও আছে। Navigator List দিয়ে সেকশনে লাফ
+  আগের মতোই; নতুন সেকশন যোগ হলে সেটাই প্যানেলে খোলে।
+- "Publish হয়নি এমন বদল আছে" লেখা বাদ (সাথে "সব বদল Publish
+  আছে"-ও)। Topbar **sticky** — চোখ (eye) প্রিভিউ + Publish সবসময়
+  উপরে দেখা যায় প্যানেল/canvas scroll হলেও; বদল না হলে Publish
+  disabled, বদল হলেই enabled (আগের লজিকই)। Topbar-এ পেজের
+  তালিকায় ফেরার ← বাটন যোগ।
+- ছবির সাইজ (মালিকের সংযোজন): Style ট্যাবে সবার উপরে **ছবির সাইজ —
+  সবদিকে (%)** — এক scale-এ প্রস্থ+উচ্চতা একসাথে আনুপাতিক
+  (height auto, crop নেই), ছবি সবসময় **মাঝখানে** (দুই পাশ থেকে
+  সমান কমে; আগের left-align ঠিক)। আলাদা প্রস্থ/উচ্চতা কন্ট্রোলও
+  আছে, সেগুলোতেও centre alignment; scale নাড়ালে আলাদা
+  প্রস্থ/উচ্চতা মুছে আনুপাতিক হয়, explicit প্রস্থ/উচ্চতা scale-কে
+  override করে, explicit margin নিজের পাশে centre-কে override
+  করে। প্রিভিউ ও স্টোরফ্রন্ট একই renderer — হুবহু এক।
+  `imageScale` section jsonb-তেই — **SQL লাগবে না**।
+- বদলানো ফাইল: `lib/editor-route.js` (নতুন), `components/
+  DashboardNav.js`, `app/dashboard/pages/[id]/edit/page.js`,
+  `app/dashboard/dashboard.css`, `lib/section-styles.js`,
+  `components/SectionRenderer.js` (hero wrapper-এ imageScale),
+  `tests/phase34.test.mjs` (নতুন), `tests/phase20.test.mjs` +
+  `tests/phase29c.test.mjs` (পুরনো dirty-note/প্যানেল-insert
+  assert নতুন আচরণে আপডেট), `CHANGED-FILES.md`।
+- টেস্ট 267/267 (আগের 261 + নতুন phase34 ৬টি), production build
+  সবুজ, স্ক্রিনশট phase34-* (1600px fullscreen icon-rail +
+  edge-to-edge, section panel, sticky publish scrolled, image
+  scale 55% centred — দুই পাশের gap মাপা 205/205px, mobile,
+  dashboard sidebar অপরিবর্তিত — চোখে যাচাই), store.json md5
+  অপরিবর্তিত (70e58a911cb90bc2e197d1d9fee701da)। Push হয়নি।

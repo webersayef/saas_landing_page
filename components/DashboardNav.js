@@ -35,6 +35,7 @@ import {
 } from '@/components/adminIcons';
 import LogoutButton from '@/components/LogoutButton';
 import { cleanDashboardTheme } from '@/lib/dashboard-theme';
+import { isEditorPath } from '@/lib/editor-route';
 
 const COLLAPSE_KEY = 'sb-collapsed';
 
@@ -60,7 +61,11 @@ export default function DashboardNav({
   // screen broadcasts the change so the submenu highlight follows.
   const [tabOverride, setTabOverride] = useState(null);
   const effectiveTab = tabOverride ?? currentTab;
-  const [collapsed, setCollapsedState] = useState(false);
+  // Phase 34 (owner): the editor opens with the sidebar collapsed
+  // to the icon rail by default (not removed) — panel + canvas get
+  // the rest of the screen. Other routes keep the saved state.
+  const isEditor = isEditorPath(pathname);
+  const [collapsed, setCollapsedState] = useState(() => isEditorPath(pathname));
   const [openKey, setOpenKey] = useState(null);
   const [tip, setTip] = useState(null);
   const [theme, setTheme] = useState(() => cleanDashboardTheme(initialTheme));
@@ -204,12 +209,16 @@ export default function DashboardNav({
   }, [sections, pathname, currentPage, effectiveTab]);
 
   // Default expanded; a previously saved collapse state is restored
-  // (owner's code: localStorage 'sb-collapsed').
+  // (owner's code: localStorage 'sb-collapsed'). Phase 34: entering
+  // the editor collapses to the icon rail WITHOUT overwriting the
+  // saved dashboard preference; leaving restores it. The collapse
+  // button still expands the menu inside the editor if wanted.
   useEffect(() => {
+    if (isEditor) { setCollapsedState(true); return; }
     try {
-      if (localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsedState(true);
-    } catch { /* private mode — stay expanded */ }
-  }, []);
+      setCollapsedState(localStorage.getItem(COLLAPSE_KEY) === '1');
+    } catch { setCollapsedState(false); }
+  }, [isEditor]);
 
   // Settings saves the theme server-side and broadcasts it so the
   // shell repaints instantly without a reload.
@@ -371,7 +380,7 @@ export default function DashboardNav({
   const waDigits = String(supportWhatsApp || '').replace(/\D/g, '');
 
   return (
-    <div className={`dash-shell dash-theme-${theme}${collapsed ? ' sb-collapsed' : ''}`} data-dashboard-theme={theme}>
+    <div className={`dash-shell dash-theme-${theme}${collapsed ? ' sb-collapsed' : ''}${isEditor ? ' dash-editor-shell' : ''}`} data-dashboard-theme={theme}>
       <div
         className="sb-overlay"
         aria-hidden="true"
@@ -440,7 +449,7 @@ export default function DashboardNav({
           <LogoutButton collapsed={collapsed} />
         </div>
       </aside>
-      <main className="dash-main">{children}</main>
+      <main className={`dash-main${isEditor ? ' dash-main-editor' : ''}`}>{children}</main>
     </div>
   );
 }

@@ -9,6 +9,18 @@
 // change is made, Publish saves live. Section operations come from
 // lib/page-sections.js; saving goes through PATCH /api/me/pages,
 // which is tenant-scoped — only the owner can publish.
+//
+// Phase 34 (owner): FULL SCREEN like Elementor — the dashboard
+// sidebar opens collapsed to the icon rail on this route, panel +
+// canvas fill the rest of the screen edge to edge (no max-width
+// cap), the top bar (eye + Publish) is sticky
+// and always visible while panel/canvas scroll inside. Clicking
+// a section shows ONLY that section in the left panel (General /
+// Style tabs, incl. the section's remaining fields) — the old
+// stack of every section card is gone. Nothing selected → the
+// page design card (theme colour / page width / font) + a compact
+// section jump list; the Navigator List still jumps between
+// sections from the canvas.
 import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SECTIONS, SECTION_TYPES, TEMPLATES, getTheme } from '@/lib/templates';
@@ -252,7 +264,10 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
 
 // Phase 25 — editable fields of an owner design section, generated
 // from the design's field schema + section colour override.
-function DesignFieldsEditor({ data, onChange }) {
+// Phase 34: excludeField hides the field already open at the top
+// of the panel (no duplicate inputs); hideColor drops the colour
+// row when the Style tab already carries section colours.
+function DesignFieldsEditor({ data, onChange, excludeField = null, hideColor = false }) {
   const design = getDesign(data?.designId);
   if (!design) return <p className="settings-note">ডিজাইনটি পাওয়া যাচ্ছে না।</p>;
   const fields = data.fields || {};
@@ -264,9 +279,14 @@ function DesignFieldsEditor({ data, onChange }) {
     imageFields.forEach((f, i) => { next[f.key] = urls[i] || ''; });
     onChange({ ...data, fields: next });
   };
+  // A clicked slider image already opens the gallery box above —
+  // don't render it a second time in the remaining-fields list.
+  const sliderGalleryAbove = isSlider
+    && imageFields.some((f) => f.key === excludeField);
   let galleryShown = false;
   return (
     <div className="sec-fields">
+      {!hideColor && (
       <div className="field">
         <label>সেকশনের প্রধান কালার</label>
         <div className="color-row">
@@ -279,7 +299,9 @@ function DesignFieldsEditor({ data, onChange }) {
           )}
         </div>
       </div>
-      {design.fields.map((f) => {
+      )}
+      {design.fields.filter((f) => f.key !== excludeField).map((f) => {
+        if (sliderGalleryAbove && f.kind === 'image') return null;
         if (isSlider && f.kind === 'image') {
           if (galleryShown) return null;
           galleryShown = true;
@@ -409,6 +431,31 @@ function StyleControls({ style, isImage, onChange }) {
       )}
       {isImage && (
         <>
+          {/* Phase 34 (owner): overall size first — one scale %
+              moves width+height together proportionally (no crop),
+              centred. Moving it clears the separate width/height
+              so the proportion is exact; those stay below. */}
+          <div className="field">
+            <label>ছবির সাইজ — সবদিকে {st.imageScale ? `(${st.imageScale}%)` : '(ডিফল্ট)'}</label>
+            <div className="style-size-row">
+              <input type="range" min="10" max="100" step="1"
+                value={st.imageScale || 100}
+                aria-label="ছবির সাইজ — সবদিকে (%)"
+                onChange={(e) => set({
+                  imageScale: Number(e.target.value), imageWidth: '', imageHeight: '',
+                })} />
+              <input type="number" min="10" max="100" value={st.imageScale || ''}
+                placeholder="%" aria-label="ছবির সাইজ — সবদিকে (%)"
+                onChange={(e) => set({
+                  imageScale: e.target.value === '' ? '' : Number(e.target.value),
+                  imageWidth: '', imageHeight: '',
+                })} />
+              {st.imageScale && (
+                <button type="button" className="edit-btn"
+                  onClick={() => set({ imageScale: '' })}>রিসেট</button>
+              )}
+            </div>
+          </div>
           <div className="field">
             <label>ছবির প্রস্থ {st.imageWidth ? `(${st.imageWidth}%)` : '(ডিফল্ট)'}</label>
             <div className="style-size-row">
@@ -497,9 +544,11 @@ function SectionColorControls({ section, design, onBgChange, onColorChange }) {
   );
 }
 
-function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
+function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab, setPanelTab,
   onFieldChange, onStyleChange, onLinkChange, onSectionBgChange,
-  onSectionColorChange, onSectionDataChange, onClose, panelRef }) {
+  onSectionColorChange, onSectionDataChange, onClassicFieldChange,
+  onMoveSection, onToggleHidden, onDeleteSection, onDragStart, onDragEnd,
+  onClose, panelRef }) {
   const isDesign = section.type === 'design';
   const design = isDesign ? getDesign(section.data?.designId) : null;
   const designField = design?.fields.find((f) => f.key === fieldKey) || null;
@@ -520,15 +569,51 @@ function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
     sliderImageFields.forEach((f, i) => { fields[f.key] = urls[i] || ''; });
     onSectionDataChange({ ...(section.data || {}), fields });
   };
+  // Phase 34: the General tab carries THIS section's remaining
+  // fields below the clicked one (all of them when the whole
+  // section is selected) — fields that click-to-edit cannot reach
+  // (reviews, FAQ, code box…) stay editable, and no other
+  // section's fields ever appear in the panel. Internal keys
+  // (styles/links) are not fields.
+  const classicRest = isDesign ? [] : Object.entries(section.data || {})
+    .filter(([key, value]) => key !== fieldKey
+      && key !== 'styles' && key !== 'links'
+      && !(section.type === 'codeBox'
+        && ['html', 'css', 'js'].includes(key) && !String(value || '').trim()));
+  const designRest = isDesign && design ? design.fields.filter((f) => f.key !== fieldKey
+    && !(sliderImageFields.some((x) => x.key === fieldKey) && f.kind === 'image')) : [];
+  const hasRest = isDesign ? designRest.length > 0 : classicRest.length > 0;
   return (
     <div className="settings-group element-panel" ref={panelRef}>
       <div className="sec-head">
+        <span className="sec-num" aria-hidden="true">{sectionIndex + 1}</span>
         <b>{fieldKey ? label : secName}</b>
         <span className="muted">সেকশন {sectionIndex + 1} · {secName}</span>
+        {section.hidden && <span className="active-badge off">বন্ধ আছে — পেজে দেখা যাবে না</span>}
         <span className="sec-actions">
           <button type="button" className="edit-btn" onClick={onClose}
             aria-label="প্যানেল বন্ধ করুন">✕</button>
         </span>
+      </div>
+      {/* Phase 34: this section's own controls (the old stacked
+          card header, now only for the selected section). */}
+      <div className="ws-section-controls">
+        <span className="drag-handle" draggable
+          title="টেনে ধরে উপরে-নিচে সরান" aria-label="টেনে সরান"
+          onDragStart={onDragStart} onDragEnd={onDragEnd}>
+          <span className="grip-dots" aria-hidden="true" />
+        </span>
+        <button type="button" className="edit-btn" title="উপরে নিন" aria-label="উপরে নিন"
+          disabled={sectionIndex === 0} onClick={() => onMoveSection(-1)}>↑</button>
+        <button type="button" className="edit-btn" title="নিচে নিন" aria-label="নিচে নিন"
+          disabled={sectionIndex === sectionCount - 1} onClick={() => onMoveSection(1)}>↓</button>
+        <label className="sec-toggle" title={section.hidden ? 'চালু করুন' : 'বন্ধ করুন'}>
+          <input type="checkbox" checked={!section.hidden}
+            aria-label={`${secName} চালু/বন্ধ`}
+            onChange={onToggleHidden} />
+          <span className="sec-toggle-track" aria-hidden="true" />
+        </label>
+        <button type="button" className="danger-btn" onClick={onDeleteSection}>মুছুন</button>
       </div>
       <div className="element-panel-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={panelTab === 'content'}
@@ -569,15 +654,32 @@ function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
                 value={section.data?.[fieldKey]}
                 onChange={onFieldChange} />
             </div>
-          ) : (
-            <p className="muted">{secName}</p>
-          )}
+          ) : null}
           {linkable && (
             <div className="field field-wide">
               <label>লিংক (URL) — ঐচ্ছিক</label>
               <input value={section.data?.links?.[fieldKey] || ''}
                 placeholder="https://… অথবা #order"
                 onChange={(e) => onLinkChange(e.target.value)} />
+            </div>
+          )}
+          {hasRest && (
+            <div className="sec-body ws-section-fields">
+              <p className="ws-section-fields-title">
+                {fieldKey ? 'এই সেকশনের বাকি ফিল্ড' : 'এই সেকশনের সব ফিল্ড'}
+              </p>
+              {isDesign ? (
+                <DesignFieldsEditor data={section.data || {}}
+                  onChange={onSectionDataChange}
+                  excludeField={fieldKey} hideColor />
+              ) : (
+                <div className="sec-fields">
+                  {classicRest.map(([key, value]) => (
+                    <FieldEditor key={key} sectionType={section.type} fieldKey={key} value={value}
+                      onChange={(v) => onClassicFieldChange(key, v)} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -753,10 +855,8 @@ export default function EditPage({ params }) {
   const [products, setProducts] = useState([]);
   const [design, setDesign] = useState(() => cleanPageDesign(null));
   const [sections, setSections] = useState([]);
-  const [insertAt, setInsertAt] = useState(null); // index whose picker is open
   const [canvasInsertAt, setCanvasInsertAt] = useState(null); // Phase 29b: picker open in live canvas
   const [libraryAt, setLibraryAt] = useState(null); // Phase 25: section library target index
-  const [expanded, setExpanded] = useState(null); // null = default (first open)
   const [dragFrom, setDragFrom] = useState(null);
   // Ref mirror: drop can fire before React re-renders the dragstart
   // state (fast drags), so the drop handler reads the ref.
@@ -824,7 +924,6 @@ export default function EditPage({ params }) {
     setSelection({ sec, field });
     setPlaceholderAt(null);
     setPanelTab(field ? 'content' : 'style');
-    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec])]);
     if (window.innerWidth <= 900) setMobileView('edit');
   }
   function onPreviewClick(e) {
@@ -905,17 +1004,9 @@ export default function EditPage({ params }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const isExpanded = (i) => (expanded === null ? i === 0 : expanded.includes(i));
-  const toggleExpanded = (i) => setExpanded((prev) => {
-    const cur = prev === null ? [0] : prev;
-    return cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
-  });
-  // Keep the open editors attached to their sections across insert /
-  // remove / reorder by remapping indices through the same operation.
-  const remapExpanded = (fn) => setExpanded((prev) => {
-    const cur = prev === null ? [0] : prev;
-    return [...new Set(cur.map(fn).filter((x) => x !== null && x !== undefined))];
-  });
+  // Phase 34: no expanded-card stack — the panel shows only the
+  // selected section, so insert/remove/reorder only remap the
+  // selection index through the same operation.
   const remapSelection = (fn) => setSelection((prev) => {
     if (!prev) return prev;
     const sec = fn(prev.sec);
@@ -924,7 +1015,6 @@ export default function EditPage({ params }) {
   function deleteSection(i) {
     if (!confirm('এই সেকশনটি মুছে ফেলবেন?')) return;
     setSections((prev) => removeSection(prev, i));
-    remapExpanded((x) => (x === i ? null : x > i ? x - 1 : x));
     remapSelection((x) => (x === i ? null : x > i ? x - 1 : x));
     setPlaceholderAt(null);
   }
@@ -1012,8 +1102,6 @@ export default function EditPage({ params }) {
     const { sec, field } = ctxMenu;
     setCtxMenu(null);
     setSections((prev) => duplicateSection(prev, sec));
-    remapExpanded((x) => (x > sec ? x + 1 : x));
-    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec + 1])]);
     setSelection({ sec: sec + 1, field });
     setPlaceholderAt(null);
   }
@@ -1026,6 +1114,7 @@ export default function EditPage({ params }) {
   }
   function selectFromNavigator(i) {
     setSelection({ sec: i, field: null });
+    setPanelTab('content');
     setPlaceholderAt(null);
     if (window.innerWidth <= 900) setMobileView('preview');
     setTimeout(() => {
@@ -1041,17 +1130,16 @@ export default function EditPage({ params }) {
       list.splice(Math.min(index, list.length), 0, sec);
       return list;
     });
-    remapExpanded((x) => (x >= index ? x + 1 : x));
-    remapSelection((x) => (x >= index ? x + 1 : x));
-    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
+    // Phase 34: the new section becomes the panel's only section.
+    setSelection({ sec: index, field: null });
+    setPanelTab('content');
     setLibraryAt(null); setPlaceholderAt(null);
   }
   function pickInsert(index, type) {
     setSections((p) => insertSection(p, type, index, product));
-    remapExpanded((x) => (x >= index ? x + 1 : x));
-    remapSelection((x) => (x >= index ? x + 1 : x));
-    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), index])]);
-    setInsertAt(null); setCanvasInsertAt(null); setPlaceholderAt(null);
+    setSelection({ sec: index, field: null });
+    setPanelTab('content');
+    setCanvasInsertAt(null); setPlaceholderAt(null);
   }
   function dropOn(index) {
     const from = dragFromRef.current;
@@ -1063,7 +1151,6 @@ export default function EditPage({ params }) {
       if (from > index && x >= index && x < from) return x + 1;
       return x;
     };
-    remapExpanded(remapIdx);
     remapSelection(remapIdx);
     setDrag(null); setDragOver(null);
   }
@@ -1093,31 +1180,47 @@ export default function EditPage({ params }) {
     }
   }
 
-  if (page === undefined) return <SkeletonPage />;
+  if (page === undefined) {
+    return <div className="editor-fullscreen-pad"><SkeletonPage /></div>;
+  }
   if (page === null) {
     return (
-      <>
+      <div className="editor-fullscreen-pad">
         <div className="page-head">
           <h1 className="page-title">পেজ পাওয়া যায়নি</h1>
         </div>
         <p className="admin-empty">এই পেজটি নেই, অথবা এটি আপনার অ্যাকাউন্টের নয়।</p>
         <Link href="/dashboard/pages" className="dash-btn alt">← পেজের তালিকায় ফিরুন</Link>
-      </>
+      </div>
     );
   }
 
   // Live-preview products/delivery follow the SAVED page settings
   // (সেটিংস screen owns them; the editor only designs).
   const previewProducts = orderableProducts(page, products).map(publicProduct);
+  const selectedSection = selection ? sections[selection.sec] : null;
 
   return (
-    <>
+    <div className="editor-fullscreen">
+      {/* Phase 34: sticky top bar — eye preview + Publish stay
+          visible at the top while the panel/canvas scroll inside
+          the fullscreen layout. No unpublished-changes text (owner): the
+          Publish button's disabled/enabled state says it. */}
       <div className="page-head editor-topbar">
-        <h1 className="page-title">পেজ এডিটর — {page.title}</h1>
+        <Link href="/dashboard/pages" className="edit-btn editor-back-btn"
+          title="পেজের তালিকায় ফিরুন" aria-label="পেজের তালিকায় ফিরুন">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </Link>
+        <h1 className="page-title editor-title">পেজ এডিটর — {page.title}</h1>
+        <button type="button"
+          className={`edit-btn editor-design-btn${!selectedSection ? ' on' : ''}`}
+          aria-pressed={!selectedSection} title="পেজের ডিজাইন"
+          aria-label="পেজের ডিজাইন"
+          onClick={() => { setSelection(null); setMobileView('edit'); }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/><path d="M12 21a2.5 2.5 0 0 1 2.5-2.5H17a4 4 0 0 0 4-4"/></svg>
+          <span className="editor-design-btn-label">পেজের ডিজাইন</span>
+        </button>
         <span className="editor-topbar-actions">
-          {dirty
-            ? <span className="dirty-note"><span className="dirty-dot" aria-hidden="true" />Publish হয়নি এমন বদল আছে</span>
-            : <span className="muted">সব বদল Publish আছে</span>}
           <a className="edit-btn editor-preview-btn" href={`/s/${page.slug}`}
             target="_blank" rel="noreferrer" title="ফুল পেজ প্রিভিউ (নতুন ট্যাব)"
             aria-label="ফুল পেজ প্রিভিউ (নতুন ট্যাব)">
@@ -1129,8 +1232,8 @@ export default function EditPage({ params }) {
           </button>
         </span>
       </div>
-      {msg && <p className="save-ok">{msg}</p>}
-      {errMsg && <p className="form-error">{errMsg}</p>}
+      {msg && <p className="save-ok editor-msg">{msg}</p>}
+      {errMsg && <p className="form-error editor-msg">{errMsg}</p>}
 
       <div className="editor-mobile-toggle" role="group" aria-label="এডিটর বা প্রিভিউ">
         <button type="button" aria-pressed={mobileView === 'edit'}
@@ -1143,89 +1246,56 @@ export default function EditPage({ params }) {
 
       <div className={`editor-layout show-${mobileView}`}>
         <div className="editor-pane">
-          {selection && sections[selection.sec] && (
-            <ElementPanel section={sections[selection.sec]}
-              sectionIndex={selection.sec} fieldKey={selection.field}
+          {selectedSection ? (
+            /* Phase 34: ONLY the clicked section's editing —
+               General/Style tabs, its remaining fields and its
+               own controls. No other section cards below. */
+            <ElementPanel section={selectedSection}
+              sectionIndex={selection.sec} sectionCount={sections.length}
+              fieldKey={selection.field}
               panelTab={panelTab} setPanelTab={setPanelTab}
               onFieldChange={setElementField} onStyleChange={setElementStyle}
               onLinkChange={setElementLink} onSectionBgChange={setSectionBg}
               onSectionColorChange={setSectionColor}
               onSectionDataChange={(data) => setSections((prev) => setSectionData(prev, selection.sec, data))}
+              onClassicFieldChange={(key, v) => updateField(selection.sec, key, v)}
+              onMoveSection={(dir) => {
+                const j = selection.sec + dir;
+                if (j < 0 || j >= sections.length) return;
+                setSections((p) => moveSection(p, selection.sec, dir));
+                setSelection({ sec: j, field: selection.field });
+              }}
+              onToggleHidden={() => setSections((p) => toggleSectionHidden(p, selection.sec))}
+              onDeleteSection={() => deleteSection(selection.sec)}
+              onDragStart={(e) => { setDrag(selection.sec); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(selection.sec)); } catch {} }}
+              onDragEnd={() => { setDrag(null); setDragOver(null); }}
               onClose={() => setSelection(null)} panelRef={panelRef} />
+          ) : (
+            /* Nothing selected: page design (theme colour / page
+               width / font / button) + a compact jump list. The
+               Navigator List in the canvas does the same jump. */
+            <>
+              <PageDesignCard design={design} onChange={setDesign} />
+              <div className="settings-group ws-section-jump">
+                <h2 className="section-title">সেকশনসমূহ</h2>
+                {sections.map((s, i) => (
+                  <button key={i} type="button"
+                    className={`ws-section-jump-item${s.hidden ? ' off' : ''}`}
+                    onClick={() => {
+                      setSelection({ sec: i, field: null });
+                      setPanelTab('content');
+                    }}>
+                    <span className="sec-num" aria-hidden="true">{i + 1}</span>
+                    <span className="ws-section-jump-name">{sectionDisplayName(s)}</span>
+                    {s.hidden && <span className="muted">বন্ধ</span>}
+                  </button>
+                ))}
+                {sections.length === 0 && (
+                  <p className="admin-empty">কোনো সেকশন নেই — প্রিভিউয়ের নিচের + বাটনে প্রথম সেকশনটি যোগ করুন।</p>
+                )}
+              </div>
+            </>
           )}
-              <InsertBar open={insertAt === 0}
-                onToggle={() => setInsertAt(insertAt === 0 ? null : 0)}
-                onPick={(t) => pickInsert(0, t)} onLibrary={() => setLibraryAt(0)} />
-              {sections.map((s, i) => (
-                <div key={i}>
-                  <div
-                    className={`settings-group sec-card${s.hidden ? ' sec-off' : ''}${dragOver === i && dragFrom !== null && dragFrom !== i ? ' drag-over' : ''}${dragFrom === i ? ' dragging' : ''}`}
-                    onDragOver={(e) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
-                    onDrop={(e) => { e.preventDefault(); dropOn(i); }}
-                  >
-                    <div className="sec-head">
-                      <span className="drag-handle" draggable
-                        title="টেনে ধরে উপরে-নিচে সরান"
-                        aria-label="টেনে সরান"
-                        onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
-                        onDragEnd={() => { setDrag(null); setDragOver(null); }}>
-                        <span className="grip-dots" aria-hidden="true" />
-                      </span>
-                      <span className="sec-num" aria-hidden="true">{i + 1}</span>
-                      <b className="sec-name">{s.type === 'design' ? (getDesign(s.data?.designId)?.name ? `${DESIGN_CATEGORIES.find((c) => c.id === getDesign(s.data.designId).category)?.bn || ''} — ${getDesign(s.data.designId).name}` : 'ডিজাইন সেকশন') : (SECTIONS[s.type]?.name || s.type)}</b>
-                      {s.hidden && <span className="active-badge off">বন্ধ আছে — পেজে দেখা যাবে না</span>}
-                      <span className="sec-actions">
-                        <button type="button" className="edit-btn" title="উপরে নিন" aria-label="উপরে নিন"
-                          disabled={i === 0} onClick={() => setSections((p) => moveSection(p, i, -1))}>↑</button>
-                        <button type="button" className="edit-btn" title="নিচে নিন" aria-label="নিচে নিন"
-                          disabled={i === sections.length - 1} onClick={() => setSections((p) => moveSection(p, i, 1))}>↓</button>
-                        <label className="sec-toggle" title={s.hidden ? 'চালু করুন' : 'বন্ধ করুন'}>
-                          <input type="checkbox" checked={!s.hidden}
-                            aria-label={`${SECTIONS[s.type]?.name || s.type} চালু/বন্ধ`}
-                            onChange={() => setSections((p) => toggleSectionHidden(p, i))} />
-                          <span className="sec-toggle-track" aria-hidden="true" />
-                        </label>
-                        <button type="button" className="edit-btn sec-edit-btn" aria-expanded={isExpanded(i)}
-                          onClick={() => toggleExpanded(i)}>
-                          {isExpanded(i) ? 'বন্ধ করুন ▴' : '✎ এডিট করুন ▾'}
-                        </button>
-                        <button type="button" className="danger-btn"
-                          onClick={() => deleteSection(i)}>
-                          মুছুন
-                        </button>
-                      </span>
-                    </div>
-                    {isExpanded(i) && (
-                      <div className="sec-body">
-                        {s.type === 'design' ? (
-                          <DesignFieldsEditor data={s.data || {}}
-                            onChange={(data) => setSections((prev) => setSectionData(prev, i, data))} />
-                        ) : (
-                        <div className="sec-fields">
-                          {Object.entries(s.data || {})
-                      // Code-box: one combined box is the main field;
-                      // the split html/css/js fields only show when
-                      // they actually carry something.
-                      .filter(([key, value]) => !(s.type === 'codeBox'
-                        && ['html', 'css', 'js'].includes(key) && !String(value || '').trim()))
-                            .map(([key, value]) => (
-                              <FieldEditor key={key} sectionType={s.type} fieldKey={key} value={value}
-                                onChange={(v) => updateField(i, key, v)} />
-                            ))}
-                        </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <InsertBar open={insertAt === i + 1}
-                    onToggle={() => setInsertAt(insertAt === i + 1 ? null : i + 1)}
-                    onPick={(t) => pickInsert(i + 1, t)} onLibrary={() => setLibraryAt(i + 1)} />
-                </div>
-              ))}
-          {sections.length === 0 && (
-            <p className="admin-empty">কোনো সেকশন নেই — উপরের বাটনে প্রথম সেকশনটি যোগ করুন।</p>
-          )}
-          <PageDesignCard design={design} onChange={setDesign} />
         </div>
 
         <div className="editor-preview editor-pane-preview">
@@ -1357,6 +1427,6 @@ export default function EditPage({ params }) {
           onPick={(designId) => pickLibrary(libraryAt, designId)} />
       )}
 
-    </>
+    </div>
   );
 }

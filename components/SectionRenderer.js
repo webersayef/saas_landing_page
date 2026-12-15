@@ -86,7 +86,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             {L('headline', <h1 className="lp-h1" {...fp('headline')}>{stripEmoji(d.headline || product?.name || '')}</h1>)}
             {sub && L('subtext', <p className="lp-sub" {...fp('subtext')}>{sub}</p>)}
             {image && (
-              <div className="lp-hero-img" style={d.styles?.imageUrl?.imageWidth || d.styles?.imageUrl?.imageHeight ? { maxWidth: 'none' } : undefined}><img src={image} alt="" {...fp('imageUrl')} /></div>
+              <div className="lp-hero-img" style={d.styles?.imageUrl?.imageWidth || d.styles?.imageUrl?.imageHeight || d.styles?.imageUrl?.imageScale ? { maxWidth: 'none' } : undefined}><img src={image} alt="" {...fp('imageUrl')} /></div>
             )}
             <p className="lp-cta-row">
               <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>

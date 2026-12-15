@@ -39,11 +39,14 @@ test('new-page flow is numbered step cards with a live link preview', () => {
   assert.ok(page.includes('editor-savebar'), 'sticky save bar kept');
 });
 
-test('editor: grouped fields, mobile edit/preview toggle, dirty note', () => {
+test('editor: grouped fields, mobile edit/preview toggle, no dirty note', () => {
   const editor = read('app/dashboard/pages/[id]/edit/page.js');
   assert.ok(editor.includes('sec-body'), 'grouped field panel');
   assert.ok(editor.includes('editor-mobile-toggle'), 'mobile pane toggle');
-  assert.ok(editor.includes('dirty-note'), 'unsaved-changes indicator');
+  // Phase 34 (owner): the unpublished-changes text is removed —
+  // the sticky Publish button's disabled state says it instead.
+  assert.ok(!editor.includes('dirty-note'), 'dirty note removed (Phase 34)');
+  assert.ok(!editor.includes('Publish হয়নি এমন বদল আছে'), 'dirty text removed (Phase 34)');
   assert.ok(editor.includes('drag-handle'), 'drag handle kept');
   assert.ok(editor.includes('sec-toggle'), 'on/off switch kept');
   assert.ok(editor.includes('insert-icon-btn'), 'insert-anywhere kept'); // Phase 27: icon-only

@@ -1658,11 +1658,6 @@
   display: grid; place-items: center; color: #fff;
   font-size: 15px; font-weight: 800; background: var(--brand-grad);
 }
-.dash-shell .dirty-note { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #92400e; }
-.dash-shell .dirty-dot {
-  width: 10px; height: 10px; border-radius: 50%; flex: none;
-  background: #f59e0b; box-shadow: 0 0 0 4px rgba(245,158,11,.2);
-}
 @media (max-width: 640px) {
   .dash-shell .sec-card { padding: 14px; }
   .dash-shell .sec-body { padding: 13px; }
@@ -2420,3 +2415,117 @@
   background: #fff; color: #7c3aed; font-size: 13.5px; font-weight: 800;
 }
 .dash-shell .ws-gallery-add span { font-size: 24px; line-height: 1; }
+
+/* ---------- Phase 34: fullscreen editor (Elementor model) ----------
+   Editor route only (.dash-editor-shell): the sidebar opens
+   collapsed to the icon rail (owner — not removed), panel +
+   canvas fill the rest of the screen, each scrolls inside
+   itself, and the top bar (eye + Publish) is sticky at the top
+   — always visible. Other dashboard routes are untouched. */
+.dash-shell.dash-editor-shell { height: 100dvh; overflow: hidden; }
+.dash-shell.dash-editor-shell .dash-main-editor {
+  margin-left: var(--sb-w); max-width: none; padding: 0;
+  height: 100dvh; display: flex; flex-direction: column;
+}
+/* Announcement / subscription banners live on the other dashboard
+   routes; in the fullscreen editor they would break the fill. */
+.dash-shell.dash-editor-shell .dash-main-editor > .banner { display: none; }
+.dash-shell .editor-fullscreen {
+  flex: 1; min-height: 0; width: 100%;
+  display: flex; flex-direction: column;
+}
+.dash-shell .editor-fullscreen-pad { padding: 28px 32px; overflow: auto; }
+.dash-shell .editor-topbar {
+  position: sticky; top: 0; z-index: 70; flex: none;
+  flex-wrap: nowrap; gap: 10px; margin: 0; padding: 10px 16px;
+  background: #fff; border-bottom: 1.5px solid var(--d-line);
+}
+.dash-shell .editor-back-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; padding: 0; border-radius: 10px; flex: none;
+}
+.dash-shell .editor-title {
+  font-size: 19px; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dash-shell .editor-design-btn {
+  flex: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.dash-shell .editor-design-btn.on {
+  background: var(--brand-grad); color: #fff; border-color: transparent;
+}
+.dash-shell .editor-topbar-actions { margin-left: auto; flex: none; flex-wrap: nowrap; }
+.dash-shell .editor-msg { flex: none; margin: 10px 16px 0; }
+/* Panel + canvas stretch edge to edge: no max-width cap on the
+   editor layout at any viewport width (owner, Phase 34). */
+.dash-shell .editor-layout {
+  flex: 1; min-height: 0; width: 100%; max-width: none;
+  align-items: stretch;
+  grid-template-columns: 400px minmax(0, 1fr); gap: 0;
+}
+.dash-shell .editor-pane {
+  overflow-y: auto; min-height: 0; padding: 16px;
+  background: #fff; border-right: 1.5px solid var(--d-line);
+}
+.dash-shell .editor-pane .settings-group { margin-bottom: 14px; }
+.dash-shell .editor-pane-preview {
+  position: static; min-height: 0; min-width: 0;
+  display: flex; padding: 16px; background: var(--d-soft);
+}
+.dash-shell .editor-preview-card {
+  flex: 1; min-height: 0; width: 100%; margin: 0;
+  display: flex; flex-direction: column;
+}
+.dash-shell .editor-preview-card .live-preview-frame {
+  flex: 1; min-height: 0; height: auto;
+}
+/* Selected section's own controls + remaining fields (Phase 34:
+   the panel holds only this section — no stacked cards). */
+.dash-shell .ws-section-controls {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.dash-shell .ws-section-controls .danger-btn { margin-left: auto; }
+.dash-shell .ws-section-fields { margin-top: 14px; }
+.dash-shell .ws-section-fields-title {
+  margin: 0 0 12px; font-size: 14.5px; font-weight: 800; color: var(--d-ink);
+}
+/* Nothing selected: compact section jump list under the page
+   design card (Navigator List in the canvas does the same). */
+.dash-shell .ws-section-jump { gap: 6px; }
+.dash-shell .ws-section-jump-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 7px 8px; border-radius: 10px; cursor: pointer;
+  border: 1.5px solid transparent; background: transparent;
+  font: inherit; font-weight: 700; color: var(--d-ink); text-align: left;
+}
+.dash-shell .ws-section-jump-item:hover {
+  background: var(--d-soft); border-color: var(--d-line);
+}
+.dash-shell .ws-section-jump-item.off { opacity: .55; }
+.dash-shell .ws-section-jump-name {
+  flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 1100px) {
+  .dash-shell .editor-layout { grid-template-columns: 360px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .dash-shell .editor-layout { grid-template-columns: 1fr; }
+  .dash-shell .editor-pane { border-right: 0; padding: 12px; }
+  .dash-shell .editor-pane-preview { padding: 10px; }
+  .dash-shell .editor-mobile-toggle {
+    flex: none; margin: 10px 12px 0; position: static;
+  }
+  .dash-shell .editor-topbar { padding: 8px 10px; gap: 8px; }
+  .dash-shell .editor-title { font-size: 16px; }
+  .dash-shell .editor-design-btn { padding: 6px 10px; }
+  .dash-shell .editor-publish-btn { padding: 9px 14px; }
+}
+@media (max-width: 640px) {
+  /* Icon rail (76px) + top bar must fit a phone: design button
+     goes icon-only so eye + Publish never leave the screen. */
+  .dash-shell .editor-design-btn-label { display: none; }
+  .dash-shell .editor-design-btn { padding: 8px; }
+  .dash-shell .editor-title { display: none; }
+}
