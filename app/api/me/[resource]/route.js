@@ -12,7 +12,8 @@ import {
 import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
 import { cleanProductInput } from '@/lib/products';
 import { cleanDeliveryInput } from '@/lib/checkout';
-import { buildSections, uniqueSlug } from '@/lib/templates';
+import { buildSections, uniqueSlug, slugify } from '@/lib/templates';
+import { RESERVED_SUBDOMAINS } from '@/lib/subdomain';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
@@ -182,6 +183,21 @@ async function patchHandler(req, { params }) {
   if (resource === 'pages') {
     const patch = {};
     if (body.title != null) patch.title = String(body.title).trim();
+    if (body.slug !== undefined) {
+      // Phase 29: URL/slug setting (সেটিংস screen). Normalised the
+      // same way creation does; reserved subdomains and another
+      // page's slug are rejected, never silently suffixed.
+      if (!String(body.slug || '').trim()) return err('লিংকের নাম দিন।');
+      const slug = slugify(body.slug);
+      if (RESERVED_SUBDOMAINS.has(slug)) {
+        return err('এই লিংকের নামটি সংরক্ষিত — অন্য নাম দিন।');
+      }
+      const clash = await getPageBySlug(slug);
+      if (clash && clash.id !== body.id) {
+        return err('এই লিংকের নাম অন্য পেজে ব্যবহৃত হচ্ছে — অন্য নাম দিন।');
+      }
+      patch.slug = slug;
+    }
     if (body.productId !== undefined) patch.productId = body.productId || null;
     if (body.productIds !== undefined) {
       // Phase 9 attach list: every id must be one of the owner's

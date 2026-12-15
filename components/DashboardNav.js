@@ -78,8 +78,6 @@ export default function DashboardNav({
           children: [
             { href: '/dashboard/pages', label: 'সব পেজ', tab: 'pages' },
             { href: '/dashboard/pages/new', label: 'নতুন পেজ (টেমপ্লেট)' },
-            { href: '/dashboard/pages?tab=style', label: 'স্টাইল', tab: 'style' },
-            { href: '/dashboard/pages?tab=domain', label: 'ডোমেইন কানেক্ট', tab: 'domain' },
           ],
         },
         { key: 'site', href: '/', label: 'সাইট দেখুন', icon: IconSite, external: true },

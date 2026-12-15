@@ -2405,3 +2405,130 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   app/dashboard/pages/[id]/edit/page.js, app/dashboard/dashboard.css,
   tests/phase27.test.mjs, tests/phase28.test.mjs, CHANGED-FILES.md
   (Phase 27-এর ফাইলগুলোও এখনো push বাকি — একসাথে যাবে।)
+
+## Phase 29 — এডিটর/সেটিংস পুনর্গঠন (2026-12-14, local only)
+মালিকের স্পেক: এডিটর শুধু ডিজাইন (Elementor মডেল), বাকি সব পেজ
+সেটিংসে। রিসার্চ: ~/workspace/research_notes/funnelbd-editor-restructure/RESEARCH.md
+- পেজ লিস্ট: প্রতি পেজে এডিট করুন (নতুন ট্যাব) | ডুপ্লিকেট | মুছুন |
+  সেটিংস (মুছুনের পাশে)। পুরনো স্টাইল/ডোমেইন কানেক্ট ট্যাব বাদ —
+  স্টাইল এডিটরে, ডোমেইন সেটিংসে। সাইডবার সাবমেনুও সেই অনুযায়ী।
+- নতুন সেটিংস স্ক্রিন /dashboard/pages/[id]/settings — ট্যাব:
+  প্রোডাক্ট (একাধিক সংযুক্ত, প্রতি প্রোডাক্টে ভ্যারিয়েশন on/off,
+  কাস্টমার একটা/একাধিক বাছতে পারবে) | ডোমেইন কানেক্ট (সাবডোমেইন +
+  কাস্টম ডোমেইন, সরানো) | ডেলিভারি চার্জ (সরানো) | URL (টাইটেল +
+  slug; reserved/অন্য পেজের slug রিজেক্ট) | চেকআউট ফর্ম (ডিফল্ট
+  নাম/ফোন/ঠিকানা + কাস্টম ফিল্ড; টাইটেল/placeholder এডিট, on/off,
+  আবশ্যক, ↑/↓ রিঅর্ডার, কাস্টম মুছুন)। একটাই Save বাটন।
+- সেটিংস থাকে বিদ্যমান design jsonb-তে design.pageSettings হিসেবে
+  (lib/page-settings.js; cleanPageDesign preserve করে) — পেজের
+  জন্য SQL লাগে না। পুরনো পেজে সেটিংস না থাকলে ডিফল্ট
+  নাম/ফোন/ঠিকানা + একাধিক প্রোডাক্ট মোড হুবহু আগের মতো।
+- চেকআউট কাস্টম ফিল্ড: সার্ভার-সাইড required যাচাই (লেবেলসহ বাংলা
+  এরর), মান অর্ডারের সঙ্গে customFields [{id,label,value}] সেভ,
+  অর্ডার ডিটেইলে প্রদর্শন। single মোডে সার্ভারও একাধিক প্রোডাক্ট
+  রিজেক্ট করে; ভ্যারিয়েশন-অফ প্রোডাক্টে ভ্যারিয়েশন চাওয়া হয় না
+  (স্টোরফ্রন্ট/অর্ডার/incomplete তিন জায়গাতেই)। incomplete capture
+  আগের মতোই; thank-you অপরিবর্তিত।
+- ⚠️ SQL লাগবে (একটাই): saas_orders.custom_fields jsonb —
+  supabase-saas-setup.sql-এ create + add column if not exists
+  (idempotent)। লাইভে কাস্টম ফিল্ড ব্যবহারের আগে ফাইলটা রান করতে
+  হবে। সুরক্ষা: কাস্টম মান না থাকলে কলামটা insert-এ পাঠানোই হয়
+  না, তাই SQL রানের আগেও ডিফল্ট চেকআউটের অর্ডার ভাঙবে না।
+- এডিটর (নতুন ট্যাব): প্রোডাক্ট/ডোমেইন/ডেলিভারি/টাইটেল ট্যাব বাদ,
+  শুধু ডিজাইন। উপরে Publish (বদল না হলে disabled, বদলেই enabled,
+  Publish-এর পর আবার disabled) + পাশে ছোট প্রিভিউ (চোখ) আইকন →
+  ফুল পেজ নতুন ট্যাবে। নিচের দ্বিতীয় Save বার বাদ। ডেস্কটপ/মোবাইল
+  টগল, click-to-edit, +/ফোল্ডার আগের মতোই।
+- এলিমেন্ট প্যানেল: জেনারেল ট্যাব (লেখা + ঐচ্ছিক লিংক URL — লেখা
+  ক্লিকযোগ্য হয়; javascript: জাতীয় লিংক সার্ভারে বাদ) + স্টাইল
+  ট্যাব (ফন্ট সাইজ ডেস্কটপ ও মোবাইলে আলাদা, মার্জিন/প্যাডিং চারদিক,
+  আগের কালার/ওজন/অ্যালাইনমেন্ট)। section.data.styles/links-এ
+  থাকে (jsonb, SQL লাগে না); মোবাইল সাইজ data-ws-fs + CSS variable
+  দিয়ে আসল মোবাইলে ও এডিটরের 390px ফ্রেমে দুটোতেই কাজ করে।
+- যাচাই: টেস্ট 230/230 (নতুন tests/phase29.test.mjs ১০টি;
+  phase18/21/28-এর ৪টি assert নতুন কাঠামোয় আপডেট), production
+  build সবুজ (নতুন রুট /dashboard/pages/[id]/settings), লোকাল
+  প্রোডাকশন smoke (সেটিংস সেভ, reserved slug রিজেক্ট, স্টোরফ্রন্টে
+  কাস্টম ফিল্ড+নতুন লেবেল, required কাস্টম ফিল্ড ছাড়া অর্ডার 400,
+  single মোডে দুই প্রোডাক্ট 400, ভ্যারিয়েশন-অফ অর্ডার সফল +
+  কাস্টম মান অর্ডারে সেভ, incomplete capture ঠিক আছে), headless
+  Chrome স্ক্রিনশট phase29-* (লিস্ট, সেটিংস ৪ ট্যাব, এডিটর
+  জেনারেল/স্টাইল, Publish disabled→enabled, স্টোরফ্রন্ট চেকআউট)
+  চোখে যাচাই। store.json md5 restore মিলেছে (70e58a91…)।
+  Push হয়নি।
+- সৎ গ্যাপ: কাস্টম ফিল্ড শুধু টেক্সট টাইপ (select/date পরে);
+  slug বদলালে পুরনো লিংক ভাঙবে (redirect পরে); ডিজাইন সেকশনের
+  ছবি-ফিল্ডে লিংক নেই (টেক্সট ফিল্ডে আছে); কাস্টম মান CSV/
+  ইনভয়েস/incomplete লিডে যায় না; আসল ফোনে touch-drag আগের
+  মতোই অযাচাইকৃত।
+- Push ফাইল: lib/page-settings.js (নতুন), lib/editor-publish.js
+  (নতুন), lib/section-styles.js, lib/page-design.js,
+  lib/design-library.js, lib/page-sections.js, lib/design-render.js,
+  lib/store.js, lib/i18n.js, components/PageSettingsCards.js
+  (নতুন), components/SectionRenderer.js, components/OrderForm.js,
+  components/DashboardNav.js, app/dashboard/pages/page.js,
+  app/dashboard/pages/[id]/edit/page.js,
+  app/dashboard/pages/[id]/settings/page.js (নতুন),
+  app/dashboard/pages/new/page.js,
+  app/dashboard/orders/[id]/page.js, app/dashboard/dashboard.css,
+  app/globals.css, app/api/me/[resource]/route.js,
+  app/api/public/order/route.js, app/api/public/incomplete/route.js,
+  supabase-saas-setup.sql, tests/phase18.test.mjs,
+  tests/phase21.test.mjs, tests/phase28.test.mjs,
+  tests/phase29.test.mjs (নতুন), CHANGED-FILES.md
+  (Phase 27/28-এর ফাইলগুলোও এখনো push বাকি — একসাথে যাবে।
+  লাইভে push-এর আগে/সাথে supabase-saas-setup.sql রান করুন।)
+
+## Phase 29b — মালিকের সংশোধন (2026-12-14, local only)
+- এডিটর প্রিভিউ হেডারের অপ্রয়োজনীয় "নতুন ট্যাবে ↗" লিংক বাদ
+  (Publish-এর পাশের চোখ-আইকনই প্রিভিউ করে)।
+- লাইভ ক্যানভাসের ভিতরে প্রতি সেকশনের আগে/পরে +/ফোল্ডার
+  add-section বার (Elementor-স্টাইল, সবসময় হালকা দৃশ্যমান,
+  hover/focus-এ স্পষ্ট) — আগে শুধু বাম প্যানেলে ছিল, মালিক
+  প্রিভিউতে দেখতে পাননি। ক্যানভাস থেকে সেকশন যোগ/লাইব্রেরি
+  ইম্পোর্ট দুটোই চলে; ক্লিক সেকশন-সিলেকশনে হস্তক্ষেপ করে না।
+- পেজ লিস্টে "সেটিংস" টেক্সট বাটনের বদলে গিয়ার আইকন
+  (tooltip/aria-label "সেটিংস")।
+- টেস্ট 233/233 (নতুন phase29b ৩টি; phase21-এর সেটিংস assert
+  গিয়ার আইকনে আপডেট), production build সবুজ, স্ক্রিনশট
+  phase29b-* (পেজ লিস্ট, এডিটর ডেস্কটপ/ক্যানভাস/মোবাইল),
+  store.json md5 অপরিবর্তিত। Push হয়নি — Phase 29-এর সঙ্গে
+  একসাথে যাবে (SQL saas_orders.custom_fields আগের মতোই লাগবে)।
+
+## Phase 29c — Elementor টুলবার + Navigator (2026-12-15, local only)
+- ক্যানভাসে সেকশনের মাঝে সবসময়-দেখা +/ফোল্ডার বার বাদ
+  (Phase 29b-র ওই অংশ বাতিল)। সেকশনে ক্লিক করলে তার উপরে
+  Elementor-স্টাইল ছোট ফ্লোটিং টুলবার: + (নিচে নতুন সেকশন —
+  লাইব্রেরি বা সেকশন টাইপ), ::: ড্র্যাগ হ্যান্ডল (টেনে reorder),
+  × মুছুন (confirm সহ)। একদম শেষ সেকশনের নিচে আলাদা
+  standalone +/ফোল্ডার add জায়গা থাকে।
+- সেকশনের ব্যাকগ্রাউন্ড কালার: Style ট্যাবে (সেকশন সিলেক্ট
+  থাকলেও) — section.bg-তে সেভ, cleanSectionBg দিয়ে যাচাই,
+  SectionRenderer wrapper-এ প্রিভিউ+স্টোরফ্রন্ট হুবহু একই।
+  SQL লাগে না (sections jsonb)।
+- Navigator: প্রিভিউ হেডারের কোণায় List বাটন → সব সেকশনের
+  লিস্ট প্যানেল; ক্লিকে সিলেক্ট+স্ক্রল, ড্র্যাগে reorder,
+  চোখ আইকনে show/hide।
+- টেস্ট 237/237 (নতুন phase29c ৪টি; phase29b-র canvas-bar
+  assert নতুন নিয়মে আপডেট), production build সবুজ,
+  স্ক্রিনশট phase29c-* (বার-ছাড়া ক্যানভাস, টুলবার, Navigator,
+  নিচের add জায়গা, ব্যাকগ্রাউন্ড কালার), store.json md5
+  অপরিবর্তিত। Push হয়নি — Phase 29/29b-র সঙ্গে একসাথে যাবে
+  (SQL saas_orders.custom_fields আগের মতোই লাগবে)।
+
+## Phase 29d — এডিটর মিনিমাল সংশোধন (2026-12-15, local only)
+- মালিকের স্ক্রিনশট ফিডব্যাক: এডিটিং প্যানেলের ভিতরের instruction
+  প্যারাগ্রাফ সরানো — লিংক ফিল্ডের নোট, সেকশন টেনে সরানোর
+  প্যারাগ্রাফ, "নিচের ঘরগুলো বদলান…", প্রিভিউ-ক্লিকের দুই নোট,
+  লাইব্রেরি মোডালের নোট, কোড-বক্সের নোট, PageDesignCard-এর
+  থিম-কালার/বাটন নোট (saveNote prop বাদ)। শুধু এডিটর প্যানেলেই;
+  অন্য জায়গায় mass-remove নয় (Phase 26-এর শিক্ষা)। লেবেল,
+  ফন্ট নমুনা, empty-state থাকে।
+- সেকশন টুলবার (+ ::: ×): বেগুনি গ্রেডিয়েন্ট বাদ — সাদা
+  ব্যাকগ্রাউন্ড, হালকা বর্ডার+শ্যাডো, ধূসর আইকন, hover-এ হালকা
+  ধূসর। মিনিমাল।
+- টেস্ট 239/239 (নতুন phase29d ২টি), production build সবুজ,
+  স্ক্রিনশট phase29d-editor-desktop + phase29d-toolbar-closeup
+  (চোখে যাচাই; টুলবার bg rgb(255,255,255) ব্রাউজারে মাপা),
+  store.json md5 অপরিবর্তিত। Push হয়নি — Phase 29/29b/29c-র
+  সঙ্গে একসাথে যাবে (SQL saas_orders.custom_fields আগের মতোই)।

@@ -116,6 +116,7 @@ create table if not exists saas_orders (
   total integer not null default 0,
   status text not null default 'pending',
   items jsonb, -- Phase 6A: [{productId, name, price, quantity}] snapshot
+  custom_fields jsonb, -- Phase 29: [{id, label, value}] custom checkout fields
   subtotal integer, -- Phase 6A: total − delivery_charge at order time
   delivery_charge integer not null default 0, -- Phase 6A (no per-page delivery model yet, stays 0)
   ip text, -- Phase 6A: requester IP (order-protection audit)
@@ -131,6 +132,7 @@ create index if not exists saas_orders_user_idx on saas_orders(user_id);
 -- (idempotent — safe to re-run the whole file).
 alter table saas_users add column if not exists modules jsonb not null default '{}'::jsonb;
 alter table saas_orders add column if not exists items jsonb;
+alter table saas_orders add column if not exists custom_fields jsonb; -- Phase 29
 alter table saas_orders add column if not exists subtotal integer;
 alter table saas_orders add column if not exists delivery_charge integer not null default 0;
 alter table saas_orders add column if not exists ip text;

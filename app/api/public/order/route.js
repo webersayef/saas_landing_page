@@ -27,6 +27,10 @@ import {
   normalizeBdPhone, getProtectionSettings, evaluateProtection,
 } from '@/lib/order-protection';
 import { getIncompleteSettings } from '@/lib/incomplete';
+import {
+  getPageSettings, applyProductOptions, selectionViolation,
+  validateCheckoutSubmission,
+} from '@/lib/page-settings';
 import { maybeSendInstantPurchase } from '@/lib/marketing';
 
 export async function POST(req) {
@@ -37,13 +41,21 @@ export async function POST(req) {
   if (!owner || getSubscriptionStatus(owner) === 'locked') {
     return NextResponse.json({ error: 'এই পেজটির মেয়াদ শেষ হয়ে গেছে।' }, { status: 410 });
   }
-  if (!body.customerName || !body.phone || !body.address) {
-    return NextResponse.json({ error: 'নাম, মোবাইল নম্বর ও ঠিকানা দিন।' }, { status: 400 });
+  // Phase 29: the page's checkout form config decides which fields
+  // exist and which are required — validated HERE, server-side, so
+  // a required custom field cannot be skipped from the browser.
+  // Pages without settings keep the classic নাম/ফোন/ঠিকানা required.
+  const pageSettings = getPageSettings(page);
+  const submission = validateCheckoutSubmission(pageSettings, body);
+  if (!submission.ok) {
+    return NextResponse.json({ error: submission.error }, { status: 400 });
   }
 
   // --- Order Protection gate (per-tenant: config AND cooldown lookup
   // are this shop owner's only — another shop's orders never block).
-  const phone = normalizeBdPhone(body.phone);
+  // A page whose phone field is off/optional-and-empty has no number
+  // to validate or cool down; the IP blocklist still applies.
+  const phone = normalizeBdPhone(submission.phone);
   const protection = getProtectionSettings(owner);
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || null;
   let hasRecentOrder = false;
@@ -51,7 +63,11 @@ export async function POST(req) {
     const since = new Date(Date.now() - protection.cooldownHours * 3600 * 1000).toISOString();
     hasRecentOrder = !!(await findRecentOrderByPhoneForUser(owner.id, phone, since));
   }
-  const verdict = evaluateProtection({ protection, phone, ip, hasRecentOrder });
+  const verdict = evaluateProtection({
+    protection: phone ? protection
+      : { ...protection, numberValidation: false, cooldownEnabled: false },
+    phone, ip, hasRecentOrder,
+  });
   if (verdict) {
     const payload = { error: verdict.error };
     if (verdict.errorCode) {
@@ -70,10 +86,15 @@ export async function POST(req) {
   // Bangla wording. Request shapes (the demo's /api/order parity):
   //   lines:  { items: [{ productId, quantity, variants? }, ...] }
   //   legacy: { productId, quantity, variants? }
-  const sellable = orderableProducts(page, await listProductsByUser(page.userId));
+  const sellable = applyProductOptions(
+    orderableProducts(page, await listProductsByUser(page.userId)), pageSettings);
   const rawLines = Array.isArray(body.items) && body.items.length
     ? body.items
     : [{ productId: body.productId, variants: body.variants, quantity: body.quantity }];
+  const selError = selectionViolation(pageSettings, rawLines);
+  if (selError) {
+    return NextResponse.json({ error: selError }, { status: 400 });
+  }
   const priced = priceOrderLines(sellable, rawLines);
   if (!priced.ok) {
     return NextResponse.json({ error: priced.error }, { status: 400 });
@@ -103,7 +124,8 @@ export async function POST(req) {
   const order = await createOrder({
     userId: page.userId, pageId: page.id,
     productId: priced.lines[0]?.product?.id || null,
-    customerName: body.customerName, phone, address: body.address,
+    customerName: submission.customerName, phone, address: submission.address,
+    customFields: submission.customFields,
     quantity: priced.totalQty, total,
     items: priced.items, subtotal: priced.subtotal,
     deliveryCharge: dc.deliveryCharge, ip,

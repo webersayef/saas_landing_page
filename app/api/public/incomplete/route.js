@@ -27,6 +27,7 @@ import { priceOrderLines } from '@/lib/checkout';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { getIncompleteSettings } from '@/lib/incomplete';
+import { getPageSettings, applyProductOptions } from '@/lib/page-settings';
 import { sendTelegramMessage } from '@/lib/telegram';
 
 export async function POST(req) {
@@ -92,7 +93,9 @@ export async function POST(req) {
     // resolve still saves — with no items — because capture must
     // never fail the visitor; the phone number is the recovery
     // value.
-    const sellable = orderableProducts(page, await listProductsByUser(page.userId));
+    const sellable = applyProductOptions(
+      orderableProducts(page, await listProductsByUser(page.userId)),
+      getPageSettings(page));
     const rawLines = Array.isArray(body.items) && body.items.length
       ? body.items
       : [{ productId: body.productId, variants: body.variants, quantity: body.quantity }];

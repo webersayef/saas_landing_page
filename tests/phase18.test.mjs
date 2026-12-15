@@ -127,7 +127,7 @@ test('sanitize caps and normalises code-box data, drops junk fields', () => {
   assert.equal(visibleSections(hidden).length, 0);
 });
 
-test('editor UI: drag handle, toggle switch, insert-anywhere, sticky Save', () => {
+test('editor UI: drag handle, toggle switch, insert-anywhere, Publish bar', () => {
   const editor = read('app/dashboard/pages/[id]/edit/page.js');
   assert.ok(editor.includes('drag-handle'), 'drag handle');
   assert.ok(editor.includes('draggable'), 'HTML5 drag');
@@ -136,8 +136,10 @@ test('editor UI: drag handle, toggle switch, insert-anywhere, sticky Save', () =
   assert.ok(editor.includes('sec-toggle'), 'on/off switch');
   assert.ok(editor.includes('InsertBar'), 'insert bar between sections');
   assert.ok(editor.includes('insertSection'), 'insert at position');
-  assert.ok(editor.includes('editor-savebar'), 'sticky save bar');
-  assert.ok(editor.includes('Save করুন'), 'explicit Save label');
+  // Phase 29: one Publish button at the top (no bottom save bar).
+  assert.ok(editor.includes('editor-publish-btn'), 'publish button');
+  assert.ok(editor.includes('Publish করুন'), 'explicit Publish label');
+  assert.ok(!editor.includes('editor-savebar'), 'bottom save bar gone');
   assert.ok(editor.includes('এডিট করুন'), 'per-section edit toggle');
 });
 
@@ -149,7 +151,7 @@ test('new-page flow: title → product → template select → explicit Save', (
   assert.ok(page.includes('সিলেক্ট হয়েছে'), 'card shows selected state');
   assert.ok(!page.includes('ইম্পোর্ট করুন'), 'no instant-create import button');
   assert.ok(page.includes('আগে পেজের টাইটেল লিখুন'), 'title validation message');
-  assert.ok(page.includes('edit?tab=sections'), 'Save lands on sections tab');
+  assert.ok(page.includes('/edit`);'), 'Save lands in the editor');
   assert.ok(page.includes('/template-thumbs/'), 'screenshot picker kept');
   assert.ok(!page.includes('<iframe'), 'no iframe previews in picker');
 });

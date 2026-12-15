@@ -2092,3 +2092,175 @@
   .dash-shell .editor-layout { grid-template-columns: 1fr; }
   .dash-shell .live-preview-frame { height: 62vh; }
 }
+
+/* Phase 29 — the editor's 390px phone frame is not a real mobile
+   viewport, so the responsive font size keys off the frame too. */
+.dash-shell .live-preview-frame.device-mobile [data-ws-fs] {
+  font-size: var(--ws-fs-m, var(--ws-fs-d, inherit)) !important;
+}
+
+/* Phase 29 — editor top bar: preview icon + Publish (disabled
+   until a change), settings checkout-field rows, margin/padding
+   grid, neat element-panel text fields. */
+.dash-shell .editor-topbar { flex-wrap: wrap; gap: 10px; }
+.dash-shell .editor-topbar-actions {
+  display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.dash-shell .editor-preview-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; padding: 0; border-radius: 10px;
+}
+.dash-shell .editor-publish-btn:disabled {
+  opacity: .45; cursor: not-allowed; filter: grayscale(.4);
+}
+.dash-shell .element-panel .field input,
+.dash-shell .element-panel .field textarea,
+.dash-shell .element-panel .field select {
+  font-size: 15px; padding: 9px 11px;
+}
+.dash-shell .style-space-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+}
+.dash-shell .style-space-cell { display: grid; gap: 3px; }
+.dash-shell .style-space-cell span {
+  font-size: 12px; font-weight: 700; color: var(--d-muted); text-align: center;
+}
+.dash-shell .style-space-cell input { width: 100%; text-align: center; padding: 7px 4px; }
+.dash-shell .checkout-field-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px; margin-bottom: 10px; border-radius: 14px;
+  border: 1.5px solid var(--d-line); background: var(--d-soft);
+}
+.dash-shell .checkout-field-row.off { opacity: .55; }
+.dash-shell .checkout-field-main { flex: 1; min-width: 0; }
+.dash-shell .checkout-field-toggles {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px;
+}
+.dash-shell .checkout-field-actions { display: grid; gap: 6px; }
+@media (max-width: 640px) {
+  .dash-shell .checkout-field-row { flex-direction: column; }
+  .dash-shell .checkout-field-actions { display: flex; }
+}
+
+/* Phase 29b — gear icon settings button (page list) + add-section
+   +/folder bars inside the live canvas (owner: must be visible
+   where the page is seen, Elementor-style). */
+.dash-shell .gear-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; padding-left: 0; padding-right: 0;
+}
+.dash-shell .insert-bar-canvas {
+  margin: 0; padding: 7px 12px; opacity: .6; transition: opacity .15s;
+  font-family: inherit;
+}
+.dash-shell .insert-bar-canvas:hover,
+.dash-shell .insert-bar-canvas:focus-within { opacity: 1; }
+.dash-shell .insert-bar-canvas::before {
+  top: 50%; left: 14px; right: 14px;
+  border-top: 1.5px dashed rgba(124, 58, 237, .45);
+}
+.dash-shell .insert-bar-canvas .insert-icon-btn {
+  width: 32px; height: 32px; background: #fff; color: #7c3aed;
+  border-color: rgba(124, 58, 237, .5);
+  box-shadow: 0 2px 8px rgba(30, 10, 60, .16);
+}
+.dash-shell .insert-bar-canvas .insert-icon-btn:hover {
+  background: #7c3aed; color: #fff; border-color: #7c3aed;
+}
+.dash-shell .insert-bar-canvas .insert-picker {
+  text-align: left; font-size: 15px;
+}
+
+/* Phase 29c — Elementor section toolbar + Navigator list.
+   No always-visible bars between sections: the floating
+   + / ::: / × toolbar appears on top of the clicked section;
+   only the bottom add area stays. */
+.dash-shell .live-preview-canvas { position: relative; }
+.dash-shell .ws-sec-wrap { position: relative; }
+.dash-shell .ws-sec-wrap.ws-sec-dragover {
+  outline: 2px dashed rgba(124, 58, 237, .8); outline-offset: -2px;
+}
+/* Phase 29d (owner): minimal white toolbar, light shadow —
+   no colourful gradient inside the editing panel. */
+.dash-shell .ws-sec-toolbar {
+  position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+  z-index: 30; display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px 6px; border-radius: 9px;
+  background: #fff; color: #64748b;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, .18);
+  font-family: inherit;
+}
+.dash-shell .ws-sec-toolbar > button,
+.dash-shell .ws-sec-toolbar-drag {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: #64748b; cursor: pointer; font: inherit;
+}
+.dash-shell .ws-sec-toolbar > button:hover { background: #f1f5f9; color: #334155; }
+.dash-shell .ws-sec-toolbar-drag { cursor: grab; }
+.dash-shell .ws-sec-toolbar-drag:active { cursor: grabbing; }
+.dash-shell .ws-sec-add-menu {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: min(430px, 86vw); max-height: 46vh; overflow: auto;
+  background: #fff; color: var(--d-ink); border: 1.5px solid var(--d-line);
+  border-radius: 14px; padding: 10px; text-align: left;
+  box-shadow: 0 24px 50px -18px rgba(30, 10, 60, .45);
+}
+.dash-shell .ws-sec-add-lib {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 0; border-radius: 10px; cursor: pointer; font: inherit;
+  font-size: 15px; font-weight: 800; color: #fff; padding: 11px 13px;
+  background: var(--brand-grad); margin-bottom: 10px;
+}
+.dash-shell .ws-sec-add-picker { position: static; }
+.dash-shell .ws-canvas-bottom-add {
+  padding: 16px 12px 22px; background: #fff; font-family: inherit;
+}
+.dash-shell .ws-list-btn {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 800;
+}
+.dash-shell .ws-navigator {
+  position: absolute; top: 12px; right: 12px; z-index: 40;
+  width: min(320px, 88%); max-height: calc(100% - 24px);
+  display: flex; flex-direction: column;
+  background: #fff; color: var(--d-ink);
+  border: 1.5px solid var(--d-line); border-radius: 16px;
+  box-shadow: 0 28px 60px -20px rgba(30, 10, 60, .5);
+  font-family: inherit; overflow: hidden;
+}
+.dash-shell .ws-navigator-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; border-bottom: 1.5px solid var(--d-line);
+  background: var(--d-soft);
+}
+.dash-shell .ws-navigator-list { overflow: auto; padding: 6px; }
+.dash-shell .ws-navigator-item {
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 6px; border-radius: 10px; border: 1.5px solid transparent;
+}
+.dash-shell .ws-navigator-item:hover { background: var(--d-soft); }
+.dash-shell .ws-navigator-item.on {
+  background: rgba(124, 58, 237, .09); border-color: rgba(124, 58, 237, .45);
+}
+.dash-shell .ws-navigator-item.off { opacity: .5; }
+.dash-shell .ws-navigator-item.drag-over {
+  border-color: #7c3aed; border-style: dashed;
+}
+.dash-shell .ws-navigator-grip {
+  display: inline-flex; cursor: grab; color: var(--d-muted); padding: 4px 2px;
+}
+.dash-shell .ws-navigator-grip:active { cursor: grabbing; }
+.dash-shell .ws-navigator-name {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  border: 0; background: transparent; cursor: pointer; font: inherit;
+  font-size: 14.5px; font-weight: 700; color: var(--d-ink);
+  text-align: left; padding: 5px 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dash-shell .ws-navigator-eye {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--d-muted); cursor: pointer;
+}
+.dash-shell .ws-navigator-eye:hover { background: var(--d-soft); color: var(--d-ink); }

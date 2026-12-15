@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { isFreeDelivery } from '@/lib/checkout';
+import { cleanPageSettings } from '@/lib/page-settings';
 import { pushFunnelEvents } from '@/lib/data-layer';
 import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX } from './landingIcons';
 
@@ -33,7 +34,12 @@ function variantGroups(product) {
   );
 }
 
-export default function OrderForm({ slug, buttonText, capture, products, delivery }) {
+export default function OrderForm({ slug, buttonText, capture, products, delivery, pageSettings }) {
+  // Phase 29: checkout fields + selection mode from the page's
+  // সেটিংস (defaults = the classic নাম/ফোন/ঠিকানা, multiple pick).
+  const settings = cleanPageSettings(pageSettings);
+  const checkoutFields = settings.checkoutFields.filter((f) => f.enabled);
+  const singleMode = settings.selectionMode === 'single';
   const router = useRouter();
   const list = useMemo(
     () => (Array.isArray(products) ? products.filter(Boolean) : []),
@@ -44,6 +50,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
   const freeRule = delivery?.freeDelivery || { enabled: false };
 
   const [form, setForm] = useState({ customerName: '', phone: '', address: '' });
+  const [custom, setCustom] = useState({}); // custom checkout field values by id
   // Selected lines: { [productId]: quantity }. The first product
   // starts ticked (the demo's initial selection in both modes).
   const [sel, setSel] = useState(() => (list[0] ? { [list[0].id]: 1 } : {}));
@@ -227,6 +234,8 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       }]);
     }
     setSel((prev) => {
+      // Single-selection pages: picking one product unpicks the rest.
+      if (singleMode) return on ? { [p.id]: prev[p.id] || 1 } : {};
       const next = { ...prev };
       if (on) next[p.id] = next[p.id] || 1;
       else delete next[p.id];
@@ -266,7 +275,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
     const res = await fetch('/api/public/order', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        slug, ...form,
+        slug, ...form, customFields: custom,
         items,
         areaId: area?.id,
         // Legacy single-line fields (first line) for older
@@ -326,7 +335,8 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       <div key={p.id} className={'co-pcard' + (selected ? ' selected' : '')}>
         <div className="co-pcard-main">
           {multi && (
-            <input type="checkbox" className="co-check" checked={selected}
+            <input type={singleMode ? 'radio' : 'checkbox'} className="co-check"
+              name={singleMode ? 'co-product' : undefined} checked={selected}
               onChange={(e) => toggleLine(p, e.target.checked)}
               aria-label={`${p.name} বাছুন`} />
           )}
@@ -375,18 +385,44 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
     <form onSubmit={submit} className="card">
       <div className="co-products">{list.map((p) => renderCard(p))}</div>
 
-      <label>আপনার নাম</label>
-      <input value={form.customerName} onChange={set('customerName')} required />
-      <label>মোবাইল নম্বর</label>
-      <input value={form.phone} onChange={set('phone')} required placeholder="01XXXXXXXXX" />
-      {phoneState === 'ok' && <p className="ok co-phone-ok" style={{ margin: '4px 0 0' }}><IconCheck size={16} /><span>সঠিক নম্বর</span></p>}
-      {phoneState === 'bad' && (
-        <p style={{ margin: '4px 0 0', color: '#b91c1c', fontWeight: 600 }}>
-          <IconX size={16} /> <span>সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)</span>
-        </p>
-      )}
-      <label>সম্পূর্ণ ঠিকানা</label>
-      <textarea value={form.address} onChange={set('address')} required rows={2} style={{ width: '100%' }} />
+      {checkoutFields.map((f) => {
+        if (f.id === 'name') return (
+          <div key={f.id}>
+            <label>{f.label}</label>
+            <input value={form.customerName} onChange={set('customerName')}
+              required={f.required} placeholder={f.placeholder || undefined} />
+          </div>
+        );
+        if (f.id === 'phone') return (
+          <div key={f.id}>
+            <label>{f.label}</label>
+            <input value={form.phone} onChange={set('phone')}
+              required={f.required} placeholder={f.placeholder || undefined} />
+            {phoneState === 'ok' && <p className="ok co-phone-ok" style={{ margin: '4px 0 0' }}><IconCheck size={16} /><span>সঠিক নম্বর</span></p>}
+            {phoneState === 'bad' && (
+              <p style={{ margin: '4px 0 0', color: '#b91c1c', fontWeight: 600 }}>
+                <IconX size={16} /> <span>সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)</span>
+              </p>
+            )}
+          </div>
+        );
+        if (f.id === 'address') return (
+          <div key={f.id}>
+            <label>{f.label}</label>
+            <textarea value={form.address} onChange={set('address')}
+              required={f.required} placeholder={f.placeholder || undefined}
+              rows={2} style={{ width: '100%' }} />
+          </div>
+        );
+        return (
+          <div key={f.id}>
+            <label>{f.label}</label>
+            <input value={custom[f.id] || ''}
+              onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
+              required={f.required} placeholder={f.placeholder || undefined} />
+          </div>
+        );
+      })}
 
       {areas.length > 0 && (
         <>

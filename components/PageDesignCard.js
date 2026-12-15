@@ -10,7 +10,7 @@ import {
 // Phase 17: per-page design — Bangla font, order-button style and
 // animation. Stored on the page (design jsonb) and applied to every
 // order CTA + sticky button + checkout submit on the storefront.
-export default function PageDesignCard({ design, onChange, saveNote }) {
+export default function PageDesignCard({ design, onChange }) {
   const set = (patch) => onChange(cleanPageDesign({ ...design, ...patch }));
   const font = PAGE_FONTS.find((f) => f.id === design.font) || PAGE_FONTS[0];
   return (
@@ -41,7 +41,6 @@ export default function PageDesignCard({ design, onChange, saveNote }) {
               onClick={() => set({ themeColor: '' })}>আসল রঙে ফিরুন</button>
           )}
         </div>
-        <p className="settings-note">বদলালে ডিজাইন সেকশনগুলোর রং পুরো পেজে একসাথে বদলে যাবে।</p>
       </div>
       <div className="field">
         <label>অর্ডার বাটনের স্টাইল</label>
@@ -70,10 +69,6 @@ export default function PageDesignCard({ design, onChange, saveNote }) {
             </button>
           ))}
         </div>
-        <p className="settings-note">
-          ফন্ট, বাটনের স্টাইল ও অ্যানিমেশন পেজের সব অর্ডার বাটনে একসাথে প্রযোজ্য হবে।
-          {saveNote || 'পরিবর্তন "সেভ করুন" বাটনে সেভ হয়।'}
-        </p>
       </div>
     </div>
   );

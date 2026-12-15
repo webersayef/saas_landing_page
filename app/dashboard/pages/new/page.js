@@ -138,7 +138,7 @@ export default function NewPagePage() {
     }
     setMsg(`Save হয়েছে! আপনার লিংক: ${subdomainHost(data.page.slug)} — এডিটরে নিয়ে যাচ্ছি…`);
     // Land straight on the sections tab: drag/toggle/add/edit there.
-    router.push(`/dashboard/pages/${data.page.id}/edit?tab=sections`);
+    router.push(`/dashboard/pages/${data.page.id}/edit`);
   }
 
   return (

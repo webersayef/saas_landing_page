@@ -140,6 +140,9 @@ export default function OrderDetailPage() {
             <div><dt>নাম</dt><dd>{o.customerName}</dd></div>
             <div><dt>ফোন</dt><dd><a href={`tel:${o.phone}`}>{o.phone}</a></dd></div>
             <div><dt>ঠিকানা</dt><dd>{o.address}</dd></div>
+            {(Array.isArray(o.customFields) ? o.customFields : []).map((f, i) => (
+              <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>
+            ))}
           </dl>
         </section>
 

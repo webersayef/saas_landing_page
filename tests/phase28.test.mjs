@@ -55,7 +55,7 @@ test('editor: device toggle, click select, element panel', () => {
   assert.ok(editor.includes("closest?.('[data-ws-field]')"), 'click finds field');
   assert.ok(editor.includes('ws-selected-el'), 'selected element highlighted');
   assert.ok(editor.includes('ElementPanel'), 'element panel');
-  assert.ok(editor.includes('কনটেন্ট') && editor.includes('স্টাইল'), 'content/style tabs');
+  assert.ok(editor.includes('জেনারেল') && editor.includes('স্টাইল'), 'general/style tabs (Phase 29)');
   assert.ok(editor.includes('StyleControls'), 'style controls');
   const css = read('app/dashboard/dashboard.css');
   assert.ok(css.includes('.device-mobile .live-preview-canvas'), 'phone frame');

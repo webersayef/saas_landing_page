@@ -79,28 +79,28 @@ test('page links: subdomain + custom domain are the customer links', () => {
   assert.equal(suggestEnglishSlug('সালাত হিজাব'), '');
 });
 
-test('landing pages tabs: পেজসমূহ / স্টাইল / ডোমেইন কানেক্ট in one place', () => {
+test('page list actions + settings screen (Phase 29 restructure)', () => {
   const page = read('app/dashboard/pages/page.js');
-  for (const label of ['পেজসমূহ', 'স্টাইল', 'ডোমেইন কানেক্ট']) {
-    assert.ok(page.includes(label), `tab label ${label}`);
+  for (const label of ['এডিট করুন', 'ডুপ্লিকেট', 'মুছুন', 'সেটিংস']) {
+    assert.ok(page.includes(label), `row action ${label}`);
   }
-  assert.ok(page.includes('lp-tabs'), 'pill tab bar');
-  assert.ok(page.includes('PageDesignCard'), 'style tab reuses editor design card');
-  assert.ok(page.includes('সব ${pages.length}টি পেজে প্রয়োগ করুন'), 'apply-to-all style');
-  assert.ok(page.includes('DomainCard'), 'domain tab reuses editor domain card');
-  assert.ok(page.includes('ফ্রি সাবডোমেইন লিংক'), 'free subdomain card');
-  assert.ok(page.includes('CopyLink'), 'copy button on subdomain link');
-  // /s/ is no longer promoted as the row link (backup note only).
+  assert.ok(page.includes('target="_blank"'), 'editor opens in a new tab');
+  assert.ok(page.includes('gear-btn'), 'settings gear icon beside delete (Phase 29b)');
+  assert.ok(!page.includes('lp-tabs'), 'style/domain tabs gone from list');
   assert.ok(!page.includes('href={`/s/${p.slug}`}'), 'row link is not /s/ anymore');
-  assert.ok(page.includes('ব্যাকআপ হিসেবে কাজ করবে'), '/s/ backup note kept');
-  // Editor still has its own design + domain tabs via shared cards.
+  // Domain + subdomain moved to the per-page settings screen.
+  const settings = read('app/dashboard/pages/[id]/settings/page.js');
+  assert.ok(settings.includes('DomainCard'), 'domain card in settings');
+  assert.ok(settings.includes('ফ্রি সাবডোমেইন লিংক'), 'free subdomain card in settings');
+  assert.ok(settings.includes('ব্যাকআপ হিসেবে কাজ করবে'), '/s/ backup note kept');
+  // Editor is design-only: no domain/product/delivery cards.
   const editor = read('app/dashboard/pages/[id]/edit/page.js');
-  assert.ok(editor.includes("from '@/components/DomainCard'"), 'editor imports DomainCard');
-  assert.ok(editor.includes("from '@/components/PageDesignCard'"), 'editor imports PageDesignCard');
-  // Sidebar submenu deep-links the tabs.
+  assert.ok(!editor.includes('DomainCard'), 'editor has no domain card');
+  assert.ok(editor.includes("from '@/components/PageDesignCard'"), 'editor keeps design card');
+  // Sidebar submenu: all pages + new page only.
   const nav = read('components/DashboardNav.js');
-  assert.ok(nav.includes('/dashboard/pages?tab=style'), 'nav style tab link');
-  assert.ok(nav.includes('/dashboard/pages?tab=domain'), 'nav domain tab link');
+  assert.ok(nav.includes('/dashboard/pages/new'), 'nav new page link');
+  assert.ok(!nav.includes('/dashboard/pages?tab=domain'), 'nav domain tab gone');
 });
 
 test('settings: site title + favicon fields, API whitelist, no SQL', () => {

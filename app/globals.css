@@ -823,3 +823,14 @@ input:focus, select:focus, textarea:focus {
 .codebox-wrap { width: 100%; }
 .codebox-title { text-align: center; }
 .codebox-frame { width: 100%; border: 0; display: block; background: transparent; }
+
+/* Phase 29 — responsive element font size (Style tab: desktop and
+   mobile sizes are separate). The size rides in CSS variables on
+   the element; data-ws-fs marks it. !important because this is an
+   explicit per-element override of the template's own size. */
+[data-ws-fs] { font-size: var(--ws-fs-d, inherit) !important; }
+@media (max-width: 640px) {
+  [data-ws-fs] { font-size: var(--ws-fs-m, var(--ws-fs-d, inherit)) !important; }
+}
+/* Phase 29 — owner-linked text keeps its own look, just clickable. */
+.ws-text-link { color: inherit; text-decoration: none; }
