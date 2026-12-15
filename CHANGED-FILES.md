@@ -2633,3 +2633,36 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   phase32-* (settings চেকআউট/প্রোডাক্ট/স্টাইল-রোজ, checkout
   ডেস্কটপ/মোবাইল/sticky — চোখে যাচাই), store.json md5 restore
   মিলেছে। Push হয়নি।
+
+## Phase 33 — পেজ প্রস্থ 1240 + মোবাইল প্যাডিং + ছবি/স্লাইডার/সেকশন কালার (2026-12-16, local only)
+- চেকআউট চিপাচাপার মূল কারণ: একটাই পেজ-প্রস্থের নিয়ম ছিল না;
+  classic সেকশন 760px, themed .lp-sec 760px, চেকআউট 1080px,
+  design চেকআউট wrapper 1080px — স্তরে স্তরে cap। এখন PageShell-ই
+  একমাত্র প্রস্থ: এডিটরে **পেজের প্রস্থ — ডেস্কটপ** slider+number
+  (720–1600px), **ডিফল্ট 1240px** (পুরনো পেজও 1240), পুরো পেজ
+  চেকআউটসহ ওই প্রস্থে। মোবাইলে full width কিন্তু স্ক্রিনের গায়ে
+  লাগে না: container-এ দুই পাশে **14px padding** (চেকআউট কার্ডও
+  ঠিক 14px ভিতরে — ব্রাউজারে মাপা 390px স্ক্রিনে কার্ড 362px)।
+  ডেস্কটপ 1440px স্ক্রিনে shell 1240px, চেকআউট কার্ড 1200px মাপা।
+- ছবি এডিট Elementor-স্টাইল: প্যানেলে URL লেখা নেই — ছবির preview
+  box + **ছবি পরিবর্তন করুন** (media library/upload, single-select),
+  ছবি সরানোও যায়। Style ট্যাবে ছবির প্রস্থ % + উচ্চতা px (অটো
+  reset) + Cover/Contain/Fill; প্রিভিউ ও স্টোরফ্রন্ট একই renderer,
+  design ছবিতে style সরাসরি img-এ বসে, খালি ছবিতে broken img নেই।
+- স্লাইডার/গ্যালারি: thumbnail gallery box, media থেকে একসাথে
+  একাধিক ছবি বাছাই (multi-select + upload), ←/→ reorder, ✕ remove।
+  Design slider-এর সব image slot (৪/৮) এক gallery box-এ; classic
+  gallery-তেও একই box (URL textarea বাদ)।
+- সেকশন কালার: যেকোনো সেকশনে (classic/code/design/library)
+  Style ট্যাবে **প্রধান কালার + ব্যাকগ্রাউন্ড কালার** দুটোই; পুরো
+  সেকশন সিলেক্ট করলেই Style ট্যাব খোলে। Design-এ প্রধান কালার =
+  data.color (থিমে ফেরা যায়), classic/code-এ section.color
+  (heading/বাটনে লাগে)। Copy/Paste Style-এ দুই কালারই যায়।
+  Code-box-এর iframe ভিতরের রঙ বাইরে থেকে বদলায় না (সীমা)।
+- SQL লাগবে না (design jsonb + section jsonb-তেই সব)।
+- টেস্ট 261/261 (নতুন phase33 ৪টি; phase17-এর design assert-এ
+  pageWidth 1240 যোগ), production build সবুজ, স্ক্রিনশট phase33-*
+  (checkout ডেস্কটপ/মোবাইল, editor width, image box, image size
+  style, slider gallery, slider multi-select, section colour —
+  চোখে যাচাই), store.json md5 restore মিলেছে
+  (70e58a911cb90bc2e197d1d9fee701da)। Push হয়নি।

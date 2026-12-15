@@ -28,7 +28,7 @@ export default function PageShell({ templateId, shopName, design, children }) {
     // mobile order button.
     const isDesignTpl = String(templateId || '').startsWith('tpl-');
     return (
-      <main className={designClasses} style={{ fontFamily: font.family }}>
+      <main className={designClasses} style={{ fontFamily: font.family, '--ws-page-width': `${d.pageWidth}px` }}>
         {fontLink}
         {children}
         {!isDesignTpl && (
@@ -61,6 +61,7 @@ export default function PageShell({ templateId, shopName, design, children }) {
     '--tpl-card-border': theme.cardBorder,
     '--tpl-heading': theme.heading,
     fontFamily: font.family,
+    '--ws-page-width': `${d.pageWidth}px`,
   };
   return (
     <main className={`tpl-themed tpl-${theme.id} ${designClasses}`} style={vars}>

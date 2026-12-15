@@ -38,7 +38,7 @@ async function api(path, opts) {
 const FIELD_LABELS = {
   headline: 'হেডলাইন',
   subtext: 'সাবটেক্সট',
-  imageUrl: 'ছবির লিংক (URL)',
+  imageUrl: 'ছবি',
   ctaText: 'বাটনের লেখা',
   text: 'লেখা',
   price: 'দাম (৳)',
@@ -48,7 +48,7 @@ const FIELD_LABELS = {
   buttonText: 'বাটনের লেখা',
   items: 'আইটেমসমূহ (প্রতি লাইনে একটি)',
   steps: 'ধাপসমূহ (প্রতি লাইনে একটি)',
-  images: 'ছবির লিংকসমূহ (প্রতি লাইনে একটি)',
+  images: 'ছবিসমূহ',
   // Phase 11
   badgeText: 'ব্যাজের লেখা (খালি রাখলে ব্যাজ দেখাবে না)',
   mode: 'প্রদর্শন মোড (gallery: grid/carousel · benefits: checklist/icons/trust)',
@@ -99,11 +99,81 @@ function cleanSections(sections) {
   });
 }
 
+
+// Phase 33 — Elementor-style image controls. The panel shows the
+// image itself (never a URL text box); Change Image opens the
+// media library / upload. Gallery/slider fields get a thumbnail
+// box with multi-select, reorder and remove.
+const displayImageUrl = (url) => String(url || '')
+  .replace(/^\/template-assets\//, '/api/img/template-assets/');
+
+function SingleImageField({ label, value, onChange }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  return (
+    <div className="field field-wide">
+      <label>{label}</label>
+      <button type="button" className="ws-image-box"
+        onClick={() => setPickerOpen(true)}
+        aria-label={`${label} পরিবর্তন করুন`}>
+        {value
+          ? <img src={displayImageUrl(value)} alt="" />
+          : <span className="ws-image-empty">ছবি বাছুন</span>}
+        <span className="ws-image-change">ছবি পরিবর্তন করুন</span>
+      </button>
+      {value && (
+        <button type="button" className="edit-btn ws-image-remove"
+          onClick={() => onChange('')}>ছবি সরান</button>
+      )}
+      <MediaPicker open={pickerOpen} multiple={false}
+        onClose={() => setPickerOpen(false)}
+        onPick={(urls) => { if (urls[0]) onChange(urls[0]); }} />
+    </div>
+  );
+}
+
+function GalleryField({ label, values, onChange, max = 12, replaceOnPick = false }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const list = (Array.isArray(values) ? values : []).filter(Boolean);
+  const move = (i, dir) => {
+    const next = [...list];
+    const j = i + dir;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="field field-wide">
+      <label>{label}</label>
+      <div className="ws-gallery-box">
+        {list.map((url, i) => (
+          <div className="ws-gallery-item" key={`${url}-${i}`}>
+            <img src={displayImageUrl(url)} alt="" />
+            <span className="ws-gallery-actions">
+              <button type="button" aria-label="বামে সরান" disabled={i === 0}
+                onClick={() => move(i, -1)}>←</button>
+              <button type="button" aria-label="ডানে সরান" disabled={i === list.length - 1}
+                onClick={() => move(i, 1)}>→</button>
+              <button type="button" aria-label="ছবি সরান"
+                onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button>
+            </span>
+          </div>
+        ))}
+        <button type="button" className="ws-gallery-add"
+          onClick={() => setPickerOpen(true)}>
+          <span aria-hidden="true">＋</span>
+          {replaceOnPick ? 'ছবি বাছুন' : 'ছবি যোগ করুন'}
+        </button>
+      </div>
+      <MediaPicker open={pickerOpen} multiple
+        onClose={() => setPickerOpen(false)}
+        onPick={(urls) => onChange((replaceOnPick ? urls : [...list, ...urls]).slice(0, max))} />
+    </div>
+  );
+}
+
 function FieldEditor({ sectionType, fieldKey, value, onChange }) {
   const kind = fieldKind(sectionType, fieldKey, value);
   const label = FIELD_LABELS[fieldKey] || fieldKey;
-  // Phase 9: image fields can also pick from the media library.
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (kind === 'checkbox') {
     return (
@@ -113,6 +183,12 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
       </label>
     );
   }
+  if (fieldKey === 'imageUrl') {
+    return <SingleImageField label={label} value={value || ''} onChange={onChange} />;
+  }
+  if (fieldKey === 'images') {
+    return <GalleryField label={label} values={Array.isArray(value) ? value : []} onChange={onChange} />;
+  }
   if (kind === 'lines') {
     const lines = Array.isArray(value) ? value : [];
     return (
@@ -120,14 +196,6 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
         <label>{label}</label>
         <textarea rows={Math.max(3, lines.length)} value={lines.join('\n')}
           onChange={(e) => onChange(e.target.value.split('\n'))} />
-        {fieldKey === 'images' && (
-          <>
-            <button type="button" className="edit-btn"
-              onClick={() => setPickerOpen(true)}>মিডিয়া থেকে বাছুন</button>
-            <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
-              onPick={(urls) => onChange([...lines, ...urls])} />
-          </>
-        )}
       </div>
     );
   }
@@ -174,14 +242,6 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
       <label>{label}</label>
       <input type={kind === 'number' ? 'number' : 'text'} value={value ?? ''}
         onChange={(e) => onChange(kind === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />
-      {fieldKey === 'imageUrl' && kind === 'text' && (
-        <>
-          <button type="button" className="edit-btn"
-            onClick={() => setPickerOpen(true)}>মিডিয়া থেকে বাছুন</button>
-          <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)}
-            onPick={(urls) => { if (urls[0]) onChange(urls[0]); }} />
-        </>
-      )}
     </div>
   );
 }
@@ -194,14 +254,21 @@ function FieldEditor({ sectionType, fieldKey, value, onChange }) {
 // from the design's field schema + section colour override.
 function DesignFieldsEditor({ data, onChange }) {
   const design = getDesign(data?.designId);
-  const [pickerFor, setPickerFor] = useState(null);
   if (!design) return <p className="settings-note">ডিজাইনটি পাওয়া যাচ্ছে না।</p>;
   const fields = data.fields || {};
   const setField = (key, v) => onChange({ ...data, fields: { ...fields, [key]: v } });
+  const imageFields = design.fields.filter((f) => f.kind === 'image');
+  const isSlider = design.category === 'slider';
+  const setSliderImages = (urls) => {
+    const next = { ...fields };
+    imageFields.forEach((f, i) => { next[f.key] = urls[i] || ''; });
+    onChange({ ...data, fields: next });
+  };
+  let galleryShown = false;
   return (
     <div className="sec-fields">
       <div className="field">
-        <label>সেকশনের কালার (থিম কালার বদলাতে নিচের ডিজাইন কার্ডে যান)</label>
+        <label>সেকশনের প্রধান কালার</label>
         <div className="color-row">
           <input type="color" value={data.color || design.accent}
             onChange={(e) => onChange({ ...data, color: e.target.value })} />
@@ -212,30 +279,36 @@ function DesignFieldsEditor({ data, onChange }) {
           )}
         </div>
       </div>
-      {design.fields.map((f) => (
-        <div key={f.key} className={`field${f.kind === 'textarea' ? ' field-wide' : ''}`}>
-          <label>{f.label}</label>
-          {f.kind === 'textarea' ? (
-            <textarea rows={3} value={fields[f.key] ?? f.default}
-              onChange={(e) => setField(f.key, e.target.value)} />
-          ) : f.kind === 'image' ? (
-            <>
-              {(fields[f.key] ?? f.default) && (
-                <img src={String(fields[f.key] ?? f.default).replace(/^\/template-assets\//, '/api/img/template-assets/')} alt="" className="design-field-img" />
-              )}
+      {design.fields.map((f) => {
+        if (isSlider && f.kind === 'image') {
+          if (galleryShown) return null;
+          galleryShown = true;
+          return (
+            <GalleryField key="slider-images" label="স্লাইডারের ছবিসমূহ"
+              values={imageFields.map((x) => fields[x.key] ?? x.default)}
+              max={imageFields.length} replaceOnPick onChange={setSliderImages} />
+          );
+        }
+        if (f.kind === 'image') {
+          return (
+            <SingleImageField key={f.key} label={f.label}
+              value={fields[f.key] ?? f.default}
+              onChange={(v) => setField(f.key, v)} />
+          );
+        }
+        return (
+          <div key={f.key} className={`field${f.kind === 'textarea' ? ' field-wide' : ''}`}>
+            <label>{f.label}</label>
+            {f.kind === 'textarea' ? (
+              <textarea rows={3} value={fields[f.key] ?? f.default}
+                onChange={(e) => setField(f.key, e.target.value)} />
+            ) : (
               <input value={fields[f.key] ?? f.default}
                 onChange={(e) => setField(f.key, e.target.value)} />
-              <button type="button" className="edit-btn"
-                onClick={() => setPickerFor(f.key)}>মিডিয়া থেকে বাছুন</button>
-              <MediaPicker open={pickerFor === f.key} onClose={() => setPickerFor(null)}
-                onPick={(urls) => { if (urls[0]) setField(f.key, urls[0]); }} />
-            </>
-          ) : (
-            <input value={fields[f.key] ?? f.default}
-              onChange={(e) => setField(f.key, e.target.value)} />
-          )}
-        </div>
-      ))}
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -334,6 +407,49 @@ function StyleControls({ style, isImage, onChange }) {
           </div>
         </>
       )}
+      {isImage && (
+        <>
+          <div className="field">
+            <label>ছবির প্রস্থ {st.imageWidth ? `(${st.imageWidth}%)` : '(ডিফল্ট)'}</label>
+            <div className="style-size-row">
+              <input type="range" min="10" max="100" step="1"
+                value={st.imageWidth || 100}
+                onChange={(e) => set({ imageWidth: Number(e.target.value) })} />
+              <input type="number" min="10" max="100" value={st.imageWidth || ''}
+                placeholder="%" aria-label="ছবির প্রস্থ (%)"
+                onChange={(e) => set({ imageWidth: e.target.value === '' ? '' : Number(e.target.value) })} />
+              {st.imageWidth && (
+                <button type="button" className="edit-btn"
+                  onClick={() => set({ imageWidth: '' })}>রিসেট</button>
+              )}
+            </div>
+          </div>
+          <div className="field">
+            <label>ছবির উচ্চতা {st.imageHeight ? `(${st.imageHeight}px)` : '(অটো)'}</label>
+            <div className="style-size-row">
+              <input type="range" min="60" max="900" step="10"
+                value={st.imageHeight || 360}
+                onChange={(e) => set({ imageHeight: Number(e.target.value) })} />
+              <input type="number" min="60" max="1200" value={st.imageHeight || ''}
+                placeholder="px" aria-label="ছবির উচ্চতা (px)"
+                onChange={(e) => set({ imageHeight: e.target.value === '' ? '' : Number(e.target.value) })} />
+              {st.imageHeight && (
+                <button type="button" className="edit-btn"
+                  onClick={() => set({ imageHeight: '' })}>অটো</button>
+              )}
+            </div>
+          </div>
+          <div className="field">
+            <label>ছবি বসানো</label>
+            <select value={st.imageFit || 'cover'}
+              onChange={(e) => set({ imageFit: e.target.value })}>
+              <option value="cover">ভরে বসবে (Cover)</option>
+              <option value="contain">পুরো ছবি দেখাবে (Contain)</option>
+              <option value="fill">টেনে বসবে (Fill)</option>
+            </select>
+          </div>
+        </>
+      )}
       {spaceRow('মার্জিন', 'margin')}
       {spaceRow('প্যাডিং', 'padding')}
     </div>
@@ -348,25 +464,42 @@ const LINKABLE_KEYS = new Set([
   'problemTitle', 'solutionTitle', 'problems', 'solutions', 'imageUrl',
 ]);
 
-function SectionBgControl({ section, onChange }) {
+function SectionColorControls({ section, design, onBgChange, onColorChange }) {
+  const mainColor = section.type === 'design'
+    ? (section.data?.color || '') : (section.color || '');
   return (
-    <div className="field">
-      <label>সেকশনের ব্যাকগ্রাউন্ড কালার</label>
-      <div className="color-row">
-        <input type="color" value={section.bg || '#ffffff'}
-          onChange={(e) => onChange(e.target.value)} />
-        <span>{section.bg || 'ডিফল্ট'}</span>
-        {section.bg && (
-          <button type="button" className="edit-btn"
-            onClick={() => onChange('')}>রিসেট</button>
-        )}
+    <>
+      <div className="field">
+        <label>সেকশনের প্রধান কালার</label>
+        <div className="color-row">
+          <input type="color" value={mainColor || design?.accent || '#7c3aed'}
+            onChange={(e) => onColorChange(e.target.value)} />
+          <span>{mainColor || (section.type === 'design' ? 'পেজের থিম কালার' : 'ডিফল্ট')}</span>
+          {mainColor && (
+            <button type="button" className="edit-btn"
+              onClick={() => onColorChange('')}>রিসেট</button>
+          )}
+        </div>
       </div>
-    </div>
+      <div className="field">
+        <label>সেকশনের ব্যাকগ্রাউন্ড কালার</label>
+        <div className="color-row">
+          <input type="color" value={section.bg || '#ffffff'}
+            onChange={(e) => onBgChange(e.target.value)} />
+          <span>{section.bg || 'ডিফল্ট'}</span>
+          {section.bg && (
+            <button type="button" className="edit-btn"
+              onClick={() => onBgChange('')}>রিসেট</button>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
 function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
-  onFieldChange, onStyleChange, onLinkChange, onSectionBgChange, onClose, panelRef }) {
+  onFieldChange, onStyleChange, onLinkChange, onSectionBgChange,
+  onSectionColorChange, onSectionDataChange, onClose, panelRef }) {
   const isDesign = section.type === 'design';
   const design = isDesign ? getDesign(section.data?.designId) : null;
   const designField = design?.fields.find((f) => f.key === fieldKey) || null;
@@ -380,6 +513,13 @@ function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
     ? !!designField && designField.kind !== 'image'
     : LINKABLE_KEYS.has(fieldKey)
       || (fieldKey === 'items' && section.type === 'benefits');
+  const sliderImageFields = design?.category === 'slider'
+    ? design.fields.filter((f) => f.kind === 'image') : [];
+  const setSliderImages = (urls) => {
+    const fields = { ...(section.data?.fields || {}) };
+    sliderImageFields.forEach((f, i) => { fields[f.key] = urls[i] || ''; });
+    onSectionDataChange({ ...(section.data || {}), fields });
+  };
   return (
     <div className="settings-group element-panel" ref={panelRef}>
       <div className="sec-head">
@@ -390,57 +530,65 @@ function ElementPanel({ section, sectionIndex, fieldKey, panelTab, setPanelTab,
             aria-label="প্যানেল বন্ধ করুন">✕</button>
         </span>
       </div>
-      {fieldKey ? (
-        <>
-          <div className="element-panel-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={panelTab === 'content'}
-              className={panelTab === 'content' ? 'on' : ''}
-              onClick={() => setPanelTab('content')}>জেনারেল</button>
-            <button type="button" role="tab" aria-selected={panelTab === 'style'}
-              className={panelTab === 'style' ? 'on' : ''}
-              onClick={() => setPanelTab('style')}>স্টাইল</button>
-          </div>
-          {panelTab === 'content' ? (
-            <div className="element-panel-body" data-panel-content>
-              {isDesign && designField ? (
-                <div className="field field-wide">
-                  <label>{designField.label}</label>
-                  {designField.kind === 'textarea' ? (
-                    <textarea rows={3}
-                      value={section.data.fields?.[fieldKey] ?? designField.default}
-                      onChange={(e) => onFieldChange(e.target.value)} />
-                  ) : (
-                    <input value={section.data.fields?.[fieldKey] ?? designField.default}
-                      onChange={(e) => onFieldChange(e.target.value)} />
-                  )}
-                </div>
-              ) : (
-                <div className="sec-fields">
-                  <FieldEditor sectionType={section.type} fieldKey={fieldKey}
-                    value={section.data?.[fieldKey]}
-                    onChange={onFieldChange} />
-                </div>
-              )}
-              {linkable && (
-                <div className="field field-wide">
-                  <label>লিংক (URL) — ঐচ্ছিক</label>
-                  <input value={section.data?.links?.[fieldKey] || ''}
-                    placeholder="https://… অথবা #order"
-                    onChange={(e) => onLinkChange(e.target.value)} />
-                </div>
-              )}
+      <div className="element-panel-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={panelTab === 'content'}
+          className={panelTab === 'content' ? 'on' : ''}
+          onClick={() => setPanelTab('content')}>জেনারেল</button>
+        <button type="button" role="tab" aria-selected={panelTab === 'style'}
+          className={panelTab === 'style' ? 'on' : ''}
+          onClick={() => setPanelTab('style')}>স্টাইল</button>
+      </div>
+      {panelTab === 'content' ? (
+        <div className="element-panel-body" data-panel-content>
+          {fieldKey && isDesign && designField ? (
+            designField.kind === 'image' && sliderImageFields.length ? (
+              <GalleryField label="স্লাইডারের ছবিসমূহ"
+                values={sliderImageFields.map((f) => section.data.fields?.[f.key] ?? f.default)}
+                max={sliderImageFields.length} replaceOnPick
+                onChange={setSliderImages} />
+            ) : designField.kind === 'image' ? (
+              <SingleImageField label={designField.label}
+                value={section.data.fields?.[fieldKey] ?? designField.default}
+                onChange={onFieldChange} />
+            ) : (
+              <div className="field field-wide">
+                <label>{designField.label}</label>
+                {designField.kind === 'textarea' ? (
+                  <textarea rows={3}
+                    value={section.data.fields?.[fieldKey] ?? designField.default}
+                    onChange={(e) => onFieldChange(e.target.value)} />
+                ) : (
+                  <input value={section.data.fields?.[fieldKey] ?? designField.default}
+                    onChange={(e) => onFieldChange(e.target.value)} />
+                )}
+              </div>
+            )
+          ) : fieldKey ? (
+            <div className="sec-fields">
+              <FieldEditor sectionType={section.type} fieldKey={fieldKey}
+                value={section.data?.[fieldKey]}
+                onChange={onFieldChange} />
             </div>
           ) : (
-            <div className="element-panel-body">
-              <SectionBgControl section={section} onChange={onSectionBgChange} />
-              <StyleControls style={section.data?.styles?.[fieldKey]}
-                isImage={isImage} onChange={onStyleChange} />
+            <p className="muted">{secName}</p>
+          )}
+          {linkable && (
+            <div className="field field-wide">
+              <label>লিংক (URL) — ঐচ্ছিক</label>
+              <input value={section.data?.links?.[fieldKey] || ''}
+                placeholder="https://… অথবা #order"
+                onChange={(e) => onLinkChange(e.target.value)} />
             </div>
           )}
-        </>
+        </div>
       ) : (
         <div className="element-panel-body">
-          <SectionBgControl section={section} onChange={onSectionBgChange} />
+          <SectionColorControls section={section} design={design}
+            onBgChange={onSectionBgChange} onColorChange={onSectionColorChange} />
+          {fieldKey && (
+            <StyleControls style={section.data?.styles?.[fieldKey]}
+              isImage={isImage} onChange={onStyleChange} />
+          )}
         </div>
       )}
     </div>
@@ -675,7 +823,7 @@ export default function EditPage({ params }) {
   function selectElement(sec, field) {
     setSelection({ sec, field });
     setPlaceholderAt(null);
-    setPanelTab('content');
+    setPanelTab(field ? 'content' : 'style');
     setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec])]);
     if (window.innerWidth <= 900) setMobileView('edit');
   }
@@ -780,6 +928,19 @@ export default function EditPage({ params }) {
     remapSelection((x) => (x === i ? null : x > i ? x - 1 : x));
     setPlaceholderAt(null);
   }
+  const setSectionColor = (color) => {
+    if (!selection) return;
+    const { sec } = selection;
+    setSections((prev) => prev.map((x, i) => {
+      if (i !== sec) return x;
+      if (x.type === 'design') {
+        return { ...x, data: { ...(x.data || {}), color: color || '' } };
+      }
+      const next = { ...x };
+      if (color) next.color = color; else delete next.color;
+      return next;
+    }));
+  };
   const setSectionBg = (bg) => {
     if (!selection) return;
     const { sec } = selection;
@@ -988,6 +1149,8 @@ export default function EditPage({ params }) {
               panelTab={panelTab} setPanelTab={setPanelTab}
               onFieldChange={setElementField} onStyleChange={setElementStyle}
               onLinkChange={setElementLink} onSectionBgChange={setSectionBg}
+              onSectionColorChange={setSectionColor}
+              onSectionDataChange={(data) => setSections((prev) => setSectionData(prev, selection.sec, data))}
               onClose={() => setSelection(null)} panelRef={panelRef} />
           )}
               <InsertBar open={insertAt === 0}

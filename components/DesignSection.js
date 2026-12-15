@@ -10,7 +10,7 @@ export default function DesignSection({ data, uid, themeColor, children, annotat
   if (!r) return null;
   const color = cleanHexColor(data?.color) || cleanHexColor(themeColor) || r.design.accent;
   return (
-    <div className="ws-design-sec" style={{ '--ws-theme': color }}>
+    <div className={`ws-design-sec ws-design-${r.design.category}`} style={{ '--ws-theme': color }}>
       <style dangerouslySetInnerHTML={{ __html: r.css }} />
       <div dangerouslySetInnerHTML={{ __html: r.html }} />
       {children}

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SkeletonCards, BusyText } from './Skeleton';
 
-export default function MediaPicker({ open, onClose, onPick }) {
+export default function MediaPicker({ open, onClose, onPick, multiple = true }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +43,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
 
   function toggle(url) {
     setPicked((prev) => {
+      if (!multiple) return prev.has(url) ? new Set() : new Set([url]);
       const next = new Set(prev);
       if (next.has(url)) next.delete(url);
       else next.add(url);
@@ -70,6 +71,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
         // Upload returns { ok, url, media } — append the record in
         // place; only refetch if a response ever lacks the record.
         if (data.media && data.media.id) uploaded.push(data.media);
+        if (!multiple) break;
         else needRefetch = true;
       }
     } catch (err) {
@@ -102,7 +104,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
               ref={fileRef}
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
-              multiple
+              multiple={multiple}
               hidden
               onChange={handleUpload}
             />
@@ -139,7 +141,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
         )}
 
         <div className="media-modal-foot">
-          <span className="muted">{picked.size}টি ছবি বাছাই হয়েছে</span>
+          <span className="muted">{multiple ? `${picked.size}টি ছবি বাছাই হয়েছে` : (picked.size ? '১টি ছবি বাছাই হয়েছে' : 'একটি ছবি বাছুন')}</span>
           <button type="button" className="dash-btn alt" onClick={onClose}>বাতিল</button>
           <button
             type="button"
@@ -147,7 +149,7 @@ export default function MediaPicker({ open, onClose, onPick }) {
             disabled={picked.size === 0}
             onClick={() => { onPick([...picked]); onClose(); }}
           >
-            যোগ করুন
+            {multiple ? 'যোগ করুন' : 'এই ছবিটি ব্যবহার করুন'}
           </button>
         </div>
       </div>

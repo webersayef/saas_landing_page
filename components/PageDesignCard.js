@@ -4,7 +4,8 @@
 // the editor and the Landing Pages → স্টাইল tab.
 import {
   PAGE_FONTS, BUTTON_STYLES, BUTTON_ANIMATIONS,
-  cleanPageDesign, googleFontsHref,
+  cleanPageDesign, googleFontsHref, DEFAULT_PAGE_WIDTH,
+  MIN_PAGE_WIDTH, MAX_PAGE_WIDTH,
 } from '@/lib/page-design';
 
 // Phase 17: per-page design — Bangla font, order-button style and
@@ -39,6 +40,21 @@ export default function PageDesignCard({ design, onChange }) {
           {design.themeColor && (
             <button type="button" className="edit-btn"
               onClick={() => set({ themeColor: '' })}>আসল রঙে ফিরুন</button>
+          )}
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="page-width">পেজের প্রস্থ — ডেস্কটপ ({design.pageWidth}px)</label>
+        <div className="style-size-row">
+          <input id="page-width" type="range" min={MIN_PAGE_WIDTH} max={MAX_PAGE_WIDTH} step="10"
+            value={design.pageWidth}
+            onChange={(e) => set({ pageWidth: Number(e.target.value) })} />
+          <input type="number" min={MIN_PAGE_WIDTH} max={MAX_PAGE_WIDTH} step="10"
+            value={design.pageWidth} aria-label="পেজের প্রস্থ (px)"
+            onChange={(e) => set({ pageWidth: Number(e.target.value) })} />
+          {design.pageWidth !== DEFAULT_PAGE_WIDTH && (
+            <button type="button" className="edit-btn"
+              onClick={() => set({ pageWidth: DEFAULT_PAGE_WIDTH })}>1240px</button>
           )}
         </div>
       </div>

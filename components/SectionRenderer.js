@@ -20,7 +20,7 @@ import CodeBoxSection from './CodeBoxSection';
 import DesignSection from './DesignSection';
 import { getDesign } from '@/lib/design-library';
 import { cleanPageDesign } from '@/lib/page-design';
-import { fieldStyleObject, fieldStyleAttrs, cleanFieldLink, cleanSectionBg } from '@/lib/section-styles';
+import { fieldStyleObject, fieldStyleAttrs, cleanFieldLink, cleanSectionBg, cleanSectionColor } from '@/lib/section-styles';
 import { getPageSettings, applyProductOptions } from '@/lib/page-settings';
 import { codeBoxHasContent } from '@/lib/code-box';
 import { parseVariants, parseImages } from '@/lib/products';
@@ -31,7 +31,7 @@ import {
   IconGift, IconStar, IconCheck, IconX, IconAlert, IconLeaf, IconPalette,
 } from './landingIcons';
 
-const wrap = { maxWidth: 760, margin: '0 auto', padding: '26px 20px' };
+const wrap = { maxWidth: '100%', margin: '0 auto', padding: '26px var(--ws-section-pad-x, 20px)' };
 // Phase 17: professional SVG icons only — no emoji anywhere in the
 // templates (owner's correction).
 const TRUST_ICONS = [IconFabric, IconTruck, IconCart, IconCash];
@@ -86,7 +86,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             {L('headline', <h1 className="lp-h1" {...fp('headline')}>{stripEmoji(d.headline || product?.name || '')}</h1>)}
             {sub && L('subtext', <p className="lp-sub" {...fp('subtext')}>{sub}</p>)}
             {image && (
-              <div className="lp-hero-img"><img src={image} alt="" {...fp('imageUrl')} /></div>
+              <div className="lp-hero-img" style={d.styles?.imageUrl?.imageWidth || d.styles?.imageUrl?.imageHeight ? { maxWidth: 'none' } : undefined}><img src={image} alt="" {...fp('imageUrl')} /></div>
             )}
             <p className="lp-cta-row">
               <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
@@ -226,7 +226,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         return (
           <section {...sec}>
             {d.title && L('title', <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>)}
-            <ImageCarousel images={images} />
+            <ImageCarousel images={images} style={fieldStyleObject(d.styles?.images)} marker={edit ? 'images' : undefined} />
           </section>
         );
       }
@@ -419,7 +419,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         return (
           <section id="order">
             <DesignSection data={d} uid={uid} themeColor={themeColor} annotate={edit} />
-            <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 20px 30px' }}>
+            <div style={{ maxWidth: '100%', margin: '0 auto', padding: '0 var(--ws-section-pad-x, 20px) 30px' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
                 products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
             </div>
@@ -466,7 +466,15 @@ function SectionBody({ section, page, product, products, capture, delivery, them
 // type identically on storefront and in the editor preview.
 export default function SectionRenderer(props) {
   const bg = cleanSectionBg(props.section?.bg);
+  const color = props.section?.type === 'design'
+    ? '' : cleanSectionColor(props.section?.color);
   const body = <SectionBody {...props} />;
-  if (!bg || props.section?.hidden) return body;
-  return <div className="ws-sec-bg" style={{ backgroundColor: bg }}>{body}</div>;
+  if ((!bg && !color) || props.section?.hidden) return body;
+  return (
+    <div className={`ws-sec-bg${color ? ' ws-sec-color' : ''}`}
+      style={{
+        ...(bg ? { backgroundColor: bg } : {}),
+        ...(color ? { '--ws-section-color': color } : {}),
+      }}>{body}</div>
+  );
 }

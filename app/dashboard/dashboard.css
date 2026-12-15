@@ -2083,7 +2083,7 @@
 }
 .dash-shell .style-size-row { display: flex; align-items: center; gap: 8px; }
 .dash-shell .style-size-row input[type="range"] { flex: 1; accent-color: #7c3aed; }
-.dash-shell .style-size-row input[type="number"] { width: 74px; }
+.dash-shell .style-size-row input[type="number"] { width: 88px; flex: none; }
 .dash-shell .style-align-row { display: flex; gap: 6px; }
 .dash-shell .style-align-row .edit-btn.on {
   background: var(--brand-grad); color: #fff; border-color: transparent;
@@ -2369,3 +2369,54 @@
 @media (max-width: 640px) {
   .dash-shell .co-subtab { padding: 6px 12px 6px 6px; font-size: 14px; }
 }
+
+/* Phase 33 — Elementor-style image/gallery boxes (no URL fields). */
+.dash-shell .ws-image-box {
+  position: relative; display: block; width: 100%; min-height: 150px;
+  padding: 0; overflow: hidden; cursor: pointer; font: inherit;
+  border: 1.5px dashed var(--d-line); border-radius: 14px;
+  background: var(--d-soft); color: var(--d-muted);
+}
+.dash-shell .ws-image-box img {
+  display: block; width: 100%; height: 190px; object-fit: cover;
+}
+.dash-shell .ws-image-empty {
+  display: grid; place-items: center; min-height: 150px; font-weight: 800;
+}
+.dash-shell .ws-image-change {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  padding: 7px 14px; border-radius: 999px; white-space: nowrap;
+  background: rgba(15, 23, 42, .82); color: #fff;
+  font-size: 13.5px; font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,.25);
+}
+.dash-shell .ws-image-box:hover .ws-image-change { background: #7c3aed; }
+.dash-shell .ws-image-remove { margin-top: 8px; }
+.dash-shell .ws-gallery-box {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 10px; border: 1.5px dashed var(--d-line);
+  border-radius: 14px; background: var(--d-soft);
+}
+.dash-shell .ws-gallery-item {
+  position: relative; overflow: hidden; border-radius: 10px;
+  aspect-ratio: 1 / 1; background: #fff;
+}
+.dash-shell .ws-gallery-item img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+.dash-shell .ws-gallery-actions {
+  position: absolute; left: 4px; right: 4px; bottom: 4px;
+  display: flex; justify-content: center; gap: 3px;
+}
+.dash-shell .ws-gallery-actions button {
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px;
+  background: rgba(15, 23, 42, .82); color: #fff; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 800;
+}
+.dash-shell .ws-gallery-actions button:disabled { opacity: .35; cursor: default; }
+.dash-shell .ws-gallery-add {
+  display: grid; place-items: center; align-content: center; gap: 2px;
+  min-height: 92px; padding: 10px 6px; cursor: pointer; font: inherit;
+  border: 1.5px dashed rgba(124, 58, 237, .5); border-radius: 10px;
+  background: #fff; color: #7c3aed; font-size: 13.5px; font-weight: 800;
+}
+.dash-shell .ws-gallery-add span { font-size: 24px; line-height: 1; }
