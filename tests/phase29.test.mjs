@@ -207,7 +207,8 @@ test('checkout wiring: form fields, server validation, order storage', () => {
   const form = read('components/OrderForm.js');
   assert.ok(form.includes('checkoutFields.map'), 'form renders configured fields');
   assert.ok(form.includes('customFields: custom'), 'custom values submitted');
-  assert.ok(form.includes("singleMode ? 'radio' : 'checkbox'"), 'single = radio pick');
+  assert.ok(form.includes('co2-radio') && form.includes('aria-pressed'),
+    'Phase 32 card pick with radio dot (single mode unpicks rest)');
   const order = read('app/api/public/order/route.js');
   assert.ok(order.includes('validateCheckoutSubmission'), 'server-side field validation');
   assert.ok(order.includes('customFields: submission.customFields'), 'values saved with order');

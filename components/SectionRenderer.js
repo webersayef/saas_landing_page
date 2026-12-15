@@ -419,9 +419,9 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         return (
           <section id="order">
             <DesignSection data={d} uid={uid} themeColor={themeColor} annotate={edit} />
-            <div style={{ maxWidth: 760, margin: '0 auto', padding: '0 20px 30px' }}>
+            <div style={{ maxWidth: 1080, margin: '0 auto', padding: '0 20px 30px' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
-                products={sellable} delivery={delivery} pageSettings={pageSettings} />
+                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
             </div>
           </section>
         );
@@ -432,11 +432,11 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       const sellable = applyProductOptions(products || (product ? [product] : []), pageSettings);
       if (themed) {
         return (
-          <section className="lp-sec" id="order">
+          <section className="lp-sec lp-order-sec" id="order">
             {L('title', <h2 className="lp-h2 lp-center" {...fp('title')}>{d.title}</h2>)}
             <div className="lp-checkout">
               <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
-                products={sellable} delivery={delivery} pageSettings={pageSettings} />
+                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
             </div>
           </section>
         );
@@ -453,7 +453,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             </p>
           )}
           <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
-            products={sellable} delivery={delivery} pageSettings={pageSettings} />
+            products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
         </section>
       );
     }

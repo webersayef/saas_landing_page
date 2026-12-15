@@ -15,7 +15,10 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getPageDelivery } from '@/lib/checkout';
 import { cleanPageDesign } from '@/lib/page-design';
-import { getPageSettings, BUILTIN_FIELD_IDS } from '@/lib/page-settings';
+import {
+  getPageSettings, BUILTIN_FIELD_IDS, CHECKOUT_THEME_PRESETS,
+  CHECKOUT_LABEL_PRESETS,
+} from '@/lib/page-settings';
 import { subdomainHost, subdomainUrl, isAsciiSlug } from '@/lib/page-links';
 import { AttachCard, DeliveryCard } from '@/components/PageSettingsCards';
 import DomainCard from '@/components/DomainCard';
@@ -27,12 +30,36 @@ async function api(path, opts) {
   return res.json().catch(() => ({ error: 'সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।' }));
 }
 
+// Phase 32: চেকআউট is its own tab; inside it the plugin's 6
+// sub-tabs step by step (সাধারণ/প্রোডাক্ট/ফর্ম ফিল্ড/স্টাইল/
+// থ্যাংক ইউ/লেবেল). Domain + URL stay top-level. Old ?tab=
+// values (products/delivery/checkout-form) map into sub-tabs.
 const TABS = [
-  { id: 'products', label: 'প্রোডাক্ট' },
+  { id: 'checkout', label: 'চেকআউট' },
   { id: 'domain', label: 'ডোমেইন কানেক্ট' },
-  { id: 'delivery', label: 'ডেলিভারি চার্জ' },
   { id: 'url', label: 'URL' },
-  { id: 'checkout', label: 'চেকআউট ফর্ম' },
+];
+const CHECKOUT_SUBTABS = [
+  { id: 'general', label: 'সাধারণ' },
+  { id: 'products', label: 'প্রোডাক্ট' },
+  { id: 'fields', label: 'ফর্ম ফিল্ড' },
+  { id: 'style', label: 'স্টাইল' },
+  { id: 'thankyou', label: 'থ্যাংক ইউ' },
+  { id: 'labels', label: 'লেবেল' },
+];
+const LABEL_FIELDS = [
+  ['productsTitle', 'পণ্য সেকশনের শিরোনাম'],
+  ['infoTitle', 'তথ্য সেকশনের শিরোনাম'],
+  ['deliveryTitle', 'ডেলিভারি শিরোনাম'],
+  ['summaryTitle', 'সারাংশের শিরোনাম'],
+  ['subtotal', 'সাবটোটাল'],
+  ['delivery', 'ডেলিভারি চার্জ'],
+  ['savings', 'মোট সাশ্রয়'],
+  ['total', 'সর্বমোট'],
+  ['codTitle', 'COD শিরোনাম'],
+  ['codText', 'COD লেখা'],
+  ['orderButton', 'অর্ডার বাটনের লেখা (খালি = পেজের বাটন)'],
+  ['privacy', 'গোপনীয়তার লেখা'],
 ];
 
 // Checkout form builder (WooCommerce checkout-field-editor model):
@@ -115,7 +142,8 @@ export default function PageSettingsPage({ params }) {
   const { id } = use(params);
   const [page, setPage] = useState(undefined); // undefined = loading, null = not found
   const [products, setProducts] = useState([]);
-  const [tab, setTab] = useState('products');
+  const [tab, setTab] = useState('checkout');
+  const [subTab, setSubTab] = useState('general');
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [attached, setAttached] = useState([]);
@@ -129,6 +157,11 @@ export default function PageSettingsPage({ params }) {
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('tab');
     if (wanted && TABS.some((t) => t.id === wanted)) setTab(wanted);
+    const legacy = { products: 'products', delivery: 'general', 'checkout-form': 'fields' };
+    if (legacy[wanted]) { setTab('checkout'); setSubTab(legacy[wanted]); }
+    if (CHECKOUT_SUBTABS.some((t) => t.id === wanted)) {
+      setTab('checkout'); setSubTab(wanted);
+    }
   }, []);
 
   useEffect(() => {
@@ -216,14 +249,155 @@ export default function PageSettingsPage({ params }) {
       {/* All tabs stay mounted (hidden off-tab) so switching tabs
           never loses unsaved edits; the single Save below persists
           every tab at once. */}
-      <div hidden={tab !== 'products'}>
-        {settings && (
-          <AttachCard products={products} attached={attached} onChange={setAttached}
-            selectionMode={settings.selectionMode}
-            onSelectionMode={(m) => setSettings({ ...settings, selectionMode: m })}
-            variationOffIds={settings.variationOffIds}
-            onVariationOff={(ids) => setSettings({ ...settings, variationOffIds: ids })} />
-        )}
+      <div hidden={tab !== 'checkout'}>
+        <div className="co-subtabs" role="tablist" aria-label="চেকআউটের বিভাগ">
+          {CHECKOUT_SUBTABS.map((t, i) => (
+            <button key={t.id} type="button" role="tab" aria-selected={subTab === t.id}
+              className={`co-subtab${subTab === t.id ? ' active' : ''}`}
+              onClick={() => setSubTab(t.id)}>
+              <span className="co-subtab-num">{i + 1}</span>{t.label}
+            </button>
+          ))}
+        </div>
+
+        <div hidden={subTab !== 'general'}>
+          {delivery && (
+            <DeliveryCard products={products} delivery={delivery} onChange={setDelivery} />
+          )}
+          {settings && (
+            <div className="settings-group">
+              <h2 className="section-title">প্রোডাক্ট বাছাই</h2>
+              <label className="check-row">
+                <input type="radio" name="selection-mode" checked={settings.selectionMode !== 'single'}
+                  onChange={() => setSettings({ ...settings, selectionMode: 'multiple' })} />
+                একাধিক প্রোডাক্ট একসাথে বাছতে পারবে
+              </label>
+              <label className="check-row">
+                <input type="radio" name="selection-mode" checked={settings.selectionMode === 'single'}
+                  onChange={() => setSettings({ ...settings, selectionMode: 'single' })} />
+                শুধু একটি প্রোডাক্ট বাছতে পারবে
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div hidden={subTab !== 'products'}>
+          {settings && (
+            <AttachCard products={products} attached={attached} onChange={setAttached}
+              showSelection={false}
+              productMeta={settings.productMeta}
+              onProductMeta={(productMeta) => setSettings({ ...settings, productMeta })}
+              variationOffIds={settings.variationOffIds}
+              onVariationOff={(ids) => setSettings({ ...settings, variationOffIds: ids })} />
+          )}
+        </div>
+
+        <div hidden={subTab !== 'fields'}>
+          {settings && (
+            <CheckoutFieldsCard fields={settings.checkoutFields}
+              onChange={(checkoutFields) => setSettings({ ...settings, checkoutFields })} />
+          )}
+        </div>
+
+        <div hidden={subTab !== 'style'}>
+          {settings && (
+            <div className="settings-group">
+              <h2 className="section-title">চেকআউটের থিম কালার</h2>
+              <p className="settings-note">এক ক্লিকেই পুরো চেকআউটের রঙ বদলে যাবে — বাটন, সিলেক্ট করা কার্ড, দাম সব একসাথে।</p>
+              <div className="co-theme-row">
+                {CHECKOUT_THEME_PRESETS.map((preset) => (
+                  <button key={preset.id} type="button" title={preset.name}
+                    aria-label={`থিম কালার ${preset.name}`}
+                    className={`co-theme-swatch${settings.checkoutStyle.themeColor === preset.color ? ' active' : ''}`}
+                    style={{ background: preset.color }}
+                    onClick={() => setSettings({
+                      ...settings,
+                      checkoutStyle: { ...settings.checkoutStyle, themeColor: preset.color },
+                    })} />
+                ))}
+                <label className="co-theme-custom">
+                  নিজের রঙ
+                  <input type="color" value={settings.checkoutStyle.themeColor}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      checkoutStyle: { ...settings.checkoutStyle, themeColor: e.target.value },
+                    })} />
+                </label>
+              </div>
+              <div className="co-style-preview" style={{ '--co-theme': settings.checkoutStyle.themeColor }}>
+                <span className="co-style-preview-card selected">
+                  <span className="co2-radio on" /> প্রোডাক্ট কার্ড <b>৳৯৯০</b>
+                </span>
+                <span className="co-style-preview-btn">
+                  <span className="co2-btn-shine" aria-hidden="true" />
+                  {settings.labels.orderButton || 'অর্ডার কনফার্ম করুন'} · ৳১,০৫০
+                </span>
+              </div>
+              <label className="check-row" style={{ marginTop: 14 }}>
+                <input type="checkbox" checked={settings.checkoutStyle.stickyMobile}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    checkoutStyle: { ...settings.checkoutStyle, stickyMobile: e.target.checked },
+                  })} />
+                মোবাইলে নিচে sticky অর্ডার বাটন দেখান
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div hidden={subTab !== 'thankyou'}>
+          {settings && (
+            <div className="settings-group">
+              <h2 className="section-title">থ্যাংক ইউ পেজ</h2>
+              <div className="field">
+                <label>শিরোনাম</label>
+                <input value={settings.thankYou.title}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    thankYou: { ...settings.thankYou, title: e.target.value },
+                  })} />
+              </div>
+              <div className="field">
+                <label>বার্তা</label>
+                <textarea rows={3} value={settings.thankYou.message}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    thankYou: { ...settings.thankYou, message: e.target.value },
+                  })} />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div hidden={subTab !== 'labels'}>
+          {settings && (
+            <div className="settings-group">
+              <h2 className="section-title">চেকআউটের লেবেল</h2>
+              <div className="co-label-presets">
+                <button type="button" className="edit-btn"
+                  onClick={() => setSettings({ ...settings, labels: { ...CHECKOUT_LABEL_PRESETS.bn } })}>
+                  বাংলা প্রিসেট
+                </button>
+                <button type="button" className="edit-btn"
+                  onClick={() => setSettings({ ...settings, labels: { ...CHECKOUT_LABEL_PRESETS.en } })}>
+                  English preset
+                </button>
+              </div>
+              <div className="form-grid">
+                {LABEL_FIELDS.map(([key, label]) => (
+                  <div key={key} className="field">
+                    <label>{label}</label>
+                    <input value={settings.labels[key]}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        labels: { ...settings.labels, [key]: e.target.value },
+                      })} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div hidden={tab !== 'domain'}>
@@ -248,12 +422,6 @@ export default function PageSettingsPage({ params }) {
         <DomainCard pageId={page.id} initial={page.customDomain || null} />
       </div>
 
-      <div hidden={tab !== 'delivery'}>
-        {delivery && (
-          <DeliveryCard products={products} delivery={delivery} onChange={setDelivery} />
-        )}
-      </div>
-
       <div hidden={tab !== 'url'}>
         <div className="settings-group">
           <h2 className="section-title">URL ও টাইটেল</h2>
@@ -274,13 +442,6 @@ export default function PageSettingsPage({ params }) {
             </p>
           </div>
         </div>
-      </div>
-
-      <div hidden={tab !== 'checkout'}>
-        {settings && (
-          <CheckoutFieldsCard fields={settings.checkoutFields}
-            onChange={(checkoutFields) => setSettings({ ...settings, checkoutFields })} />
-        )}
       </div>
 
       {/* ONE single Save button for the whole settings screen. */}

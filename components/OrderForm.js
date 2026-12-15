@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { isFreeDelivery } from '@/lib/checkout';
-import { cleanPageSettings } from '@/lib/page-settings';
+import { cleanPageSettings, productMetaFor, variationDisplay, colorValueForLabel } from '@/lib/page-settings';
 import { pushFunnelEvents } from '@/lib/data-layer';
-import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX } from './landingIcons';
+import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX, IconShieldCheck, IconCash, IconClock } from './landingIcons';
 
 // Phase 10 checkout — the Next.js landing system's CheckoutForm
 // behaviour on the SaaS orderForm section (DESIGN-SPEC §4):
@@ -34,12 +34,15 @@ function variantGroups(product) {
   );
 }
 
-export default function OrderForm({ slug, buttonText, capture, products, delivery, pageSettings }) {
+export default function OrderForm({ slug, buttonText, capture, products, delivery, pageSettings, preview = false }) {
   // Phase 29: checkout fields + selection mode from the page's
   // সেটিংস (defaults = the classic নাম/ফোন/ঠিকানা, multiple pick).
   const settings = cleanPageSettings(pageSettings);
   const checkoutFields = settings.checkoutFields.filter((f) => f.enabled);
   const singleMode = settings.selectionMode === 'single';
+  const labels = settings.labels;
+  const themeColor = settings.checkoutStyle.themeColor;
+  const stickyMobile = settings.checkoutStyle.stickyMobile && !preview;
   const router = useRouter();
   const list = useMemo(
     () => (Array.isArray(products) ? products.filter(Boolean) : []),
@@ -53,7 +56,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
   const [custom, setCustom] = useState({}); // custom checkout field values by id
   // Selected lines: { [productId]: quantity }. The first product
   // starts ticked (the demo's initial selection in both modes).
-  const [sel, setSel] = useState(() => (list[0] ? { [list[0].id]: 1 } : {}));
+  const [sel, setSel] = useState(() => (list[0] ? { [list[0].id]: productMetaFor(settings, list[0].id).defaultQty } : {}));
   // Variant picks: { [productId]: { [groupName]: optionLabel } } —
   // unset groups fall back to the first option (the demo default).
   const [choices, setChoices] = useState({});
@@ -235,9 +238,9 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
     }
     setSel((prev) => {
       // Single-selection pages: picking one product unpicks the rest.
-      if (singleMode) return on ? { [p.id]: prev[p.id] || 1 } : {};
+      if (singleMode) return on ? { [p.id]: prev[p.id] || productMetaFor(settings, p.id).defaultQty } : {};
       const next = { ...prev };
-      if (on) next[p.id] = next[p.id] || 1;
+      if (on) next[p.id] = next[p.id] || productMetaFor(settings, p.id).defaultQty;
       else delete next[p.id];
       return next;
     });
@@ -257,12 +260,25 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
     }));
   }
 
+  const mainBtnRef = useRef(null);
+  const [mainBtnVisible, setMainBtnVisible] = useState(true);
+  useEffect(() => {
+    if (!stickyMobile || !mainBtnRef.current) return undefined;
+    const ob = new IntersectionObserver(
+      ([entry]) => setMainBtnVisible(entry.isIntersecting),
+      { threshold: 0.2 },
+    );
+    ob.observe(mainBtnRef.current);
+    return () => ob.disconnect();
+  }, [stickyMobile]);
+
   async function submit(e) {
     e.preventDefault();
     if (!lines.length) {
       setState('অন্তত একটি প্রোডাক্ট বাছুন।');
       return;
     }
+    if (sending) return;
     pushFunnelEvents('begin_checkout', lines, total);
     setSending(true);
     setState('পাঠানো হচ্ছে…');
@@ -331,167 +347,242 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
     const unit = unitPrice(p);
     const picked = effectiveChoices(p);
     const img = p.images?.[0] || p.imageUrl || p.image;
+    const meta = productMetaFor(settings, p.id);
     return (
-      <div key={p.id} className={'co-pcard' + (selected ? ' selected' : '')}>
-        <div className="co-pcard-main">
-          {multi && (
-            <input type={singleMode ? 'radio' : 'checkbox'} className="co-check"
-              name={singleMode ? 'co-product' : undefined} checked={selected}
-              onChange={(e) => toggleLine(p, e.target.checked)}
-              aria-label={`${p.name} বাছুন`} />
-          )}
-          {img && <img src={img} alt="" className="co-thumb" />}
-          <span className="co-pinfo">
+      <div key={p.id} role="button" tabIndex={0} aria-pressed={selected}
+        className={'co2-pcard' + (selected ? ' selected' : '')}
+        onClick={() => { if (multi) toggleLine(p, !selected); }}
+        onKeyDown={(e) => {
+          if (multi && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault(); toggleLine(p, !selected);
+          }
+        }}>
+        {meta.badge && (
+          <span className="co2-badge" style={{ background: meta.badgeColor }}>{meta.badge}</span>
+        )}
+        <div className="co2-pcard-main">
+          <span className={'co2-radio' + (selected ? ' on' : '')} aria-hidden="true" />
+          {img
+            ? <img src={img} alt="" className="co2-thumb" loading="lazy" />
+            : <span className="co2-thumb co2-thumb-empty"><IconBag size={26} /></span>}
+          <span className="co2-pinfo">
             <strong>{p.name}</strong>
             {p.subtitle ? <small>{p.subtitle}</small> : null}
           </span>
-          <span className="co-price">
+          <span className="co2-price">
             <b>৳{unit}</b>
             {p.regularPrice > unit && <s>৳{p.regularPrice}</s>}
           </span>
         </div>
-        {selected && variantGroups(p).map((g) => (
-          <div key={g.name} className="co-vgroup">
-            <span className="co-vname">{g.name}: <strong>{picked[g.name]}</strong></span>
-            <div className="co-chips">
-              {g.options.map((o) => (
-                <button type="button" key={o.label}
-                  className={'co-chip' + (picked[g.name] === o.label ? ' active' : '')}
-                  onClick={() => pickVariant(p.id, g.name, o.label)}>
-                  {o.label}
-                  {o.price_delta ? ` — ৳${Math.max(0, (Number(p.price) || 0) + (Number(o.price_delta) || 0))}` : ''}
-                </button>
-              ))}
+        {selected && variantGroups(p).map((g) => {
+          const display = variationDisplay(g, meta.variationStyle);
+          return (
+            <div key={g.name} className="co2-vgroup" onClick={(e) => e.stopPropagation()}>
+              <span className="co2-vname">{g.name}: <strong>{picked[g.name]}</strong></span>
+              <div className="co2-chips">
+                {g.options.map((o) => display === 'swatch' ? (
+                  <button type="button" key={o.label} title={o.label}
+                    aria-label={`${g.name}: ${o.label}`}
+                    className={'co2-swatch' + (picked[g.name] === o.label ? ' active' : '')}
+                    style={{ background: colorValueForLabel(o.label) || '#e5e7eb' }}
+                    onClick={() => pickVariant(p.id, g.name, o.label)} />
+                ) : (
+                  <button type="button" key={o.label}
+                    className={'co2-chip' + (picked[g.name] === o.label ? ' active' : '')}
+                    onClick={() => pickVariant(p.id, g.name, o.label)}>
+                    {o.label}
+                    {o.price_delta ? ` — ৳${Math.max(0, (Number(p.price) || 0) + (Number(o.price_delta) || 0))}` : ''}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {selected && (
-          <div className="co-stepper-row">
-            <div className="co-stepper">
+          <div className="co2-stepper-row" onClick={(e) => e.stopPropagation()}>
+            <div className="co2-stepper">
               <button type="button" aria-label="পরিমাণ কমান" disabled={qty <= 1}
                 onClick={() => setLineQty(p.id, qty - 1)}>−</button>
               <span>{qty}</span>
               <button type="button" aria-label="পরিমাণ বাড়ান" disabled={qty >= MAX_QTY}
                 onClick={() => setLineQty(p.id, qty + 1)}>+</button>
             </div>
-            <span className="co-line-hint">৳{unit} × {qty} = <b>৳{unit * qty}</b></span>
+            <span className="co2-line-hint">৳{unit} × {qty} = <b>৳{unit * qty}</b></span>
           </div>
         )}
       </div>
     );
   }
 
+  const freeProgress = (() => {
+    if (!freeRule.enabled || freeApplied) return null;
+    if (freeRule.type === 'amount' && freeRule.threshold > 0) {
+      const left = Math.max(0, freeRule.threshold - subtotal);
+      return { pct: Math.min(100, (subtotal / freeRule.threshold) * 100),
+        text: `আর মাত্র ৳${left} কিনলেই ফ্রি ডেলিভারি!` };
+    }
+    if (freeRule.type === 'qty' && freeRule.threshold > 0) {
+      const q = lines.reduce((n, l) => n + l.quantity, 0);
+      return { pct: Math.min(100, (q / freeRule.threshold) * 100),
+        text: `আর ${Math.max(0, freeRule.threshold - q)}টি প্রোডাক্ট কিনলেই ফ্রি ডেলিভারি!` };
+    }
+    return null;
+  })();
+
+  const orderLabel = labels.orderButton || buttonText || 'অর্ডার কনফার্ম করুন';
+
   return (
-    <form onSubmit={submit} className="card">
-      <div className="co-products">{list.map((p) => renderCard(p))}</div>
+    <form onSubmit={submit} className="co2-card"
+      style={{ '--co-theme': themeColor }}>
+      <h3 className="co2-title">{labels.productsTitle}</h3>
+      <div className="co2-products">{list.map((p) => renderCard(p))}</div>
 
-      {checkoutFields.map((f) => {
-        if (f.id === 'name') return (
-          <div key={f.id}>
-            <label>{f.label}</label>
-            <input value={form.customerName} onChange={set('customerName')}
-              required={f.required} placeholder={f.placeholder || undefined} />
-          </div>
-        );
-        if (f.id === 'phone') return (
-          <div key={f.id}>
-            <label>{f.label}</label>
-            <input value={form.phone} onChange={set('phone')}
-              required={f.required} placeholder={f.placeholder || undefined} />
-            {phoneState === 'ok' && <p className="ok co-phone-ok" style={{ margin: '4px 0 0' }}><IconCheck size={16} /><span>সঠিক নম্বর</span></p>}
-            {phoneState === 'bad' && (
-              <p style={{ margin: '4px 0 0', color: '#b91c1c', fontWeight: 600 }}>
-                <IconX size={16} /> <span>সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)</span>
-              </p>
-            )}
-          </div>
-        );
-        if (f.id === 'address') return (
-          <div key={f.id}>
-            <label>{f.label}</label>
-            <textarea value={form.address} onChange={set('address')}
-              required={f.required} placeholder={f.placeholder || undefined}
-              rows={2} style={{ width: '100%' }} />
-          </div>
-        );
-        return (
-          <div key={f.id}>
-            <label>{f.label}</label>
-            <input value={custom[f.id] || ''}
-              onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
-              required={f.required} placeholder={f.placeholder || undefined} />
-          </div>
-        );
-      })}
-
-      {areas.length > 0 && (
-        <>
-          <label>ডেলিভারি এলাকা</label>
-          <div className="co-areas">
-            {areas.map((a) => (
-              <button type="button" key={a.id}
-                className={'co-area' + (a.id === area?.id ? ' selected' : '')}
-                onClick={() => setAreaId(a.id)}>
-                <span>{a.label}</span>
-                <b>{freeApplied ? 'ফ্রি' : `৳${a.charge}`}</b>
-              </button>
-            ))}
-          </div>
-          {freeApplied ? (
-            <p className="ok co-free-ok" style={{ margin: '6px 0 0' }}><IconTruck size={18} /><span>আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!</span></p>
-          ) : freeRule.enabled ? (
-            <p className="muted" style={{ margin: '6px 0 0' }}>
-              {freeRule.type === 'amount'
-                ? `৳${freeRule.threshold} বা তার বেশি অর্ডারে ডেলিভারি ফ্রি!`
-                : freeRule.type === 'product'
-                  ? 'নির্দিষ্ট প্রোডাক্টে ডেলিভারি সম্পূর্ণ ফ্রি!'
-                  : `${freeRule.threshold}টি বা তার বেশি প্রোডাক্ট কিনলেই ডেলিভারি ফ্রি!`}
-            </p>
-          ) : null}
-        </>
-      )}
-
-      {lines.length > 0 && (
-        <div className="co-summary">
-          {lines.map((l) => (
-            <div key={l.product.id} className="co-sum-line">
-              <span>
-                {l.product.name}
-                {Object.keys(l.variants).length > 0 && (
-                  <small>{Object.entries(l.variants).map(([g, v]) => `${g}: ${v}`).join(' · ')}</small>
+      <div className="co2-cols">
+        <div className="co2-left">
+          <h3 className="co2-title">{labels.infoTitle}</h3>
+          {checkoutFields.map((f) => {
+            const common = {
+              required: f.required,
+              placeholder: f.placeholder || undefined,
+            };
+            if (f.id === 'name') return (
+              <div key={f.id} className="co2-field">
+                <label>{f.label}</label>
+                <input value={form.customerName} onChange={set('customerName')}
+                  autoComplete="name" {...common} />
+              </div>
+            );
+            if (f.id === 'phone') return (
+              <div key={f.id} className="co2-field">
+                <label>{f.label}</label>
+                <input value={form.phone} onChange={set('phone')}
+                  autoComplete="tel" inputMode="tel" {...common} />
+                {phoneState === 'ok' && <p className="ok co2-phone-ok"><IconCheck size={16} /><span>সঠিক নম্বর</span></p>}
+                {phoneState === 'bad' && (
+                  <p className="co2-phone-bad">
+                    <IconX size={16} /> <span>সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)</span>
+                  </p>
                 )}
-              </span>
-              <span>×{l.quantity}</span>
-              <b>৳{l.unitPrice * l.quantity}</b>
-            </div>
-          ))}
-          <div className="co-sum-row"><span>সাবটোটাল</span><span>৳{subtotal}</span></div>
-          <div className="co-sum-row">
-            <span>ডেলিভারি চার্জ{area ? ` (${area.label})` : ''}</span>
-            <span>{deliveryCharge === 0 && area ? <b className="ok">ফ্রি</b> : `৳${deliveryCharge}`}</span>
-          </div>
-          {savings > 0 && (
-            <div className="co-sum-row co-save"><span>মোট সাশ্রয়</span><span>− ৳{savings}</span></div>
-          )}
-          <div className="co-sum-row co-total"><span>সর্বমোট</span><span>৳{total}</span></div>
-        </div>
-      )}
+              </div>
+            );
+            if (f.id === 'address') return (
+              <div key={f.id} className="co2-field">
+                <label>{f.label}</label>
+                <textarea value={form.address} onChange={set('address')}
+                  autoComplete="street-address" rows={2} {...common} />
+              </div>
+            );
+            return (
+              <div key={f.id} className="co2-field">
+                <label>{f.label}</label>
+                <input value={custom[f.id] || ''}
+                  onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
+                  {...common} />
+              </div>
+            );
+          })}
 
-      <p><button className="big-order-btn order-cta" type="submit" disabled={sending}>
-        <IconBag size={22} />
-        <span>{sending ? 'পাঠানো হচ্ছে…' : `${buttonText || 'অর্ডার কনফার্ম করুন'}${total > 0 ? ` · ৳${total}` : ''}`}</span>
-      </button></p>
-      <p className="muted" style={{ margin: 0 }}>পেমেন্ট: ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।</p>
-      {state && <p style={{ fontWeight: 600 }}>{state}</p>}
-      {popup && (
-        <div className="protection-popup" role="alert">
-          <p style={{ margin: '0 0 10px', fontWeight: 600 }}>{popup.message}</p>
-          {popup.supportPhone && (
-            <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: 0 }}>
-              <a className="btn" href={`tel:${popup.supportPhone}`}><IconPhone size={18} /><span>কল করুন: {popup.supportPhone}</span></a>
-              <a className="btn" href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer"><IconChat size={18} /><span>WhatsApp</span></a>
-            </p>
+          {areas.length > 0 && (
+            <>
+              <h3 className="co2-title co2-title-gap">{labels.deliveryTitle}</h3>
+              <div className="co2-areas">
+                {areas.map((a) => (
+                  <button type="button" key={a.id}
+                    className={'co2-area' + (a.id === area?.id ? ' selected' : '')}
+                    onClick={() => setAreaId(a.id)}>
+                    <span className={'co2-radio' + (a.id === area?.id ? ' on' : '')} aria-hidden="true" />
+                    <span className="co2-area-label">{a.label}</span>
+                    <b>{freeApplied ? 'ফ্রি' : `৳${a.charge}`}</b>
+                  </button>
+                ))}
+              </div>
+              {freeApplied ? (
+                <p className="ok co2-free-ok"><IconTruck size={18} /><span>আপনার অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে!</span></p>
+              ) : freeProgress ? (
+                <div className="co2-free-progress">
+                  <p>{freeProgress.text}</p>
+                  <div className="co2-progress"><span style={{ width: `${freeProgress.pct}%` }} /></div>
+                </div>
+              ) : freeRule.enabled && freeRule.type === 'product' ? (
+                <p className="muted co2-free-note">নির্দিষ্ট প্রোডাক্টে ডেলিভারি সম্পূর্ণ ফ্রি!</p>
+              ) : null}
+            </>
           )}
+        </div>
+
+        <div className="co2-right">
+          <h3 className="co2-title">{labels.summaryTitle}</h3>
+          {lines.length > 0 ? (
+            <div className="co2-summary">
+              {lines.map((l) => {
+                const img = l.product.images?.[0] || l.product.imageUrl || l.product.image;
+                return (
+                  <div key={l.product.id} className="co2-sum-line">
+                    {img && <img src={img} alt="" className="co2-sum-thumb" loading="lazy" />}
+                    <span className="co2-sum-name">
+                      {l.product.name}
+                      {Object.keys(l.variants).length > 0 && (
+                        <small>{Object.entries(l.variants).map(([g, v]) => `${g}: ${v}`).join(' · ')}</small>
+                      )}
+                    </span>
+                    <span>×{l.quantity}</span>
+                    <b>৳{l.unitPrice * l.quantity}</b>
+                  </div>
+                );
+              })}
+              <div className="co2-sum-row"><span>{labels.subtotal}</span><span>৳{subtotal}</span></div>
+              <div className="co2-sum-row">
+                <span>{labels.delivery}{area ? ` (${area.label})` : ''}</span>
+                <span>{deliveryCharge === 0 && area ? <b className="ok">ফ্রি</b> : `৳${deliveryCharge}`}</span>
+              </div>
+              {savings > 0 && (
+                <div className="co2-sum-row co2-save"><span>{labels.savings}</span><span>− ৳{savings}</span></div>
+              )}
+              <div className="co2-sum-row co2-total"><span>{labels.total}</span><span>৳{total}</span></div>
+            </div>
+          ) : (
+            <p className="muted">অন্তত একটি প্রোডাক্ট বাছুন।</p>
+          )}
+
+          <div className="co2-cod">
+            <IconCash size={26} />
+            <span><b>{labels.codTitle}</b><small>{labels.codText}</small></span>
+          </div>
+
+          <button ref={mainBtnRef} className="co2-order-btn" type="submit" disabled={sending}>
+            <span className="co2-btn-shine" aria-hidden="true" />
+            <IconBag size={22} />
+            <span>{sending ? 'পাঠানো হচ্ছে…' : `${orderLabel}${total > 0 ? ` · ৳${total}` : ''}`}</span>
+          </button>
+          <div className="co2-trust">
+            <span><IconShieldCheck size={17} /> নিরাপদ অর্ডার</span>
+            <span><IconTruck size={17} /> দ্রুত ডেলিভারি</span>
+            <span><IconClock size={17} /> সহজ রিটার্ন</span>
+          </div>
+          <p className="co2-privacy">{labels.privacy}</p>
+          {state && <p className="co2-state">{state}</p>}
+          {popup && (
+            <div className="protection-popup" role="alert">
+              <p style={{ margin: '0 0 10px', fontWeight: 600 }}>{popup.message}</p>
+              {popup.supportPhone && (
+                <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: 0 }}>
+                  <a className="btn" href={`tel:${popup.supportPhone}`}><IconPhone size={18} /><span>কল করুন: {popup.supportPhone}</span></a>
+                  <a className="btn" href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer"><IconChat size={18} /><span>WhatsApp</span></a>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {stickyMobile && !mainBtnVisible && (
+        <div className="co2-sticky">
+          <span className="co2-sticky-total"><small>{labels.total}</small><b>৳{total}</b></span>
+          <button className="co2-order-btn co2-sticky-btn" type="submit" disabled={sending}>
+            <span className="co2-btn-shine" aria-hidden="true" />
+            <IconBag size={20} />
+            <span>{sending ? 'পাঠানো হচ্ছে…' : orderLabel}</span>
+          </button>
         </div>
       )}
     </form>

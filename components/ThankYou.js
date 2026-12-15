@@ -11,7 +11,7 @@ import { dataLayerFlags, purchaseDataLayerEvent } from '@/lib/data-layer';
 // leftover is never shown, and nothing is fetched by order id, so
 // no customer's order can be enumerated from this route.
 export default function ThankYou({
-  slug, shopName, pixelId, purchaseMode = 'instant', gtmId = '',
+  slug, shopName, pixelId, purchaseMode = 'instant', gtmId = '', thankYou = null,
   gtmDataLayer = false, gtmOrderDataLayer = false, tiktokPixelId = '',
 }) {
   const [order, setOrder] = useState(undefined); // undefined = loading
@@ -86,10 +86,10 @@ export default function ThankYou({
     <main>
       <div className="thanks-wrap">
         <div className="thanks-icon">✅</div>
-        <h1>ধন্যবাদ! আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে</h1>
+        <h1>{thankYou?.title || 'ধন্যবাদ! আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে'}</h1>
         <p className="muted">
-          {order.shopName || shopName} — শীঘ্রই কল করে অর্ডারটি কনফার্ম করা হবে।
-          পণ্য হাতে পেয়ে ক্যাশ পেমেন্ট করলেই চলবে।
+{thankYou?.message
+            || `${order.shopName || shopName} — শীঘ্রই কল করে অর্ডারটি কনফার্ম করা হবে। পণ্য হাতে পেয়ে ক্যাশ পেমেন্ট করলেই চলবে।`}
         </p>
         <div className="card thanks-box">
           <div className="co-sum-row">

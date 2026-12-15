@@ -14,7 +14,13 @@ import { parseVariants } from '@/lib/products';
 export function AttachCard({
   products, attached, onChange,
   selectionMode, onSelectionMode, variationOffIds, onVariationOff,
+  productMeta = {}, onProductMeta, showSelection = true,
 }) {
+  const metaFor = (id) => productMeta[id] || {
+    badge: '', badgeColor: '#e11d48', defaultQty: 1, variationStyle: 'auto',
+  };
+  const setMeta = (id, patch) => onProductMeta
+    && onProductMeta({ ...productMeta, [id]: { ...metaFor(id), ...patch } });
   const attachedProducts = attached
     .map((id) => products.find((p) => p.id === id))
     .filter(Boolean);
@@ -65,6 +71,30 @@ export function AttachCard({
                 <span className="muted" style={{ display: 'block', marginTop: 4 }}>এই প্রোডাক্টে ভ্যারিয়েশন নেই</span>
               )}
             </span>
+            {onProductMeta && (
+              <span className="co-meta-grid">
+                <label>ব্যাজ
+                  <input value={metaFor(p.id).badge} placeholder="যেমন: সেরা অফার"
+                    onChange={(e) => setMeta(p.id, { badge: e.target.value })} />
+                </label>
+                <label>ব্যাজের রঙ
+                  <input type="color" value={metaFor(p.id).badgeColor}
+                    onChange={(e) => setMeta(p.id, { badgeColor: e.target.value })} />
+                </label>
+                <label>ডিফল্ট পরিমাণ
+                  <input type="number" min="1" max="10" value={metaFor(p.id).defaultQty}
+                    onChange={(e) => setMeta(p.id, { defaultQty: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} />
+                </label>
+                <label>ভ্যারিয়েশন স্টাইল
+                  <select value={metaFor(p.id).variationStyle}
+                    onChange={(e) => setMeta(p.id, { variationStyle: e.target.value })}>
+                    <option value="auto">অটো</option>
+                    <option value="swatch">কালার সোয়াচ</option>
+                    <option value="pill">বাটন পিল</option>
+                  </select>
+                </label>
+              </span>
+            )}
             <span className="picker-sort">
               <button type="button" className="edit-btn" title="উপরে নিন" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="edit-btn" title="নিচে নিন" disabled={i === attachedProducts.length - 1} onClick={() => move(i, 1)}>↓</button>
@@ -91,6 +121,7 @@ export function AttachCard({
       {products.length === 0 && (
         <p className="muted">আগে <a href="/dashboard/products">প্রোডাক্ট পেজ</a> থেকে প্রোডাক্ট যোগ করুন।</p>
       )}
+      {showSelection && (
       <div className="field" style={{ marginTop: 14 }}>
         <label>কাস্টমার কয়টি প্রোডাক্ট বাছতে পারবে?</label>
         <label className="check-row">
@@ -104,6 +135,7 @@ export function AttachCard({
           শুধু একটি প্রোডাক্ট বাছতে পারবে
         </label>
       </div>
+      )}
     </div>
   );
 }
