@@ -13,7 +13,7 @@ import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SECTIONS, SECTION_TYPES, TEMPLATES, getTheme } from '@/lib/templates';
 import {
-  insertSection, removeSection, moveSection, reorderSection,
+  insertSection, removeSection, moveSection, reorderSection, duplicateSection,
   toggleSectionHidden, setSectionData,
 } from '@/lib/page-sections';
 import { getPageDelivery } from '@/lib/checkout';
@@ -22,6 +22,7 @@ import { isEditorDirty, canPublish } from '@/lib/editor-publish';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
 import { cleanPageDesign } from '@/lib/page-design';
+import { copiedStyleFor, applyCopiedStyle, clearElementField } from '@/lib/section-styles';
 import PageDesignCard from '@/components/PageDesignCard';
 import MediaPicker from '@/components/MediaPicker';
 import { SkeletonPage, BusyText } from '@/components/Skeleton';
@@ -485,16 +486,17 @@ function SectionLibraryModal({ onClose, onPick }) {
 // + add section below, ::: drag to reorder, × delete. No
 // always-visible bars between sections any more.
 // Phase 30 (owner): toolbar + does NOT open a list. It drops an
-// empty dashed placeholder box below the section holding the
-// same + / folder icons as the bottom add area; those then
-// behave exactly like the bottom ones.
+// empty dashed placeholder box holding the same + / folder icons
+// as the bottom add area; those then behave exactly like the
+// bottom ones. Phase 31 (owner): the placeholder sits ABOVE the
+// clicked section, and adding from it inserts above that section.
 function SectionToolbar({ index, addActive, onToggleAdd,
   onDelete, onDragStart, onDragEnd }) {
   return (
     <div className="ws-sec-toolbar" role="toolbar" aria-label="সেকশনের অপশন"
       style={index === 0 ? { top: 6 } : undefined}>
       <button type="button" aria-expanded={addActive} onClick={onToggleAdd}
-        title="নিচে নতুন সেকশন যোগ করুন" aria-label="নিচে নতুন সেকশন যোগ করুন">
+        title="উপরে নতুন সেকশন যোগ করুন" aria-label="উপরে নতুন সেকশন যোগ করুন">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       </button>
       <span className="ws-sec-toolbar-drag" draggable
@@ -623,8 +625,16 @@ export default function EditPage({ params }) {
   const [device, setDevice] = useState('desktop');
   const [selection, setSelection] = useState(null); // { sec, field }
   const [navOpen, setNavOpen] = useState(false); // Phase 29c: Navigator list
-  const [placeholderAt, setPlaceholderAt] = useState(null); // Phase 30: empty add-box index below a section (toolbar +)
+  const [placeholderAt, setPlaceholderAt] = useState(null); // Phase 30/31: empty add-box insert index ABOVE a section (toolbar +)
   const [panelTab, setPanelTab] = useState('content');
+  // Phase 31: right-click context menu in the canvas + the style
+  // clipboard. copiedStyle null = nothing copied yet (Paste Style
+  // disabled); {} = copied a default look (paste clears custom).
+  const [ctxMenu, setCtxMenu] = useState(null); // { x, y, sec, field }
+  const [copiedStyle, setCopiedStyle] = useState(null);
+  // Right-click selects the element but must not yank the panel
+  // into view / steal focus (that scroll would close the menu).
+  const skipPanelFocusRef = useRef(false);
   const previewRef = useRef(null);
   const panelRef = useRef(null);
   // Phase 20: unsaved-changes indicator — snapshot of the last
@@ -691,6 +701,7 @@ export default function EditPage({ params }) {
   // Bring the panel into view and focus the field input on select.
   useEffect(() => {
     if (!selection?.field) return undefined;
+    if (skipPanelFocusRef.current) { skipPanelFocusRef.current = false; return undefined; }
     const t = setTimeout(() => {
       panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       panelRef.current?.querySelector('[data-panel-content] input, [data-panel-content] textarea')
@@ -779,6 +790,79 @@ export default function EditPage({ params }) {
       return next;
     }));
   };
+  // Phase 31: right-click in the canvas — Elementor-style menu
+  // (Copy / Paste Style / Delete). The browser menu never shows
+  // inside the canvas; editor controls (toolbar, placeholder,
+  // bottom add area) just close any open menu.
+  function onPreviewContextMenu(e) {
+    e.preventDefault();
+    if (e.target.closest?.('.ws-sec-toolbar, .insert-bar-canvas, .ws-canvas-placeholder, .ws-canvas-bottom-add')) {
+      setCtxMenu(null);
+      return;
+    }
+    const secEl = e.target.closest?.('[data-ws-sec]');
+    if (!secEl) { setCtxMenu(null); return; }
+    const fieldEl = e.target.closest?.('[data-ws-field]');
+    const sec = Number(secEl.dataset.wsSec);
+    const field = fieldEl?.dataset.wsField || null;
+    skipPanelFocusRef.current = true;
+    setSelection({ sec, field });
+    setPlaceholderAt(null);
+    setCtxMenu({
+      sec, field,
+      x: Math.max(8, Math.min(e.clientX, window.innerWidth - 212)),
+      y: Math.max(8, Math.min(e.clientY, window.innerHeight - 212)),
+    });
+  }
+  // Menu closes on outside click, Esc, any scroll, or resize.
+  useEffect(() => {
+    if (!ctxMenu) return undefined;
+    const close = () => setCtxMenu(null);
+    const onDown = (e) => { if (!e.target.closest?.('.ws-ctx-menu')) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [ctxMenu]);
+  function ctxCopy() {
+    if (!ctxMenu) return;
+    setCopiedStyle(copiedStyleFor(sections[ctxMenu.sec], ctxMenu.field));
+    setCtxMenu(null);
+  }
+  function ctxPasteStyle() {
+    if (!ctxMenu || copiedStyle === null) return;
+    const { sec, field } = ctxMenu;
+    setSections((prev) => applyCopiedStyle(prev, sec, field, copiedStyle));
+    setCtxMenu(null);
+  }
+  // Phase 31b: Duplicate — deep-copies the clicked element's
+  // whole section (content, styles, bg) right below the
+  // original and selects the copy. Preview re-renders from
+  // state instantly; dirty snapshot enables Publish.
+  function ctxDuplicate() {
+    if (!ctxMenu) return;
+    const { sec, field } = ctxMenu;
+    setCtxMenu(null);
+    setSections((prev) => duplicateSection(prev, sec));
+    remapExpanded((x) => (x > sec ? x + 1 : x));
+    setExpanded((prev) => [...new Set([...(prev === null ? [0] : prev), sec + 1])]);
+    setSelection({ sec: sec + 1, field });
+    setPlaceholderAt(null);
+  }
+  function ctxDelete() {
+    if (!ctxMenu) return;
+    const { sec, field } = ctxMenu;
+    setCtxMenu(null);
+    if (field) setSections((prev) => clearElementField(prev, sec, field));
+    else deleteSection(sec); // existing confirm pattern
+  }
   function selectFromNavigator(i) {
     setSelection({ sec: i, field: null });
     setPlaceholderAt(null);
@@ -982,7 +1066,7 @@ export default function EditPage({ params }) {
         </div>
 
         <div className="editor-preview editor-pane-preview">
-          <div className="settings-group">
+          <div className="settings-group editor-preview-card">
             <div className="sec-head">
               <b>লাইভ প্রিভিউ</b>
               <span className="device-toggle" role="group" aria-label="প্রিভিউ ডিভাইস">
@@ -1001,7 +1085,7 @@ export default function EditPage({ params }) {
               </span>
               <span className="sec-actions">
                 <button type="button" className="edit-btn ws-list-btn"
-                  aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}
+                  aria-expanded={navOpen} onClick={() => setNavOpen((v) => !v)}
                   title="সেকশনের লিস্ট" aria-label="সেকশনের লিস্ট">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
                   List
@@ -1016,6 +1100,7 @@ export default function EditPage({ params }) {
                 form submits/link clicks are blocked so the
                 preview can never place an order or navigate. */}
             <div className={`live-preview-frame device-${device}`} ref={previewRef}
+              onContextMenu={onPreviewContextMenu}
               onSubmitCapture={(e) => e.preventDefault()}
               onClickCapture={(e) => {
                 const a = e.target.closest?.('a');
@@ -1037,9 +1122,9 @@ export default function EditPage({ params }) {
                       onDragOver={(e) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
                       onDrop={(e) => { e.preventDefault(); dropOn(i); }}>
                       {selection?.sec === i && (
-                        <SectionToolbar index={i} addActive={placeholderAt === i + 1}
+                        <SectionToolbar index={i} addActive={placeholderAt === i}
                           onToggleAdd={() => {
-                            const next = placeholderAt === i + 1 ? null : i + 1;
+                            const next = placeholderAt === i ? null : i;
                             setPlaceholderAt(next); setCanvasInsertAt(null);
                             if (next !== null) setTimeout(() => previewRef.current
                               ?.querySelector('.ws-canvas-placeholder')
@@ -1059,14 +1144,14 @@ export default function EditPage({ params }) {
                         contact={{ phone: '', whatsapp: '' }} />
                     </div>
                   )
-                )).flatMap((node, i) => placeholderAt === i + 1 ? [node, (
+                )).flatMap((node, i) => placeholderAt === i ? [(
                   <div key={`ph-${i}`} className="ws-canvas-placeholder">
-                    <InsertBar canvas open={canvasInsertAt === i + 1}
-                      onToggle={() => setCanvasInsertAt(canvasInsertAt === i + 1 ? null : i + 1)}
-                      onPick={(t) => pickInsert(i + 1, t)}
-                      onLibrary={() => setLibraryAt(i + 1)} />
+                    <InsertBar canvas open={canvasInsertAt === i}
+                      onToggle={() => setCanvasInsertAt(canvasInsertAt === i ? null : i)}
+                      onPick={(t) => pickInsert(i, t)}
+                      onLibrary={() => setLibraryAt(i)} />
                   </div>
-                )] : [node])}
+                ), node] : [node])}
                 <div className="ws-canvas-bottom-add">
                   <InsertBar canvas open={canvasInsertAt === sections.length}
                     onToggle={() => setCanvasInsertAt(canvasInsertAt === sections.length ? null : sections.length)}
@@ -1074,22 +1159,35 @@ export default function EditPage({ params }) {
                     onLibrary={() => setLibraryAt(sections.length)} />
                 </div>
               </PageShell>
-              {navOpen && (
-                <NavigatorPanel sections={sections} selection={selection}
-                  onSelect={selectFromNavigator}
-                  onToggleHidden={(i) => setSections((prev) => toggleSectionHidden(prev, i))}
-                  onClose={() => setNavOpen(false)}
-                  dragFrom={dragFrom} dragOver={dragOver}
-                  onDragStart={(e, i) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
-                  onDragEnd={() => { setDrag(null); setDragOver(null); }}
-                  onDragOver={(e, i) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
-                  onDrop={dropOn} />
-              )}
               </div>
             </div>
+            {navOpen && (
+              <NavigatorPanel sections={sections} selection={selection}
+                onSelect={selectFromNavigator}
+                onToggleHidden={(i) => setSections((prev) => toggleSectionHidden(prev, i))}
+                onClose={() => setNavOpen(false)}
+                dragFrom={dragFrom} dragOver={dragOver}
+                onDragStart={(e, i) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(i)); } catch {} }}
+                onDragEnd={() => { setDrag(null); setDragOver(null); }}
+                onDragOver={(e, i) => { if (dragFromRef.current !== null) { e.preventDefault(); setDragOver(i); } }}
+                onDrop={dropOn} />
+            )}
           </div>
         </div>
       </div>
+
+      {ctxMenu && (
+        <div className="ws-ctx-menu" role="menu" aria-label="এলিমেন্ট অপশন"
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onContextMenu={(e) => e.preventDefault()}>
+          <button type="button" role="menuitem" onClick={ctxCopy}>Copy</button>
+          <button type="button" role="menuitem" onClick={ctxPasteStyle}
+            disabled={copiedStyle === null}>Paste Style</button>
+          <button type="button" role="menuitem" onClick={ctxDuplicate}>Duplicate</button>
+          <button type="button" role="menuitem" className="danger"
+            onClick={ctxDelete}>Delete</button>
+        </div>
+      )}
 
       {libraryAt !== null && (
         <SectionLibraryModal onClose={() => setLibraryAt(null)}

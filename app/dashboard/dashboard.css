@@ -2258,3 +2258,41 @@
   background: transparent; color: var(--d-muted); cursor: pointer;
 }
 .dash-shell .ws-navigator-eye:hover { background: var(--d-soft); color: var(--d-ink); }
+
+/* Phase 31 — placeholder above the clicked section, Navigator
+   anchored to the preview card (NOT the scrollable canvas: it
+   used to open at the canvas top, invisible once the preview was
+   scrolled — the dead List button), right-click context menu. */
+.dash-shell .editor-preview-card { position: relative; }
+.dash-shell .ws-navigator {
+  top: 68px; right: 32px; z-index: 60;
+  width: min(320px, calc(100% - 64px));
+  max-height: calc(100% - 92px);
+}
+@media (max-width: 640px) {
+  /* Preview head wraps to two rows on phones — sit below it,
+     inside the frame, not over the device toggle / List row. */
+  .dash-shell .ws-navigator {
+    top: 158px; right: 16px;
+    width: min(320px, calc(100% - 32px));
+    max-height: calc(100% - 182px);
+  }
+}
+.dash-shell .ws-ctx-menu {
+  position: fixed; z-index: 120; width: 196px; padding: 6px;
+  display: grid; gap: 2px;
+  background: #fff; color: #1e293b;
+  border: 1px solid #e5e7eb; border-radius: 12px;
+  box-shadow: 0 18px 44px -12px rgba(15, 23, 42, .28);
+  font-family: inherit;
+}
+.dash-shell .ws-ctx-menu button {
+  display: flex; align-items: center; width: 100%;
+  padding: 9px 12px; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; cursor: pointer;
+  font: inherit; font-size: 14.5px; font-weight: 600; text-align: left;
+}
+.dash-shell .ws-ctx-menu button:hover:not(:disabled) { background: #f1f5f9; }
+.dash-shell .ws-ctx-menu button:disabled { opacity: .38; cursor: not-allowed; }
+.dash-shell .ws-ctx-menu button.danger { color: #dc2626; }
+.dash-shell .ws-ctx-menu button.danger:hover { background: #fef2f2; }

@@ -4,8 +4,8 @@
 //    inside each other and never paint). renderDesign now
 //    normalizes them to self-closing siblings + viewBox case.
 // 2. Toolbar + no longer opens a list — it drops an empty dashed
-//    placeholder box (+ / folder icons) below the section, same
-//    behaviour as the bottom add area.
+//    placeholder box (+ / folder icons), same behaviour as the
+//    bottom add area. (Phase 31 moved it ABOVE the section.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,12 +44,12 @@ test('svg icons: every design renders with no unclosed shape tags', () => {
 test('toolbar +: placeholder box, no direct list menu', () => {
   assert.ok(!edit.includes('ws-sec-add-menu'), 'old list menu gone');
   assert.ok(edit.includes('ws-canvas-placeholder'), 'placeholder box rendered');
-  assert.ok(edit.includes('placeholderAt === i + 1'), 'placeholder below clicked section');
+  assert.ok(edit.includes('placeholderAt === i ?'), 'placeholder above clicked section (Phase 31)');
   // Placeholder uses the same canvas InsertBar (+ picker / folder
   // library) as the bottom add area.
   const ph = edit.slice(edit.indexOf('ws-canvas-placeholder'));
   assert.ok(ph.includes('<InsertBar canvas'), 'same +/folder bar as bottom');
-  assert.ok(ph.includes('onLibrary={() => setLibraryAt(i + 1)}'), 'folder opens library at that index');
+  assert.ok(ph.includes('onLibrary={() => setLibraryAt(i)}'), 'folder opens library at that index');
   assert.ok(css.includes('.dash-shell .ws-canvas-placeholder'), 'dashed box style');
   assert.ok(css.match(/\.ws-canvas-placeholder \{[^}]*dashed/), 'dashed border');
 });

@@ -2552,3 +2552,53 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - টেস্ট 242/242 (নতুন phase30 ৩টি; phase29c-র ২টি assert নতুন
   আচরণে আপডেট), production build সবুজ, store.json md5
   অপরিবর্তিত। Push হয়নি।
+
+## Phase 31 — placeholder উপরে + List বাটন ফিক্স + right-click মেনু (2026-12-15, local only)
+- টুলবার + placeholder এখন ক্লিক করা সেকশনের **উপরে** আসে
+  (আগে নিচে); placeholder থেকে যোগ করলে নতুন সেকশন ওই
+  সেকশনের উপরেই বসে (insert index = সেকশনের index)।
+  একদম নিচের standalone add জায়গা আগের মতোই।
+- **List বাটন কাজ না করার কারণ:** Navigator প্যানেল ছিল
+  স্ক্রলযোগ্য ক্যানভাসের (.live-preview-canvas, পুরো পেজের
+  উচ্চতা) ভিতরে absolute, top:12px — প্রিভিউ স্ক্রল করা
+  থাকলে প্যানেল খুলত দৃশ্যমান ফ্রেমের অনেক উপরে (মাপা:
+  scrollTop 1200-তে প্যানেলের top −1022, ফ্রেম 165–965),
+  তাই চাপলে কিছুই হচ্ছে না মনে হতো। ফিক্স: প্যানেল এখন
+  প্রিভিউ কার্ডে (.editor-preview-card) anchored, স্ক্রল
+  ফ্রেমের বাইরে — ডেস্কটপ ও মোবাইল দুটোতেই স্ক্রল অবস্থায়
+  List চাপলেই ফ্রেমের ভিতরে দৃশ্যমান (মোবাইলে হেডারের
+  দুই-সারি wrap-এর নিচে বসে)।
+- Right-click context menu (Elementor-স্টাইল): ক্যানভাসের
+  যেকোনো টেক্সট/এলিমেন্টে right-click → সাদা মিনিমাল মেনু
+  **Copy** (এলিমেন্টের স্টাইল কপি — section.data.styles মডেল;
+  সেকশনে right-click করলে সেকশনের ব্যাকগ্রাউন্ড), **Paste
+  Style** (কপি না থাকলে disabled; পেস্টে প্রিভিউ সাথে সাথে
+  বদলায় + Publish চালু হয়), **Delete** (ফিল্ড এলিমেন্টের
+  লেখা/মান মুছে যায় স্টাইল+লিংকসহ; সেকশন-লেভেলে আগের
+  confirm সহ সেকশন মুছে)। বাইরে ক্লিক / Esc / স্ক্রলে মেনু
+  বন্ধ; ক্যানভাসে ব্রাউজারের মেনু আসে না। Pure হেল্পার
+  lib/section-styles.js-এ: copiedStyleFor / applyCopiedStyle /
+  clearElementField।
+- টেস্ট 248/248 (নতুন phase31 ৬টি; phase30/29c-র placeholder
+  assert নতুন আচরণে আপডেট), production build সবুজ,
+  স্ক্রিনশট phase31-placeholder-above / phase31-navigator-open
+  (স্ক্রল অবস্থায়) / phase31-navigator-mobile /
+  phase31-context-menu / phase31-paste-style (রঙ #e11d48 +
+  44px হুবহু কপি, Publish চালু — ব্রাউজারে মাপা), store.json
+  md5 অপরিবর্তিত। Push হয়নি।
+
+## Phase 31b — right-click মেনুতে Duplicate (2026-12-15, local only)
+- মালিকের চাওয়া: Copy / Paste Style-এর পাশাপাশি **Duplicate** —
+  যেকোনো লেখা বা সেকশনে right-click করে Duplicate চাপলে ওই
+  সেকশনের হুবহু deep copy (কনটেন্ট, স্টাইল, লিংক, ব্যাকগ্রাউন্ড,
+  hidden অবস্থা সবসহ) ঠিক নিচে বসে, কপিটা সিলেক্ট থাকে,
+  প্রিভিউ সাথে সাথে আপডেট + Publish চালু হয়। Pure হেল্পার
+  lib/page-sections.js-এ duplicateSection (deep copy, তাই কপি
+  এডিট করলে আসলটা বদলায় না)। ফিল্ড-লেভেল duplicate সম্ভব নয়
+  (লেখার আলাদা রেন্ডার-জায়গা নেই) — Duplicate সবসময় ক্লিক করা
+  এলিমেন্টের পুরো সেকশনটাই কপি করে, Elementor-এর মতো।
+- মেনু ক্রম: Copy | Paste Style | Duplicate | Delete।
+- টেস্ট 253/253 (নতুন phase31b ৫টি), production build সবুজ,
+  স্ক্রিনশট phase31b-duplicate (ব্রাউজারে প্রমাণিত: সেকশন
+  ৬ → ৭, কপি সিলেক্ট, Publish enabled), store.json md5
+  অপরিবর্তিত। Push হয়নি — Phase 31-এর সঙ্গে একসাথে যাবে।
