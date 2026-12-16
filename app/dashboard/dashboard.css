@@ -1548,7 +1548,7 @@
   .dash-shell .tpl-card:focus-within .tpl-img.is-loaded {
     /* frame is 4/5 → frame height = 125cqw; mobile 3/4 → 133.33cqw */
     transform: translateY(calc(-100% + 125cqw));
-    transition: opacity .35s var(--ease), transform 9s ease-in-out;
+    transition: opacity .35s var(--ease), transform 4.5s ease-in-out;
   }
 }
 .dash-shell .tpl-img.is-loaded { opacity: 1; }

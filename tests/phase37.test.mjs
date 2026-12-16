@@ -93,7 +93,7 @@ test('phase37 hover-scroll cards in picker + homepage', () => {
   for (const k of ['container-type: inline-size',
     'translateY(calc(-100% + 125cqw))',
     'translateY(calc(-100% + 133.333cqw))',
-    'transform 9s ease-in-out',
+    'transform 4.5s ease-in-out',
     'prefers-reduced-motion: no-preference']) {
     assert.ok(dash.includes(k), `dashboard css ${k}`);
   }
