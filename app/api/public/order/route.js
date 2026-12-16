@@ -167,6 +167,10 @@ export async function POST(req) {
     ok: true, orderId: order.id,
     summary: {
       orderId: order.id, slug: page.slug, shopName: owner.shopName || '',
+      createdAt: order.createdAt || new Date().toISOString(),
+      customerName: submission.customerName || '', phone: phone || '',
+      address: submission.address || '', customFields: submission.customFields || [],
+      paymentMethod: 'ক্যাশ অন ডেলিভারি',
       items: priced.items, subtotal: priced.subtotal,
       deliveryCharge: dc.deliveryCharge, total,
       savings: priced.savings, areaLabel: dc.area?.label || '',

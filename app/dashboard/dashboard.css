@@ -537,6 +537,10 @@
   font-size: 15px; font-weight: 500; line-height: 1.55;
 }
 .dash-shell .check-row input { width: 18px; height: 18px; accent-color: var(--d-accent); flex: none; }
+.dash-shell .field textarea.ty-custom-html {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px; line-height: 1.55; resize: vertical;
+}
 .dash-shell .dash-main input[type="checkbox"],
 .dash-shell .dash-main input[type="radio"] { accent-color: var(--d-accent); }
 .dash-shell .color-input-row { display: flex; gap: 10px; align-items: center; }

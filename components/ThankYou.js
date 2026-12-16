@@ -1,8 +1,136 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { thankYouSummaryFor } from '@/lib/checkout';
 import { dataLayerFlags, purchaseDataLayerEvent } from '@/lib/data-layer';
+import CodeBoxSection from './CodeBoxSection';
+
+const CONFETTI_COLORS = ['#FFD700', '#FF6B35', '#BE1A05', '#4FC3F7', '#CE93D8', '#A5D6A7'];
+
+// Phase 35: the owner's party-popper celebration, implemented as a
+// tiny inline canvas animation instead of loading canvas-confetti
+// from a CDN. Three light bursts, then it stops and cleans itself up.
+function ThankYouConfetti() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let raf = 0;
+    let particles = [];
+    const timers = [];
+    const started = performance.now();
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const burst = (count, power, drift) => {
+      const originX = width / 2;
+      const originY = Math.min(150, height * 0.34);
+      for (let i = 0; i < count; i += 1) {
+        const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 2.35;
+        const velocity = power * (0.45 + Math.random() * 0.75);
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * velocity + drift,
+          vy: Math.sin(angle) * velocity,
+          size: 4 + Math.random() * 6,
+          rotation: Math.random() * Math.PI,
+          spin: (Math.random() - 0.5) * 0.28,
+          color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+          circle: Math.random() < 0.32,
+          born: performance.now(),
+          life: 2600 + Math.random() * 1500,
+        });
+      }
+    };
+
+    burst(120, 8.4, 0);
+    timers.push(window.setTimeout(() => burst(70, 6.4, 0.55), 350));
+    timers.push(window.setTimeout(() => burst(50, 5.4, -0.55), 750));
+
+    const draw = (now) => {
+      ctx.clearRect(0, 0, width, height);
+      particles = particles.filter((p) => now - p.born < p.life && p.y < height + 30);
+      for (const p of particles) {
+        p.vx *= 0.992;
+        p.vy = p.vy * 0.992 + 0.075;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.spin;
+        const fade = Math.min(1, (p.life - (now - p.born)) / 650);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fade);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+        if (p.circle) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        }
+        ctx.restore();
+      }
+      if (particles.length || now - started < 1100) {
+        raf = window.requestAnimationFrame(draw);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+      }
+    };
+    raf = window.requestAnimationFrame(draw);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="ty-confetti" aria-hidden="true" />;
+}
+
+function money(value) {
+  return `৳${new Intl.NumberFormat('bn-BD', {
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0)}`;
+}
+
+function orderDate(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('bn-BD', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  }).format(date);
+}
+
+function ContactLine({ text }) {
+  const prefix = 'ইনশাআল্লাহ,';
+  if (!text.startsWith(prefix)) return <p className="ty-contact-line">{text}</p>;
+  return (
+    <p className="ty-contact-line">
+      <span>{prefix}</span>{text.slice(prefix.length)}
+    </p>
+  );
+}
 
 // Thank-you view (Phase 10, the demo's /thank-you model): the
 // order form stashed the SERVER-built summary in sessionStorage
@@ -19,7 +147,7 @@ export default function ThankYou({
 
   useEffect(() => {
     // On a shop host the shop lives at '/'; on the root domain at
-    // '/s/<slug>'. "আরো কিনুন" must stay on the same host.
+    // '/s/<slug>'. The home button must stay on the same host.
     if (window.location.pathname === '/thank-you') setBackHref('/');
     let raw = null;
     try {
@@ -64,61 +192,135 @@ export default function ThankYou({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  if (order === undefined) return <main />;
+  if (order === undefined) return <main className="ty-page" />;
 
   if (!order) {
     return (
-      <main>
-        <div className="thanks-wrap">
-          <div className="thanks-icon">🛍️</div>
+      <main className="ty-page">
+        <section className="ty-empty">
+          <div className="ty-empty-icon" aria-hidden="true">🛍️</div>
           <h1>কোনো সাম্প্রতিক অর্ডার পাওয়া যায়নি</h1>
-          <p className="muted">
+          <p>
             মনে হচ্ছে আপনি এখনো কোনো অর্ডার করেননি। শপে গিয়ে পছন্দের
             প্রোডাক্টটি অর্ডার করুন।
           </p>
-          <p><Link href={backHref} className="btn">শপে ফিরুন</Link></p>
-        </div>
+          <Link href={backHref} className="ty-home-btn">হোম পেজে ফিরুন</Link>
+        </section>
       </main>
     );
   }
 
+  const title = thankYou?.title || 'ধন্যবাদ';
+  const message = thankYou?.message || 'আপনার অর্ডারটি গ্রহণ করা হয়েছে।';
+  const date = orderDate(order.createdAt);
+
   return (
-    <main>
-      <div className="thanks-wrap">
-        <div className="thanks-icon">✅</div>
-        <h1>{thankYou?.title || 'ধন্যবাদ! আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে'}</h1>
-        <p className="muted">
-{thankYou?.message
-            || `${order.shopName || shopName} — শীঘ্রই কল করে অর্ডারটি কনফার্ম করা হবে। পণ্য হাতে পেয়ে ক্যাশ পেমেন্ট করলেই চলবে।`}
-        </p>
-        <div className="card thanks-box">
-          <div className="co-sum-row">
-            <span>অর্ডার আইডি</span><strong>{order.orderId.slice(0, 8)}…</strong>
+    <main className="ty-page">
+      <section className="ty-hero">
+        <ThankYouConfetti />
+        <div className="ty-popper" aria-hidden="true">🎉</div>
+        <h1>
+          <span aria-hidden="true">🎉</span>
+          {title}
+          <span aria-hidden="true">🎉</span>
+        </h1>
+        <p className="ty-message">{message}</p>
+        {thankYou?.contactLineEnabled && thankYou?.contactLine && (
+          <ContactLine text={thankYou.contactLine} />
+        )}
+      </section>
+
+      <section className="ty-card" aria-label="অর্ডারের বিবরণ">
+        <div className="ty-meta-grid">
+          <div>
+            <span>অর্ডার নম্বর</span>
+            <strong>#{order.orderId.slice(0, 8).toUpperCase()}</strong>
           </div>
-          {order.items.map((it, i) => (
-            <div key={i} className="co-sum-line">
-              <span>
-                {it.name}
-                {it.variant ? <small>{it.variant}</small> : null}
-              </span>
-              <span>×{it.quantity}</span>
-              <b>৳{it.price * it.quantity}</b>
+          {date && (
+            <div>
+              <span>তারিখ</span>
+              <strong>{date}</strong>
             </div>
-          ))}
-          <div className="co-sum-row"><span>সাবটোটাল</span><span>৳{order.subtotal}</span></div>
-          <div className="co-sum-row">
-            <span>ডেলিভারি চার্জ{order.areaLabel ? ` (${order.areaLabel})` : ''}</span>
-            <span>{order.deliveryCharge === 0 ? <b className="ok">ফ্রি</b> : `৳${order.deliveryCharge}`}</span>
-          </div>
-          {order.savings > 0 && (
-            <div className="co-sum-row co-save"><span>মোট সাশ্রয়</span><span>− ৳{order.savings}</span></div>
           )}
-          <div className="co-sum-row co-total">
-            <span>সর্বমোট (ক্যাশ অন ডেলিভারি)</span><span>৳{order.total}</span>
+          <div>
+            <span>সর্বমোট</span>
+            <strong className="ty-meta-total">{money(order.total)}</strong>
+          </div>
+          <div>
+            <span>পেমেন্ট মাধ্যম</span>
+            <strong>{order.paymentMethod}</strong>
           </div>
         </div>
-        <p><Link href={backHref} className="btn">আরো কিনুন</Link></p>
-      </div>
+
+        <div className="ty-details">
+          <h2>অর্ডারের বিবরণ</h2>
+          <div className="ty-table-head" aria-hidden="true">
+            <span>পণ্য</span><span>মূল্য</span>
+          </div>
+          {order.items.map((it, i) => (
+            <div key={i} className="ty-item-row">
+              <span>
+                <strong>{it.name}</strong>
+                <small>
+                  × {new Intl.NumberFormat('bn-BD').format(it.quantity)}
+                  {it.variant ? ` · ${it.variant}` : ''}
+                </small>
+              </span>
+              <b>{money(it.price * it.quantity)}</b>
+            </div>
+          ))}
+          <div className="ty-total-row">
+            <span>সাবটোটাল</span><span>{money(order.subtotal)}</span>
+          </div>
+          <div className="ty-total-row">
+            <span>ডেলিভারি চার্জ{order.areaLabel ? ` (${order.areaLabel})` : ''}</span>
+            <span>{order.deliveryCharge === 0
+              ? <b className="ty-free">ফ্রি</b> : money(order.deliveryCharge)}</span>
+          </div>
+          {order.savings > 0 && (
+            <div className="ty-total-row ty-savings">
+              <span>মোট সাশ্রয়</span><span>− {money(order.savings)}</span>
+            </div>
+          )}
+          <div className="ty-total-row ty-grand-total">
+            <span>সর্বমোট</span><span>{money(order.total)}</span>
+          </div>
+          <div className="ty-total-row">
+            <span>পেমেন্ট মাধ্যম</span><span>{order.paymentMethod}</span>
+          </div>
+        </div>
+
+        {(order.customerName || order.phone || order.address
+          || order.customFields.length > 0) && (
+          <div className="ty-customer-grid">
+            <div className="ty-customer-box">
+              <h2>কাস্টমারের তথ্য</h2>
+              {order.customerName && <p><strong>{order.customerName}</strong></p>}
+              {order.address && <p>{order.address}</p>}
+              {order.phone && <p>{order.phone}</p>}
+              {order.customFields.map((field, i) => (
+                <p key={i}><span>{field.label}: </span>{field.value}</p>
+              ))}
+            </div>
+            <div className="ty-customer-box">
+              <h2>ডেলিভারি ও পেমেন্ট</h2>
+              <p>{order.areaLabel || 'ডেলিভারি এলাকা নির্বাচিত'}</p>
+              <p>{order.paymentMethod}</p>
+              <p className="ty-pay-note">পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।</p>
+            </div>
+          </div>
+        )}
+
+        {thankYou?.customHtml?.trim() && (
+          <div className="ty-custom-html">
+            <CodeBoxSection data={{ code: thankYou.customHtml }} />
+          </div>
+        )}
+
+        <div className="ty-actions">
+          <Link href={backHref} className="ty-home-btn">হোম পেজে ফিরুন</Link>
+        </div>
+      </section>
     </main>
   );
 }

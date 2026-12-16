@@ -365,6 +365,40 @@ export default function PageSettingsPage({ params }) {
                     thankYou: { ...settings.thankYou, message: e.target.value },
                   })} />
               </div>
+              <label className="check-row" style={{ marginTop: 14 }}>
+                <input type="checkbox" checked={settings.thankYou.contactLineEnabled}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    thankYou: {
+                      ...settings.thankYou,
+                      contactLineEnabled: e.target.checked,
+                    },
+                  })} />
+                যোগাযোগের লাইন দেখান
+              </label>
+              <div className="field">
+                <label>যোগাযোগের লাইন</label>
+                <input value={settings.thankYou.contactLine}
+                  disabled={!settings.thankYou.contactLineEnabled}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    thankYou: { ...settings.thankYou, contactLine: e.target.value },
+                  })} />
+              </div>
+              <div className="field">
+                <label>কাস্টম HTML কোড (ঐচ্ছিক)</label>
+                <textarea rows={7} spellCheck={false}
+                  className="ty-custom-html"
+                  placeholder="<div>আপনার কাস্টম লেখা বা HTML</div>"
+                  value={settings.thankYou.customHtml}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    thankYou: { ...settings.thankYou, customHtml: e.target.value },
+                  })} />
+                <small className="muted">
+                  কোডটি নিরাপদ স্যান্ডবক্সে চলবে; মূল পেজের তথ্যে প্রবেশ করতে পারবে না।
+                </small>
+              </div>
             </div>
           )}
         </div>

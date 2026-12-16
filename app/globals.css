@@ -305,10 +305,161 @@ input:focus, select:focus, textarea:focus {
 .co-sum-row.co-total { border-top: 1px solid #e5e0f2; margin-top: 6px; padding-top: 8px;
   font-size: 18px; font-weight: 800; }
 
-/* ── Phase 10: thank-you page ─────────────────────────────── */
-.thanks-wrap { max-width: 560px; margin: 60px auto; padding: 0 20px; text-align: center; }
-.thanks-icon { font-size: 52px; }
-.thanks-box { text-align: left; margin: 18px 0; }
+/* ── Phase 35: thank-you page (owner screenshot colours) ───── */
+.ty-page {
+  min-height: 100vh; background: #f7f5f8; color: #20242b;
+  padding-bottom: 56px; overflow-x: hidden;
+}
+.ty-hero {
+  position: relative; overflow: hidden; text-align: center;
+  background:
+    radial-gradient(420px 220px at 50% 18%, rgba(255, 213, 79, .34), transparent 68%),
+    linear-gradient(180deg, #f4f4f4 0%, #eeeeee 100%);
+  padding: 52px 18px 92px;
+  border-radius: 0 0 50% 50% / 0 0 34px 34px;
+}
+.ty-confetti {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 1;
+}
+.ty-popper {
+  position: relative; z-index: 2; font-size: 70px; line-height: 1.1;
+  animation: ty-float 3.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(255,200,0,.95))
+    drop-shadow(0 0 40px rgba(255,180,0,.6));
+}
+@keyframes ty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.ty-hero h1 {
+  position: relative; z-index: 2; margin: 8px 0 4px;
+  display: flex; justify-content: center; align-items: center; gap: 14px;
+  color: #07820b; font-size: clamp(38px, 6vw, 58px); line-height: 1.2;
+  font-weight: 800;
+}
+.ty-hero h1 span { font-size: .72em; }
+.ty-message, .ty-contact-line {
+  position: relative; z-index: 2; margin: 8px auto 0; max-width: 900px;
+  color: #252a31; font-size: clamp(23px, 4vw, 38px); line-height: 1.35;
+  font-weight: 750;
+}
+.ty-contact-line { font-size: clamp(21px, 3.6vw, 34px); }
+.ty-contact-line span { color: #07820b; }
+.ty-card {
+  position: relative; z-index: 3; width: min(1040px, calc(100% - 28px));
+  margin: -58px auto 0; background: #fff; border: 1px solid #eee8ef;
+  border-radius: 18px; padding: clamp(20px, 4vw, 42px);
+  box-shadow: 0 22px 55px rgba(55, 42, 66, .10);
+}
+.ty-meta-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  background: #f8f5f8; border: 1px solid #f0eaf0; border-radius: 12px;
+  padding: 20px 8px;
+}
+.ty-meta-grid > div { padding: 2px 20px; border-right: 1px dashed #ddd5de; }
+.ty-meta-grid > div:last-child { border-right: 0; }
+.ty-meta-grid span { display: block; color: #68707c; font-size: 14px; margin-bottom: 3px; }
+.ty-meta-grid strong { color: #343b46; font-size: 17px; overflow-wrap: anywhere; }
+.ty-meta-grid .ty-meta-total { color: #f27616; font-size: 20px; }
+.ty-details {
+  margin-top: 18px; background: #f8f5f8; border: 1px solid #f0eaf0;
+  border-radius: 12px; padding: clamp(18px, 3vw, 30px);
+}
+.ty-details h2, .ty-customer-box h2 {
+  margin: 0 0 16px; color: #20242b; font-size: 24px; line-height: 1.3;
+}
+.ty-table-head, .ty-item-row, .ty-total-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 18px;
+}
+.ty-table-head {
+  color: #68707c; font-size: 14px; font-weight: 700;
+  padding-bottom: 9px; border-bottom: 1px solid #e5dde6;
+}
+.ty-item-row { padding: 13px 0; border-bottom: 1px dashed #ddd5de; }
+.ty-item-row > span { display: grid; gap: 1px; min-width: 0; }
+.ty-item-row strong { font-size: 17px; overflow-wrap: anywhere; }
+.ty-item-row small { color: #68707c; font-size: 14px; }
+.ty-item-row b { white-space: nowrap; }
+.ty-total-row { padding: 9px 0; color: #454c57; }
+.ty-total-row > span:last-child { font-weight: 700; white-space: nowrap; }
+.ty-savings { color: #07820b; font-weight: 700; }
+.ty-grand-total {
+  margin-top: 5px; padding-top: 14px; border-top: 1px solid #e5dde6;
+  color: #20242b; font-size: 20px; font-weight: 800;
+}
+.ty-grand-total > span:last-child { color: #f27616; font-size: 24px; }
+.ty-free { color: #07820b; }
+.ty-customer-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px;
+}
+.ty-customer-box {
+  background: #f8f5f8; border: 1px solid #f0eaf0; border-radius: 12px;
+  padding: clamp(18px, 3vw, 28px);
+}
+.ty-customer-box p { margin: 5px 0; color: #454c57; overflow-wrap: anywhere; }
+.ty-customer-box p span { color: #68707c; font-weight: 650; }
+.ty-customer-box .ty-pay-note { color: #07820b; font-weight: 700; }
+.ty-custom-html {
+  margin-top: 18px; border: 1px solid #eee8ef; border-radius: 12px;
+  padding: 8px 14px; overflow: hidden;
+}
+.ty-actions { text-align: center; padding-top: 28px; }
+.ty-home-btn {
+  display: inline-block; background: #07820b; color: #fff; text-decoration: none;
+  font-size: 18px; font-weight: 800; line-height: 1.3;
+  padding: 14px 34px; border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(7, 130, 11, .24);
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.ty-home-btn:hover {
+  background: #066b09; transform: translateY(-1px);
+  box-shadow: 0 13px 28px rgba(7, 130, 11, .28);
+}
+.ty-empty {
+  width: min(620px, calc(100% - 28px)); margin: 70px auto 0; text-align: center;
+  background: #fff; border: 1px solid #eee8ef; border-radius: 18px;
+  padding: 42px 26px; box-shadow: 0 20px 50px rgba(55, 42, 66, .09);
+}
+.ty-empty-icon { font-size: 54px; }
+.ty-empty h1 { color: #20242b; margin: 8px 0; font-size: clamp(27px, 5vw, 38px); }
+.ty-empty p { color: #68707c; margin: 0 auto 24px; max-width: 460px; }
+@media (max-width: 767px) {
+  /* Phase 36 (owner): mobile order details were oversized and
+     unprofessional — compact, professional type scale. */
+  .ty-page { padding-bottom: 30px; }
+  .ty-hero { padding: 22px 14px 74px; }
+  .ty-popper { font-size: 48px; }
+  .ty-hero h1 { gap: 8px; font-size: 34px; margin-top: 4px; }
+  .ty-message { font-size: 19px; line-height: 1.4; }
+  .ty-contact-line { font-size: 17px; line-height: 1.45; }
+  .ty-card { width: calc(100% - 24px); margin-top: -46px; padding: 14px 12px 20px; border-radius: 14px; }
+  .ty-meta-grid { grid-template-columns: 1fr 1fr; padding: 4px 2px; border-radius: 10px; }
+  .ty-meta-grid > div { padding: 8px 12px; border-right: 0; }
+  .ty-meta-grid > div:nth-child(odd) { border-right: 1px dashed #ddd5de; }
+  .ty-meta-grid span { font-size: 12px; margin-bottom: 1px; }
+  .ty-meta-grid strong { font-size: 14.5px; line-height: 1.35; }
+  .ty-meta-grid .ty-meta-total { font-size: 16px; }
+  .ty-details { margin-top: 12px; padding: 14px; border-radius: 10px; }
+  .ty-details h2, .ty-customer-box h2 { font-size: 17px; margin-bottom: 10px; }
+  .ty-table-head { font-size: 12px; padding-bottom: 7px; }
+  .ty-item-row { padding: 9px 0; gap: 12px; }
+  .ty-item-row strong { font-size: 14.5px; line-height: 1.4; }
+  .ty-item-row small { font-size: 12.5px; }
+  .ty-item-row b { font-size: 14.5px; }
+  .ty-total-row { padding: 6px 0; font-size: 14px; gap: 12px; }
+  .ty-grand-total { font-size: 16px; padding-top: 10px; }
+  .ty-grand-total > span:last-child { font-size: 19px; }
+  .ty-customer-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+  .ty-customer-box { padding: 14px; border-radius: 10px; }
+  .ty-customer-box p { font-size: 14px; line-height: 1.5; margin: 3px 0; }
+  .ty-actions { padding-top: 20px; }
+  .ty-home-btn { width: 100%; font-size: 16px; padding: 13px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ty-popper { animation: none; }
+  .ty-home-btn { transition: none; }
+}
 
 /* ============ Phase 11 — imported templates (salat / watch themes) ============ */
 /* Theme tokens arrive as CSS variables on .tpl-themed (PageShell);
@@ -385,7 +536,7 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 768px) {
   .tpl-sticky-order { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px;
     z-index: 40; text-align: center; padding: 14px; border-radius: 999px;
-    background: var(--tpl-primary); color: #fff; font-weight: 800; font-size: 17px;
+    background: var(--ws-page-theme, var(--tpl-primary, #6d28d9)); color: #fff; font-weight: 800; font-size: 17px;
     text-decoration: none; box-shadow: 0 12px 26px rgba(0,0,0,.28); }
   .tpl-themed { padding-bottom: 78px; }
 }
@@ -840,11 +991,11 @@ input:focus, select:focus, textarea:focus {
 .lp-sec.lp-order-sec { max-width: none; }
 .co2-card {
   --co-theme: #7c3aed;
-  background: #fff; border: 1px solid #ece7f7; border-radius: 20px;
+  background: #fff; border: 1px solid color-mix(in srgb, var(--co-theme) 16%, #fff); border-radius: 20px;
   padding: 24px; margin-bottom: 16px; text-align: left;
-  box-shadow: 0 18px 45px rgba(46,16,101,.10);
+  box-shadow: 0 18px 45px color-mix(in srgb, var(--co-theme) 14%, transparent);
 }
-.co2-title { margin: 0 0 14px; font-size: 20px; font-weight: 800; color: #1f2430; }
+.co2-title { margin: 0 0 14px; font-size: 20px; font-weight: 800; color: var(--co-theme); }
 .co2-title-gap { margin-top: 22px; }
 .co2-products { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
 .co2-pcard {
@@ -939,18 +1090,19 @@ input:focus, select:focus, textarea:focus {
   border-color: var(--co-theme); font-weight: 700;
   background: color-mix(in srgb, var(--co-theme) 6%, #fff);
 }
-.co2-free-progress p { margin: 10px 0 6px; font-weight: 700; color: #15803d; }
-.co2-progress { height: 9px; border-radius: 999px; background: #e7f6ec; overflow: hidden; }
+.co2-free-progress p { margin: 10px 0 6px; font-weight: 700; color: var(--co-theme); }
+.co2-progress { height: 9px; border-radius: 999px; background: color-mix(in srgb, var(--co-theme) 14%, #fff); overflow: hidden; }
 .co2-progress span {
   display: block; height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #22c55e, #15803d);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--co-theme) 72%, #fff), var(--co-theme));
   transition: width .3s ease;
 }
 .co2-free-note { margin: 8px 0 0; }
 .co2-right { position: sticky; top: 16px; }
 .co2-summary {
-  border: 1.5px solid #ece7f7; border-radius: 16px; padding: 16px;
-  background: #fcfbff;
+  border: 1.5px solid color-mix(in srgb, var(--co-theme) 16%, #fff);
+  border-radius: 16px; padding: 16px;
+  background: color-mix(in srgb, var(--co-theme) 4%, #fff);
 }
 .co2-sum-line { display: flex; gap: 10px; align-items: center; padding: 7px 0; }
 .co2-sum-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 9px; flex: none; }
@@ -960,7 +1112,7 @@ input:focus, select:focus, textarea:focus {
   display: flex; justify-content: space-between; gap: 10px; padding: 6px 0;
   border-top: 1px dashed #e7e2f2; margin-top: 6px;
 }
-.co2-sum-row.co2-save { color: #15803d; font-weight: 700; }
+.co2-sum-row.co2-save { color: var(--co-theme); font-weight: 700; }
 .co2-sum-row.co2-total {
   border-top: 2px solid #e7e2f2; margin-top: 8px; padding-top: 12px;
   font-size: 20px; font-weight: 900;
@@ -1006,6 +1158,7 @@ input:focus, select:focus, textarea:focus {
   margin-top: 14px; color: #555; font-size: 13.5px; font-weight: 600;
 }
 .co2-trust span { display: inline-flex; gap: 5px; align-items: center; }
+.co2-trust svg { color: var(--co-theme); }
 .co2-privacy { text-align: center; color: #888; font-size: 13px; margin: 8px 0 0; }
 .co2-state { font-weight: 700; color: #b91c1c; }
 .co2-sticky { display: none; }
@@ -1037,13 +1190,59 @@ input:focus, select:focus, textarea:focus {
   margin-right: auto;
 }
 .ws-design-checkout .wrap { max-width: 100% !important; }
+/* Phase 36 — section main/background colour must actually win.
+   Root causes fixed: button-style/animation rules out-specified
+   the old .ws-sec-color rules, WhatsApp green was !important, and
+   a design section's own opaque background hid the wrapper bg. */
 .ws-sec-color h1, .ws-sec-color h2, .ws-sec-color h3 { color: var(--ws-section-color); }
-.ws-sec-color .btn, .ws-sec-color .lp-cta, .ws-sec-color .tpl-cta {
-  background: var(--ws-section-color);
+.page-shell .ws-sec-color .btn,
+.page-shell .ws-sec-color .btn.order-cta,
+.page-shell .ws-sec-color .lp-cta.order-cta,
+.page-shell .ws-sec-color .lp-cta,
+.page-shell .ws-sec-color .tpl-cta,
+.page-shell .ws-sec-color .big-order-btn,
+.page-shell .ws-sec-color .tpl-badge,
+.page-shell .ws-sec-color .tpl-free-banner,
+.page-shell .ws-sec-color .ben-check-ico,
+.page-shell .ws-sec-color .ps-ok,
+.page-shell .ws-sec-color .gal-dot.active,
+.page-shell .ws-sec-color .cd-box {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--ws-section-color) 82%, #fff),
+    var(--ws-section-color));
+  border-color: var(--ws-section-color);
 }
+.ws-sec-color .contact-wa, .ws-sec-color .contact-call {
+  background: var(--ws-section-color) !important;
+}
+.page-shell.btn-style-outline .ws-sec-color .order-cta {
+  background: color-mix(in srgb, var(--ws-section-color) 10%, #fff);
+  color: var(--ws-section-color) !important;
+  border-color: var(--ws-section-color);
+}
+.ws-sec-color .ben-trust-ico, .ws-sec-color .ben-ico,
+.ws-sec-color .lp-trust-ico, .ws-sec-color .lp-feat-ico,
+.ws-sec-color .copt-title .lp-ico { color: var(--ws-section-color); }
+.ws-sec-color .copt-pill { border-color: var(--ws-section-color); }
+.ws-sec-bg { background-color: var(--ws-sec-bg); }
+.ws-sec-bg > section { background-color: var(--ws-sec-bg) !important; }
+.ws-sec-bg .ws-design-sec > div > :first-child {
+  background-color: var(--ws-sec-bg) !important;
+  background-image: none !important;
+}
+.ws-sec-color .tpl-offer b, .ws-sec-color .lp-offer-price b { color: var(--ws-section-color); }
+.ws-sec-color .review-stars { color: var(--ws-section-color); }
+.ws-checkout-sec > h2, .lp-order-sec > h2 { color: var(--co-theme, inherit); }
 @media (max-width: 640px) {
   /* Full width, but never edge-to-edge: Elementor-style side
      breathing room for every section, checkout included. */
   .page-shell { width: 100%; padding-left: 14px; padding-right: 14px; --ws-section-pad-x: 0px; }
   .lp-sec { padding-left: 0; padding-right: 0; }
+}
+
+/* Phase 36: sticky order button is mobile-only — .order-cta's
+   inline-flex out-specified the old display:none on desktop. */
+.page-shell .tpl-sticky-order { display: none; }
+@media (max-width: 768px) {
+  .page-shell .tpl-sticky-order { display: flex; }
 }

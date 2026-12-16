@@ -342,7 +342,7 @@ function DesignFieldsEditor({ data, onChange, excludeField = null, hideColor = f
 // colour / font size / weight / alignment / background. Styles are
 // stored in section.data.styles[fieldKey] and render identically on
 // the storefront and in the preview.
-function StyleControls({ style, isImage, onChange }) {
+function StyleControls({ style, isImage, onChange, hideColors = false }) {
   const st = style || {};
   const set = (patch) => {
     const next = { ...st, ...patch };
@@ -400,8 +400,8 @@ function StyleControls({ style, isImage, onChange }) {
   );
   return (
     <div className="sec-fields">
-      {!isImage && colorRow('লেখার কালার', 'color', '#111111')}
-      {colorRow('ব্যাকগ্রাউন্ড কালার', 'bg', '#ffffff')}
+      {!hideColors && !isImage && colorRow('লেখার কালার', 'color', '#111111')}
+      {!hideColors && colorRow('ব্যাকগ্রাউন্ড কালার', 'bg', '#ffffff')}
       {!isImage && (
         <>
           {sizeRow('ফন্ট সাইজ — ডেস্কটপ', 'fontSize')}
@@ -551,6 +551,10 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
   onClose, panelRef }) {
   const isDesign = section.type === 'design';
   const design = isDesign ? getDesign(section.data?.designId) : null;
+  // Phase 36 (owner): checkout colour is Settings-only
+  // (চেকআউট → স্টাইল থিম কালার) — no colour controls for the
+  // checkout section in the editor panel at all.
+  const isCheckout = section.type === 'orderForm' || design?.category === 'checkout';
   const designField = design?.fields.find((f) => f.key === fieldKey) || null;
   const label = designField?.label || FIELD_LABELS[fieldKey] || fieldKey || 'সেকশন';
   const isImage = designField?.kind === 'image'
@@ -685,11 +689,13 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
         </div>
       ) : (
         <div className="element-panel-body">
-          <SectionColorControls section={section} design={design}
-            onBgChange={onSectionBgChange} onColorChange={onSectionColorChange} />
+          {!isCheckout && (
+            <SectionColorControls section={section} design={design}
+              onBgChange={onSectionBgChange} onColorChange={onSectionColorChange} />
+          )}
           {fieldKey && (
             <StyleControls style={section.data?.styles?.[fieldKey]}
-              isImage={isImage} onChange={onStyleChange} />
+              isImage={isImage} onChange={onStyleChange} hideColors={isCheckout} />
           )}
         </div>
       )}
@@ -1275,7 +1281,21 @@ export default function EditPage({ params }) {
                width / font / button) + a compact jump list. The
                Navigator List in the canvas does the same jump. */
             <>
-              <PageDesignCard design={design} onChange={setDesign} />
+              <PageDesignCard design={design} onChange={(next) => {
+                // Phase 36 (owner): changing the page theme colour
+                // recolours the WHOLE page — clear per-section
+                // colour overrides so nothing stays on the old theme.
+                if (next.themeColor !== design.themeColor) {
+                  setSections((prev) => prev.map((x) => {
+                    if (x.type === 'design') {
+                      return x.data?.color ? { ...x, data: { ...x.data, color: '' } } : x;
+                    }
+                    if (!x.color) return x;
+                    const copy = { ...x }; delete copy.color; return copy;
+                  }));
+                }
+                setDesign(next);
+              }} />
               <div className="settings-group ws-section-jump">
                 <h2 className="section-title">সেকশনসমূহ</h2>
                 {sections.map((s, i) => (

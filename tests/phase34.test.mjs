@@ -69,7 +69,7 @@ test('phase34 panel: only the selected section, design card when none', () => {
     assert.ok(editor.includes(k), `editor ${k}`);
   }
   // Nothing selected: page design card + jump list + clear button.
-  assert.ok(editor.includes('<PageDesignCard design={design} onChange={setDesign} />'),
+  assert.ok(editor.includes('<PageDesignCard design={design} onChange={(next) => {'),
     'design card when nothing selected');
   assert.ok(editor.includes('ws-section-jump'), 'compact jump list');
   assert.ok(editor.includes('editor-design-btn'), 'পেজের ডিজাইন button in top bar');

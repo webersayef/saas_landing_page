@@ -28,7 +28,7 @@ export default function PageShell({ templateId, shopName, design, children }) {
     // mobile order button.
     const isDesignTpl = String(templateId || '').startsWith('tpl-');
     return (
-      <main className={designClasses} style={{ fontFamily: font.family, '--ws-page-width': `${d.pageWidth}px` }}>
+      <main className={designClasses} style={{ fontFamily: font.family, '--ws-page-width': `${d.pageWidth}px`, ...(d.themeColor ? { '--ws-page-theme': d.themeColor, '--tpl-primary': d.themeColor } : {}) }}>
         {fontLink}
         {children}
         {!isDesignTpl && (
@@ -45,13 +45,15 @@ export default function PageShell({ templateId, shopName, design, children }) {
     );
   }
   const vars = {
-    '--tpl-primary': theme.primary,
-    '--tpl-accent': theme.accent,
-    '--tpl-price': theme.price,
+    // Phase 36: page theme colour recolours themed templates too.
+    ...(d.themeColor ? { '--ws-page-theme': d.themeColor } : {}),
+    '--tpl-primary': d.themeColor || theme.primary,
+    '--tpl-accent': d.themeColor || theme.accent,
+    '--tpl-price': d.themeColor || theme.price,
     '--tpl-soft': theme.soft,
     '--tpl-problem-bg': theme.problemBg,
     '--tpl-solution-bg': theme.solutionBg,
-    '--tpl-gold': theme.gold,
+    '--tpl-gold': d.themeColor || theme.gold,
     // Phase 16: whole-page tokens — the theme paints the entire
     // page background/text/cards, not just buttons.
     '--tpl-bg': theme.bg,

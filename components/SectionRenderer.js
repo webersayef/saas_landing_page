@@ -65,6 +65,16 @@ function SectionBody({ section, page, product, products, capture, delivery, them
   };
   // Phase 29: an owner-set link (General tab) makes the text
   // clickable; without one the node renders exactly as before.
+  // Phase 36: a button label's field style (bg/colour) belongs on
+  // the BUTTON itself, not the text span inside it — otherwise
+  // changing the button background only painted behind the text.
+  const btnFp = (key) => {
+    const st = fieldStyleObject(d.styles?.[key]);
+    // An explicit button background must beat the button-style /
+    // gradient-animation background-image painting over it.
+    if (st.backgroundColor) st.backgroundImage = 'none';
+    return Object.keys(st).length ? { style: st } : {};
+  };
   const L = (key, node) => {
     const href = cleanFieldLink(d.links?.[key]);
     return href ? <a className="ws-text-link" href={href}>{node}</a> : node;
@@ -89,7 +99,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
               <div className="lp-hero-img" style={d.styles?.imageUrl?.imageWidth || d.styles?.imageUrl?.imageHeight || d.styles?.imageUrl?.imageScale ? { maxWidth: 'none' } : undefined}><img src={image} alt="" {...fp('imageUrl')} /></div>
             )}
             <p className="lp-cta-row">
-              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
+              <a href="#order" className="lp-cta order-cta" {...btnFp('ctaText')}><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
             </p>
           </section>
         );
@@ -100,7 +110,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           {L('headline', <h1 {...fp('headline', { fontSize: 32, lineHeight: 1.3 })}>{stripEmoji(d.headline || product?.name || '')}</h1>)}
           {sub && L('subtext', <p {...fp('subtext', { fontSize: 18 })}>{sub}</p>)}
           {image && L('imageUrl', <img src={image} alt="" {...fp('imageUrl', { maxWidth: '100%', borderRadius: 14 })} />)}
-          <p><a href="#order" className="btn order-cta" style={{ fontSize: 18 }}><IconCart size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
+          <p><a href="#order" className="btn order-cta" style={{ fontSize: 18, ...fieldStyleObject(d.styles?.ctaText), ...(d.styles?.ctaText?.bg ? { backgroundImage: 'none' } : {}) }}><IconCart size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     }
@@ -315,7 +325,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           <section className="lp-sec lp-center lp-cta-sec">
             {d.headline && L('headline', <h2 className="lp-h2 lp-closing" {...fp('headline')}>{d.headline}</h2>)}
             <p className="lp-cta-row">
-              <a href="#order" className="lp-cta order-cta"><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
+              <a href="#order" className="lp-cta order-cta" {...btnFp('ctaText')}><IconCart size={22} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a>
             </p>
           </section>
         );
@@ -323,7 +333,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       return (
         <section style={{ ...wrap, textAlign: 'center' }} className="cta-banner">
           {d.headline && L('headline', <h2 {...fp('headline', { lineHeight: 1.4 })}>{d.headline}</h2>)}
-          <p><a href="#order" className="btn tpl-cta order-cta"><IconBag size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
+          <p><a href="#order" className="btn tpl-cta order-cta" {...btnFp('ctaText')}><IconBag size={20} /><span {...fp('ctaText')}>{d.ctaText || 'অর্ডার করুন'}</span></a></p>
         </section>
       );
     case 'contact': {
@@ -336,12 +346,12 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             {L('title', <h2 className="lp-h2" {...fp('title')}>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>)}
             <div className="lp-contact-btns">
               {waDigits && (
-                <a className="lp-contact-btn lp-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
+                <a className="lp-contact-btn lp-wa" {...btnFp('whatsappText')} href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
                   <IconChat size={20} /><span {...fp('whatsappText')}>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
                 </a>
               )}
               {phone && (
-                <a className="lp-contact-btn lp-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
+                <a className="lp-contact-btn lp-call" {...btnFp('callText')} href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
                   <IconPhone size={20} /><span {...fp('callText')}>{d.callText || 'সরাসরি ফোন করুন'}</span>
                 </a>
               )}
@@ -354,12 +364,12 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           {L('title', <h2 {...fp('title')}>{d.title || 'যেকোনো প্রয়োজনে যোগাযোগ করুন:'}</h2>)}
           <div className="contact-btns">
             {waDigits && (
-              <a className="btn contact-wa" href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
+              <a className="btn contact-wa" {...btnFp('whatsappText')} href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
                 <IconChat size={20} /><span {...fp('whatsappText')}>{d.whatsappText || 'WhatsApp-এ মেসেজ করুন'}</span>
               </a>
             )}
             {phone && (
-              <a className="btn contact-call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
+              <a className="btn contact-call" {...btnFp('callText')} href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
                 <IconPhone size={20} /><span {...fp('callText')}>{d.callText || 'সরাসরি ফোন করুন'}</span>
               </a>
             )}
@@ -416,9 +426,13 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       const themeColor = cleanPageDesign(page?.design).themeColor;
       if (design.category === 'checkout') {
         const sellable = applyProductOptions(products || (product ? [product] : []), pageSettings);
+        // Phase 36 (owner): checkout colour lives ONLY in
+        // Settings → চেকআউট → স্টাইল. The design heading above the
+        // form follows that same theme, never page/section colour.
+        const checkoutTheme = pageSettings.checkoutStyle.themeColor;
         return (
           <section id="order">
-            <DesignSection data={d} uid={uid} themeColor={themeColor} annotate={edit} />
+            <DesignSection data={{ ...d, color: '' }} uid={uid} themeColor={checkoutTheme} annotate={edit} />
             <div style={{ maxWidth: '100%', margin: '0 auto', padding: '0 var(--ws-section-pad-x, 20px) 30px' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
                 products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
@@ -432,7 +446,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       const sellable = applyProductOptions(products || (product ? [product] : []), pageSettings);
       if (themed) {
         return (
-          <section className="lp-sec lp-order-sec" id="order">
+          <section className="lp-sec lp-order-sec" id="order" style={{ '--co-theme': pageSettings.checkoutStyle.themeColor }}>
             {L('title', <h2 className="lp-h2 lp-center" {...fp('title')}>{d.title}</h2>)}
             <div className="lp-checkout">
               <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
@@ -442,7 +456,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         );
       }
       return (
-        <section style={wrap} id="order">
+        <section style={{ ...wrap, '--co-theme': pageSettings.checkoutStyle.themeColor }} id="order" className="ws-checkout-sec">
           {L('title', <h2 {...fp('title')}>{d.title}</h2>)}
           {sellable.length === 1 && (
             <p style={{ fontSize: 18 }}>
@@ -466,14 +480,22 @@ function SectionBody({ section, page, product, products, capture, delivery, them
 // type identically on storefront and in the editor preview.
 export default function SectionRenderer(props) {
   const bg = cleanSectionBg(props.section?.bg);
-  const color = props.section?.type === 'design'
-    ? '' : cleanSectionColor(props.section?.color);
+  const isDesign = props.section?.type === 'design';
+  const isCheckout = props.section?.type === 'orderForm'
+    || (isDesign && getDesign(props.section?.data?.designId)?.category === 'checkout');
+  // Phase 36: classic/code sections follow the page theme colour
+  // too (whole imported page recolours), a section's own colour
+  // wins, and checkout never takes section/page colour — its
+  // Settings theme is the single source.
+  const pageTheme = cleanPageDesign(props.page?.design).themeColor;
+  const color = isDesign || isCheckout
+    ? '' : (cleanSectionColor(props.section?.color) || pageTheme);
   const body = <SectionBody {...props} />;
   if ((!bg && !color) || props.section?.hidden) return body;
   return (
-    <div className={`ws-sec-bg${color ? ' ws-sec-color' : ''}`}
+    <div className={`${bg ? 'ws-sec-bg' : ''}${color ? ' ws-sec-color' : ''}`.trim()}
       style={{
-        ...(bg ? { backgroundColor: bg } : {}),
+        ...(bg ? { backgroundColor: bg, '--ws-sec-bg': bg } : {}),
         ...(color ? { '--ws-section-color': color } : {}),
       }}>{body}</div>
   );
