@@ -7,7 +7,7 @@
 import { notFound } from 'next/navigation';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
-import { buildSections, getTheme, TEMPLATES } from '@/lib/templates';
+import { buildSections, getTheme, templateDesignDefaults, TEMPLATES } from '@/lib/templates';
 import { visibleSections } from '@/lib/page-sections';
 import { publicProduct } from '@/lib/products';
 import { getPageDelivery } from '@/lib/checkout';
@@ -30,16 +30,17 @@ export default async function TemplatePreview({ params }) {
   if (!template) notFound();
   const demo = getPreviewData(templateId);
   const product = demo.product;
-  const page = { slug: `preview-${templateId}`, title: template.name, templateId };
+  // Phase 37: preview checkout theme = the template's own accent,
+  // exactly what an imported page starts with.
+  const page = {
+    slug: `preview-${templateId}`, title: template.name, templateId,
+    design: templateDesignDefaults(templateId),
+  };
   const delivery = getPageDelivery({ delivery: demo.delivery });
   const capture = { enabled: false, delaySeconds: 30 };
   return (
     <>
-      <div className="preview-banner">
-        <b>টেমপ্লেট প্রিভিউ</b> — “{template.name}” ডেমো প্রোডাক্ট দিয়ে সাজানো।
-        এটি আসল শপ নয়, এখান থেকে অর্ডার করা যাবে না।
-      </div>
-      <PageShell templateId={templateId} shopName={demo.shopName}>
+      <PageShell templateId={templateId} shopName={demo.shopName} design={page.design}>
         {visibleSections(buildSections(templateId, product)).map((section, i) => (
           <SectionRenderer key={i} index={i} section={section} page={page} product={product}
             products={[publicProduct(product)]} capture={capture} delivery={delivery}

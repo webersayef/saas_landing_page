@@ -34,6 +34,7 @@ import { isEditorDirty, canPublish } from '@/lib/editor-publish';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
 import { cleanPageDesign } from '@/lib/page-design';
+import { cleanPageSettings } from '@/lib/page-settings';
 import { copiedStyleFor, applyCopiedStyle, clearElementField } from '@/lib/section-styles';
 import PageDesignCard from '@/components/PageDesignCard';
 import MediaPicker from '@/components/MediaPicker';
@@ -547,6 +548,7 @@ function SectionColorControls({ section, design, onBgChange, onColorChange }) {
 function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab, setPanelTab,
   onFieldChange, onStyleChange, onLinkChange, onSectionBgChange,
   onSectionColorChange, onSectionDataChange, onClassicFieldChange,
+  checkoutHeader, onCheckoutHeaderChange,
   onMoveSection, onToggleHidden, onDeleteSection, onDragStart, onDragEnd,
   onClose, panelRef }) {
   const isDesign = section.type === 'design';
@@ -582,9 +584,15 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
   const classicRest = isDesign ? [] : Object.entries(section.data || {})
     .filter(([key, value]) => key !== fieldKey
       && key !== 'styles' && key !== 'links'
+      // Phase 37: orderForm title is superseded by the checkout
+      // header band (edited below) — never show a dead field.
+      && !(section.type === 'orderForm' && key === 'title')
       && !(section.type === 'codeBox'
         && ['html', 'css', 'js'].includes(key) && !String(value || '').trim()));
-  const designRest = isDesign && design ? design.fields.filter((f) => f.key !== fieldKey
+  // Phase 37: a design checkout's own fields are dead too — the
+  // template's built-in checkout no longer renders; only our
+  // checkout + header band controls remain.
+  const designRest = isDesign && design && !isCheckout ? design.fields.filter((f) => f.key !== fieldKey
     && !(sliderImageFields.some((x) => x.key === fieldKey) && f.kind === 'image')) : [];
   const hasRest = isDesign ? designRest.length > 0 : classicRest.length > 0;
   return (
@@ -629,7 +637,36 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
       </div>
       {panelTab === 'content' ? (
         <div className="element-panel-body" data-panel-content>
-          {fieldKey && isDesign && designField ? (
+          {isCheckout && checkoutHeader && onCheckoutHeaderChange && (
+            <div className="sec-fields">
+              <label className="check-row">
+                <input type="checkbox" checked={checkoutHeader.enabled}
+                  onChange={(e) => onCheckoutHeaderChange({
+                    ...checkoutHeader, enabled: e.target.checked,
+                  })} />
+                চেকআউট বক্সের উপরে হেডার ব্যান্ড দেখান
+              </label>
+              {checkoutHeader.enabled && (
+                <>
+                  <div className="field">
+                    <label>হেডারের শিরোনাম</label>
+                    <input value={checkoutHeader.title}
+                      onChange={(e) => onCheckoutHeaderChange({
+                        ...checkoutHeader, title: e.target.value,
+                      })} />
+                  </div>
+                  <div className="field">
+                    <label>হেডারের ছোট লাইন</label>
+                    <input value={checkoutHeader.subtitle}
+                      onChange={(e) => onCheckoutHeaderChange({
+                        ...checkoutHeader, subtitle: e.target.value,
+                      })} />
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          {fieldKey && isDesign && designField && !isCheckout ? (
             designField.kind === 'image' && sliderImageFields.length ? (
               <GalleryField label="স্লাইডারের ছবিসমূহ"
                 values={sliderImageFields.map((f) => section.data.fields?.[f.key] ?? f.default)}
@@ -652,7 +689,7 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
                 )}
               </div>
             )
-          ) : fieldKey ? (
+          ) : fieldKey && !(isCheckout && (isDesign || fieldKey === 'title')) ? (
             <div className="sec-fields">
               <FieldEditor sectionType={section.type} fieldKey={fieldKey}
                 value={section.data?.[fieldKey]}
@@ -1265,6 +1302,14 @@ export default function EditPage({ params }) {
               onSectionColorChange={setSectionColor}
               onSectionDataChange={(data) => setSections((prev) => setSectionData(prev, selection.sec, data))}
               onClassicFieldChange={(key, v) => updateField(selection.sec, key, v)}
+              checkoutHeader={cleanPageSettings(design.pageSettings).checkoutHeader}
+              onCheckoutHeaderChange={(checkoutHeader) => setDesign((prev) => ({
+                ...prev,
+                pageSettings: {
+                  ...cleanPageSettings(prev.pageSettings),
+                  checkoutHeader,
+                },
+              }))}
               onMoveSection={(dir) => {
                 const j = selection.sec + dir;
                 if (j < 0 || j >= sections.length) return;

@@ -2783,3 +2783,70 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   computed colour মাপা), store.json md5 restore মিলেছে
   (70e58a911cb90bc2e197d1d9fee701da)। Push হয়নি — Phase 35-এর
   সঙ্গে একসাথে যাবে।
+
+## Phase 37 — চেকআউট হেডার ব্যান্ড + একটাই চেকআউট + প্রিভিউ ছবি ফিক্স + hover-scroll কার্ড + compact sidebar (2026-12-16, local only)
+- চেকআউট হেডার ব্যান্ড: সব চেকআউটের (classic/design/library) বক্সের
+  ভিতরে উপরে গাঢ় থিম-রঙের ব্যান্ড — সাদা বোল্ড "অর্ডার করতে নিচের
+  ফর্মটি পূরণ করুন" + ছোট লাইন "ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে
+  মূল্য পরিশোধ করুন" (মালিকের স্ক্রিনশট)। ডিফল্ট ON; Settings →
+  চেকআউট → স্টাইল (লাইভ ব্যান্ড প্রিভিউসহ) ও এডিটরের চেকআউট
+  প্যানেল — দুই জায়গাতেই on/off + দুই লেখা এডিট। ব্যান্ডের রঙ
+  চেকআউট থিম থেকেই (গাঢ় শেড)। Classic চেকআউটের বক্সের বাইরের
+  পুরনো শিরোনাম বাদ (duplicate হতো); এডিটরে মৃত title/ডিজাইন-
+  চেকআউট ফিল্ড আর দেখায় না। design.pageSettings jsonb — SQL লাগবে না।
+- টেমপ্লেটের নিজের checkout বাদ: ডিজাইন checkout সেকশন আর তার
+  ভুয়া ফর্ম রেন্ডার করে না — প্রিভিউ/ইম্পোর্টে শুধু আমাদের
+  চেকআউট (আগে দুটো দেখাত)। প্রিভিউতে চেকআউট থিম = ওই ল্যান্ডিং
+  পেজের accent; ইম্পোর্ট করা নতুন পেজও পেজ+চেকআউট থিম ওই
+  accent-এই শুরু হয় (templateDesignDefaults)।
+- প্রিভিউ ছবি না-দেখার কারণ: renderDesign অন্ধভাবে
+  /template-assets/ → /api/img/template-assets/ বদলাত, কিন্তু
+  প্রোডাক্ট-বাঁধা ছবির পথ আগে থেকেই /api/img/... ছিল — ফলে
+  /api/img/api/img/... 404। এখন doubled prefix collapse + শুধু
+  bare পথ rewrite। প্রিভিউতে সব ছবি লোড যাচাই (scroll-এ ৯/৯,
+  ১৫/১৫ ইত্যাদি)।
+- Hover-scroll টেমপ্লেট কার্ড (webersayaf.com পোর্টফোলিও স্টাইল):
+  ৬ টেমপ্লেটের thumbnail এখন পুরো পেজের full-page screenshot
+  (320px চওড়া, ~৫১০০-৬১০০px লম্বা, public/template-thumbs +
+  lib/images-data.js-এ pack)। টেমপ্লেট picker ও funnelbd.com
+  হোমপেজ — hover-এ পুরো পেজ ধীরে নিচে scroll (9s ease-in-out,
+  ঠিক নিচের কিনারায় থামে: picker-এ container-unit হিসাব,
+  হোমপেজে frame-height হিসাব), ছাড়লে ফিরে আসে; touch-এ
+  hover নেই বলে tap নিরাপদ, reduced-motion-এ বন্ধ। হোমপেজ
+  কার্ডে ক্লিক → প্রিভিউ নতুন ট্যাবে।
+- Sidebar footer compact (মালিকের সংযোজন): বড় stacked user
+  ব্লক বাদ — এক সারিতে ছোট avatar + নাম/ইমেইল (tiny) + logout
+  আইকন, নিচে এক লাইনে tiny ওয়ালেট ব্যালেন্স · মাসিক খরচ
+  (ওয়ালেটে লিংক) + সাপোর্ট আইকন-লিংক। Footer উচ্চতা মাপা
+  ৭৩px (আগে ~২৩০px)। Collapsed rail-এ avatar+logout আইকনই।
+- টেস্ট 279/279 (আগের 273 + নতুন phase37 ৬টি), production build
+  সবুজ, স্ক্রিনশট phase37-* (checkout ডেস্কটপ/মোবাইল, একটাই
+  চেকআউট থিম-ম্যাচ, প্রিভিউ ছবি, hover হোমপেজ/picker — headed
+  Chrome-এ transform মাপা, sidebar compact — চোখে যাচাই),
+  store.json md5 অপরিবর্তিত। Push হয়নি।
+- Quantity stepper প্রিমিয়াম ডিজাইন (মালিকের কারেকশন, Phase 37-এর
+  সঙ্গেই): ফ্যাকাশে ফ্ল্যাট +/- বাদ — থিম-টিন্ট pill ট্র্যাকের ভিতরে
+  সলিড থিম-গ্রেডিয়েন্ট গোল বাটন (সাদা চিহ্ন, নরম glow ছায়া),
+  44px tap target, hover-এ হালকা lift, চাপে scale-down press feel,
+  qty সংখ্যা বদলালে ছোট pop অ্যানিমেশন, disabled (qty=1-এ −)
+  ধূসর ফ্ল্যাট। চেকআউট থিম কালার বদলালে stepper-ও বদলায়
+  (--co-theme); legacy .co-stepper ও tpl-themed ভ্যারিয়েন্টেও
+  একই ডিজাইন। Logic অপরিবর্তিত। স্ক্রিনশট phase37-qty-*
+  (desktop/mobile close-up + full checkout — চোখে যাচাই)।
+- Quantity stepper কারেকশন ২ (মালিকের কথা): কালারফুল থিম-গ্রেডিয়েন্ট
+  বাদ — ছোট +/- বাটন সাদা ব্যাকগ্রাউন্ড, কালো চিহ্ন, নিচে হালকা
+  নরম শ্যাডো, হালকা ধূসর pill ট্র্যাক। থিম কালারের সঙ্গে বদলায় না;
+  সব চেকআউটে (co2/legacy/tpl-themed) হুবহু একই সাদা-কালো ডিজাইন।
+  44px tap target, press feel, qty pop অ্যানিমেশন আগের মতোই;
+  disabled − হালকা ধূসর চিহ্ন। Logic অপরিবর্তিত। স্ক্রিনশট
+  phase37-qty2-desktop/mobile close-up (চোখে যাচাই)।
+- মালিকের ছোট কারেকশন (Phase 37-এর সঙ্গেই, local only):
+  ল্যান্ডিং পেজ ১-৬ কার্ডের নিচের সাবটাইটেল লাইন ("সম্পূর্ণ তৈরি
+  ডিজাইন — ইম্পোর্ট করে প্রতিটা সেকশন এডিট করুন।") বাদ — ডিজাইন
+  টেমপ্লেটে description আর নেই, picker ও হোমপেজ কার্ডে description
+  থাকলেই শুধু রেন্ডার হয় (খালি ফাঁক নেই)। টেমপ্লেট প্রিভিউর উপরের
+  ডেমো ব্যানার ("টেমপ্লেট প্রিভিউ … অর্ডার করা যাবে না") বাদ, সঙ্গে
+  মৃত .preview-banner CSS-ও। প্রিভিউ চেকআউটে নতুন সাদা-কালো qty
+  stepper যাচাই (computed: সাদা bg, কালো চিহ্ন, হালকা শ্যাডো;
+  স্ক্রিনশট phase37-qty-preview.png + phase37-cards-nosubtitle.png
+  চোখে যাচাই)। টেস্ট 280/280, build সবুজ, store.json md5 অপরিবর্তিত।

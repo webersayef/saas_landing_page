@@ -12,7 +12,7 @@ import {
 import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
 import { cleanProductInput } from '@/lib/products';
 import { cleanDeliveryInput } from '@/lib/checkout';
-import { buildSections, uniqueSlug, slugify } from '@/lib/templates';
+import { buildSections, templateDesignDefaults, uniqueSlug, slugify } from '@/lib/templates';
 import { RESERVED_SUBDOMAINS } from '@/lib/subdomain';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
@@ -138,7 +138,13 @@ async function postHandler(req, { params }) {
       templateId: body.templateId || 'classic-sales',
       productId: product?.id || null,
       productIds, delivery,
-      design: body.design !== undefined ? cleanPageDesign(body.design) : null,
+      // Phase 37: imported design templates start with page +
+      // checkout theme in the template's accent (preview match).
+      design: body.design !== undefined
+        ? cleanPageDesign(body.design)
+        : (templateDesignDefaults(body.templateId || 'classic-sales')
+          ? cleanPageDesign(templateDesignDefaults(body.templateId || 'classic-sales'))
+          : null),
       sections: buildSections(body.templateId || 'classic-sales', firstProduct),
     });
     return J({ page });

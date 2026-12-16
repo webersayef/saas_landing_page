@@ -239,7 +239,7 @@ export default function NewPagePage() {
                 </div>
                 <div className="tpl-body">
                   <h3>{t.name}</h3>
-                  <p>{t.description}</p>
+                  {t.description && <p>{t.description}</p>}
                 </div>
                 <button type="button" aria-pressed={isSel}
                   className={`tpl-select-btn${isSel ? ' on' : ''}`}

@@ -418,35 +418,46 @@ export default function DashboardNav({
           ))}
         </nav>
 
+        {/* Phase 37 (owner): compact footer — one small user row +
+            one tiny wallet line; the old stacked block ate too
+            much sidebar space. Support = icon links only. */}
         <div className="sb-footer">
-          <div className="sb-shop">
-            <div className="sb-shop-name">{shopName || 'আমার শপ'}</div>
-            {email && <div className="sb-shop-email">{email}</div>}
-            <div className="sb-wallet-line">
-              <span>ওয়ালেট ব্যালেন্স</span>
+          <div className="sb-user-row">
+            <span className="sb-avatar" aria-hidden="true">
+              {(shopName || 'আ').trim().charAt(0)}
+            </span>
+            <span className="sb-user-text">
+              <span className="sb-shop-name">{shopName || 'আমার শপ'}</span>
+              {email && <span className="sb-shop-email">{email}</span>}
+            </span>
+            <LogoutButton collapsed={collapsed} compact />
+          </div>
+          <div className="sb-wallet-line">
+            <Link href="/dashboard/wallet" className="sb-wallet-link"
+              title="ওয়ালেট ব্যালেন্স · মাসিক খরচ">
+              <IconWallet size={13} className="ico" />
               <b>৳{Number(walletBalance || 0).toLocaleString('bn-BD')}</b>
-            </div>
-            <div className="sb-wallet-line">
-              <span>মাসিক খরচ</span>
-              <b>৳{Number(monthlyPrice || 0).toLocaleString('bn-BD')}</b>
-            </div>
+              <span className="sb-wallet-sep">·</span>
+              <span>মাসিক ৳{Number(monthlyPrice || 0).toLocaleString('bn-BD')}</span>
+            </Link>
             {(supportPhone || supportWhatsApp) && (
-              <div className="sb-support">
-                <div className="sb-support-title">সাপোর্ট</div>
+              <span className="sb-support-icons">
                 {supportPhone && (
-                  <a href={`tel:${supportPhone}`}>
-                    <IconPhone size={15} className="ico" /> {supportPhone}
+                  <a href={`tel:${supportPhone}`} title={`সাপোর্ট: ${supportPhone}`}
+                    aria-label={`সাপোর্টে কল করুন ${supportPhone}`}>
+                    <IconPhone size={13} className="ico" />
                   </a>
                 )}
                 {supportWhatsApp && (
-                  <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer">
-                    <IconChat size={15} className="ico" /> WhatsApp: {supportWhatsApp}
+                  <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer"
+                    title={`WhatsApp: ${supportWhatsApp}`}
+                    aria-label={`WhatsApp সাপোর্ট ${supportWhatsApp}`}>
+                    <IconChat size={13} className="ico" />
                   </a>
                 )}
-              </div>
+              </span>
             )}
           </div>
-          <LogoutButton collapsed={collapsed} />
         </div>
       </aside>
       <main className={`dash-main${isEditor ? ' dash-main-editor' : ''}`}>{children}</main>

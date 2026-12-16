@@ -341,6 +341,46 @@ export default function PageSettingsPage({ params }) {
                   })} />
                 মোবাইলে নিচে sticky অর্ডার বাটন দেখান
               </label>
+
+              {/* Phase 37: checkout header band inside the box. */}
+              <h2 className="section-title" style={{ marginTop: 26 }}>চেকআউটের হেডার ব্যান্ড</h2>
+              <label className="check-row">
+                <input type="checkbox" checked={settings.checkoutHeader.enabled}
+                  onChange={(e) => setSettings({
+                    ...settings,
+                    checkoutHeader: { ...settings.checkoutHeader, enabled: e.target.checked },
+                  })} />
+                চেকআউট বক্সের উপরে হেডার ব্যান্ড দেখান
+              </label>
+              {settings.checkoutHeader.enabled && (
+                <>
+                  <div className="co-head-preview"
+                    style={{ '--co-theme': settings.checkoutStyle.themeColor }}>
+                    <div className="co2-head">
+                      <h3 className="co2-head-title">{settings.checkoutHeader.title}</h3>
+                      {settings.checkoutHeader.subtitle && (
+                        <p className="co2-head-sub">{settings.checkoutHeader.subtitle}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label>হেডারের শিরোনাম</label>
+                    <input value={settings.checkoutHeader.title}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        checkoutHeader: { ...settings.checkoutHeader, title: e.target.value },
+                      })} />
+                  </div>
+                  <div className="field">
+                    <label>হেডারের ছোট লাইন</label>
+                    <input value={settings.checkoutHeader.subtitle}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        checkoutHeader: { ...settings.checkoutHeader, subtitle: e.target.value },
+                      })} />
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>

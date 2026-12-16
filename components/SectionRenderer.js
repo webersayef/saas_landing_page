@@ -427,13 +427,15 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       if (design.category === 'checkout') {
         const sellable = applyProductOptions(products || (product ? [product] : []), pageSettings);
         // Phase 36 (owner): checkout colour lives ONLY in
-        // Settings → চেকআউট → স্টাইল. The design heading above the
-        // form follows that same theme, never page/section colour.
+        // Settings → চেকআউট → স্টাইল.
         const checkoutTheme = pageSettings.checkoutStyle.themeColor;
+        // Phase 37 (owner): the template's OWN built-in checkout
+        // design is NOT rendered any more — preview/import showed
+        // two checkouts (the design's fake form + ours). Only our
+        // checkout remains, with its header band inside the box.
         return (
-          <section id="order">
-            <DesignSection data={{ ...d, color: '' }} uid={uid} themeColor={checkoutTheme} annotate={edit} />
-            <div style={{ maxWidth: '100%', margin: '0 auto', padding: '0 var(--ws-section-pad-x, 20px) 30px' }}>
+          <section id="order" style={{ '--co-theme': checkoutTheme }}>
+            <div style={{ maxWidth: '100%', margin: '0 auto', padding: '30px var(--ws-section-pad-x, 20px)' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
                 products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
             </div>
@@ -447,7 +449,8 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       if (themed) {
         return (
           <section className="lp-sec lp-order-sec" id="order" style={{ '--co-theme': pageSettings.checkoutStyle.themeColor }}>
-            {L('title', <h2 className="lp-h2 lp-center" {...fp('title')}>{d.title}</h2>)}
+            {/* Phase 37: no separate heading above the box — the
+                checkout header band inside it carries the title. */}
             <div className="lp-checkout">
               <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
                 products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
@@ -457,7 +460,6 @@ function SectionBody({ section, page, product, products, capture, delivery, them
       }
       return (
         <section style={{ ...wrap, '--co-theme': pageSettings.checkoutStyle.themeColor }} id="order" className="ws-checkout-sec">
-          {L('title', <h2 {...fp('title')}>{d.title}</h2>)}
           {sellable.length === 1 && (
             <p style={{ fontSize: 18 }}>
               {sellable[0].name} — <b>৳{sellable[0].price}</b>

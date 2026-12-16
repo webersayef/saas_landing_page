@@ -403,7 +403,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
             <div className="co2-stepper">
               <button type="button" aria-label="পরিমাণ কমান" disabled={qty <= 1}
                 onClick={() => setLineQty(p.id, qty - 1)}>−</button>
-              <span>{qty}</span>
+              <span key={qty} className="co2-qty-num">{qty}</span>
               <button type="button" aria-label="পরিমাণ বাড়ান" disabled={qty >= MAX_QTY}
                 onClick={() => setLineQty(p.id, qty + 1)}>+</button>
             </div>
@@ -434,6 +434,18 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
   return (
     <form onSubmit={submit} className="co2-card"
       style={{ '--co-theme': themeColor }}>
+      {/* Phase 37: header band inside the checkout box — dark
+          theme strip, white bold title, small COD line (owner
+          screenshot). Settings/editor can switch it off or edit
+          both texts; colour follows the checkout theme. */}
+      {settings.checkoutHeader.enabled && (
+        <div className="co2-head">
+          <h3 className="co2-head-title">{settings.checkoutHeader.title}</h3>
+          {settings.checkoutHeader.subtitle && (
+            <p className="co2-head-sub">{settings.checkoutHeader.subtitle}</p>
+          )}
+        </div>
+      )}
       <h3 className="co2-title">{labels.productsTitle}</h3>
       <div className="co2-products">{list.map((p) => renderCard(p))}</div>
 
