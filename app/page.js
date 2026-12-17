@@ -236,18 +236,18 @@ export default async function Home() {
       <section className="mkt-section tinted" id="templates">
         <div className="mkt-wrap">
           <h2 className="reveal">রেডি ডিজাইন — পছন্দ করে ইম্পোর্ট করুন</h2>
-          <p className="lead reveal">কার্ডের উপর মাউস রাখলেই পুরো পেজটা স্ক্রল করে দেখতে পাবেন। ক্লিক করলে বড় প্রিভিউ খুলবে।</p>
+          <p className="lead reveal">প্রতিটা ডিজাইনের পুরো পেজটা প্রিভিউতে দেখে পছন্দ করুন, তারপর নিজের প্রোডাক্ট বসিয়ে ইম্পোর্ট করুন।</p>
           <div className="tpl-grid">
             {TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t) => (
               <div className="tpl reveal" key={t.id}>
                 <a className="tpl-prev" href={`/preview/${t.id}`} target="_blank" rel="noreferrer"
                   aria-label={`${t.name} প্রিভিউ দেখুন`}>
-                  <img src={`/api/img/template-thumbs/${t.id}.jpg?v=2`} alt={`${t.name} ডিজাইন`}
+                  <img src={`/api/img/template-thumbs/${t.id}.jpg?v=4`} alt={`${t.name} ডিজাইন`}
                     loading="lazy" />
                 </a>
                 <div className="tpl-body">
                   <h3>{t.name}</h3>
-                  {t.description && <p>{t.description}</p>}
+                  <a className="tpl-preview-btn" href={`/preview/${t.id}`} target="_blank" rel="noreferrer">প্রিভিউ দেখুন</a>
                 </div>
               </div>
             ))}

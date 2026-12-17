@@ -88,21 +88,7 @@ test('phase37 band in OrderForm, design checkout renders only ours', () => {
   assert.ok(editor.includes('cleanPageSettings(design.pageSettings).checkoutHeader'));
 });
 
-test('phase37 hover-scroll cards in picker + homepage', () => {
-  const dash = read('app/dashboard/dashboard.css');
-  for (const k of ['container-type: inline-size',
-    'translateY(calc(-100% + 125cqw))',
-    'translateY(calc(-100% + 133.333cqw))',
-    'transform 4.5s ease-in-out',
-    'prefers-reduced-motion: no-preference']) {
-    assert.ok(dash.includes(k), `dashboard css ${k}`);
-  }
-  const css = read('app/globals.css');
-  for (const k of ['--tpl-frame-h: 280px',
-    '.tpl:hover .tpl-prev img',
-    'translateY(calc(-100% + var(--tpl-frame-h)))']) {
-    assert.ok(css.includes(k), `globals css ${k}`);
-  }
+test('phase37 template cards preview link (hover-scroll removed phase39)', () => {
   const home = read('app/page.js');
   assert.ok(home.includes('href={`/preview/${t.id}`}'), 'homepage card preview link');
   const preview = read('app/preview/[templateId]/page.js');
@@ -133,9 +119,9 @@ test('phase37 owner cleanup: no card subtitle, no preview banner', () => {
   // Design-template cards (ল্যান্ডিং পেজ ১-৬) carry no subtitle line.
   const templates = read('lib/templates.js');
   assert.ok(!templates.includes('সম্পূর্ণ তৈরি ডিজাইন'));
-  // Cards render the description only when one exists (no empty gap).
+  // Phase 39 card footer is name + preview button only — no subtitle.
   for (const f of ['app/page.js', 'app/dashboard/pages/new/page.js']) {
-    assert.ok(read(f).includes('{t.description && <p>{t.description}</p>}'), f);
+    assert.ok(!read(f).includes('{t.description && <p>{t.description}</p>}'), f);
   }
   // Template preview opens straight on the page — no demo banner.
   const preview = read('app/preview/[templateId]/page.js');

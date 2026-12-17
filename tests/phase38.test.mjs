@@ -31,18 +31,11 @@ test('phase38 homepage: animated demos, pricing, links', () => {
   assert.ok(fx.includes('prefers-reduced-motion'));
 });
 
-test('phase38 cards: clean thumbs cache-busted, hover-scroll faster', () => {
-  // Thumbnails are served immutable; the ?v=2 busts the old
-  // banner-baked thumbnails out of browsers/CDN (owner screenshot).
+test('phase38 cards: clean thumbs cache-busted (framed photo phase39)', () => {
+  // Thumbnails are served immutable; ?v=4 busts the old
+  // hover-scroll thumbnails out of browsers/CDN (owner screenshot).
   const home = read('app/page.js');
   const picker = read('app/dashboard/pages/new/page.js');
-  assert.ok(home.includes('/api/img/template-thumbs/${t.id}.jpg?v=2'));
-  assert.ok(picker.includes('/api/img/template-thumbs/${template.id}.jpg?v=2'));
-  // Hover-scroll 4.5s (was 9s — owner: too slow), both surfaces.
-  const css = read('app/globals.css');
-  const dash = read('app/dashboard/dashboard.css');
-  assert.ok(css.includes('transition:transform 4.5s ease-in-out;'));
-  assert.ok(dash.includes('transform 4.5s ease-in-out;'));
-  assert.ok(!css.includes('transform 9s ease-in-out'));
-  assert.ok(!dash.includes('transform 9s ease-in-out'));
+  assert.ok(home.includes('/api/img/template-thumbs/${t.id}.jpg?v=4'));
+  assert.ok(picker.includes('/api/img/template-thumbs/${template.id}.jpg?v=4'));
 });

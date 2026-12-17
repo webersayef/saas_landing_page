@@ -2895,3 +2895,39 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   phase38-picker-cards-clean.png (picker) — দুটোতেই ব্যানার নেই,
   চোখে যাচাই; ব্রাউজার CSSOM-এ hover নিয়মে transition 4.5s মাপা।
   টেস্ট 282/282, build সবুজ, store.json md5 অপরিবর্তিত।
+
+## Phase 39 — ফ্রেম করা টেমপ্লেট ফটো কার্ড (local only, push হয়নি)
+- মালিকের কথা: হোমপেজ/পিকার প্রিভিউ ঘোলাটে (320px থাম্বনেইল);
+  webersayaf.com পোর্টফোলিওর মতো ফ্রেম করা হাই-রেজ ফটো চাই,
+  hover-scroll বাদ। স্যাম্পল (phase39-framed-photo5) পছন্দের পর
+  বর্ডার আরেকটু মোটা + কালার কন্ট্রাস্ট কমিয়ে সবগুলোতে প্রয়োগ।
+- ৬ টেমপ্লেটেরই নতুন ফ্রেম ফটো `public/template-thumbs/tpl-*.jpg`
+  (1024×2160, ~205–338 KB): রেটিনা 2x স্ক্রিনশট (1240 CSS প্রস্থ),
+  ৬–৭ সেকশন (হিরো+ট্রাস্ট, কাউন্টডাউন, Why, Features, FAQ অংশ),
+  রিপিট স্লাইডার সেকশন শুধু ফটোর ভিতরে বাদ, চেকআউট+ফুটার ক্রপ,
+  প্রোডাক্ট ছবি হালকা ব্লার থিমড ব্যাকগ্রাউন্ড, স্ক্রিনশট প্রস্থের
+  ৮৪% জুড়ে, চারিদিকে 9px গ্লসি বর্ডার — নরম অ্যাকসেন্ট-ক্রিম,
+  কালোর উপর সাদা স্টার্ক কন্ট্রাস্ট নয়। pack-images.mjs আবার
+  চালানো (83 images), URL cache-bust ?v=3।
+- কার্ড (হোমপেজ `app/page.js` + পিকার
+  `app/dashboard/pages/new/page.js`): hover-scroll সম্পূর্ণ বাদ
+  (globals.css + dashboard.css), ফ্রেম ফটো aspect 1024/2160,
+  নিচে বামে "ল্যান্ডিং পেজ ১/২…" ডানে গ্রেডিয়েন্ট "প্রিভিউ দেখুন"
+  বাটন; পিকারে সিলেক্ট বাটন/ফ্লো অপরিবর্তিত, মোবাইলে সরু কার্ডে
+  নামের নিচে প্রিভিউ বাটন (কাটা পড়ে না)। হোমপেজ লিড লেখা থেকে
+  hover-scroll-এর কথা বাদ।
+- টেস্ট 283/283 (282 + নতুন phase39 ১টি; phase37/38-এর hover
+  assert নতুন আচরণে আপডেট), production build সবুজ, স্ক্রিনশট
+  phase39-framed-tpl-*.jpg (৬ ফটো) + phase39-cards-homepage/
+  picker ডেস্কটপ+মোবাইল — সব চোখে যাচাই, store.json md5
+  অপরিবর্তিত। SQL লাগবে না। Push হয়নি।
+- Push-size fix (Phase 39-এর সঙ্গেই, local only): push-files HTTP 413
+  (lib/images-data.js 4.99MB)। ৬ ফ্রেম ফটো 1024×2160 → 768×1620
+  রিকমপ্রেস (q72, আতর q64; প্রতিটা <120KB, কার্ডে শার্প যাচাই —
+  phase39-cards-homepage-v4.png)। pack-images.mjs এখন দুই মডিউল
+  বানায়: lib/template-thumbs-data.js (11 ছবি, 1.09MB) +
+  lib/images-data.js (72 ছবি, 2.64MB, থাম্ব মডিউল merge করে —
+  পুরনো import অপরিবর্তিত)। থাম্বনেইল URL ?v=3 → ?v=4 (হোমপেজ +
+  পিকার)। Push batch আলাদা: কোড / template-thumbs-data /
+  images-data — প্রতিটা <3MB। টেস্ট 283/283, build সবুজ,
+  store.json md5 অপরিবর্তিত। Push হয়নি।

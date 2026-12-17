@@ -58,7 +58,7 @@ function TemplateThumb({ template }) {
     <div className="tpl-thumb">
       {state !== 'error' ? (
         <img
-          src={`/api/img/template-thumbs/${template.id}.jpg?v=2`}
+          src={`/api/img/template-thumbs/${template.id}.jpg?v=4`}
           alt={`${template.name} টেমপ্লেটের স্ক্রিনশট`}
           loading="eager"
           fetchPriority="high"
@@ -220,7 +220,7 @@ export default function NewPagePage() {
       </StepCard>
 
       <StepCard num={3} title="টেমপ্লেট সিলেক্ট করুন" done
-        hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে কার্ডের ছবির উপর ‘প্রিভিউ দেখুন’ চাপুন — নতুন ট্যাবে খুলবে।">
+        hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে ‘প্রিভিউ দেখুন’ বাটনে চাপুন — নতুন ট্যাবে খুলবে।">
         <div className="tpl-grid" role="group" aria-label="টেমপ্লেট বাছুন">
           {pickerTemplates.map((t) => {
             const isSel = selectedId === t.id;
@@ -231,15 +231,14 @@ export default function NewPagePage() {
                 <div className="tpl-thumb-wrap">
                   <TemplateThumb template={t} />
                   {isSel && <span className="tpl-check" aria-hidden="true">✓</span>}
+                </div>
+                <div className="tpl-body">
+                  <h3>{t.name}</h3>
                   <a className="tpl-preview-btn" href={`/preview/${t.id}`}
                     target="_blank" rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}>
                     <svg className="inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> প্রিভিউ দেখুন
                   </a>
-                </div>
-                <div className="tpl-body">
-                  <h3>{t.name}</h3>
-                  {t.description && <p>{t.description}</p>}
                 </div>
                 <button type="button" aria-pressed={isSel}
                   className={`tpl-select-btn${isSel ? ' on' : ''}`}

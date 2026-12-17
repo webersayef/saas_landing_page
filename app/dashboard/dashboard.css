@@ -1530,26 +1530,16 @@
 }
 .dash-shell .tpl-thumb-wrap { position: relative; flex: none; }
 .dash-shell .tpl-thumb {
-  /* Phase 37: full-page screenshot frame — container units let the
-     hover scroll stop exactly at the image's bottom edge. */
-  container-type: inline-size;
-  position: relative; aspect-ratio: 4 / 5; overflow: hidden;
+  /* Phase 39: framed high-res photo (1024x2160), no hover-scroll. */
+  position: relative; aspect-ratio: 1024 / 2160; overflow: hidden;
   background: linear-gradient(160deg, #f3efff, #fdeefc);
   border-bottom: 1px solid var(--d-line);
 }
 .dash-shell .tpl-img {
-  position: absolute; inset: 0 auto auto 0;
-  width: 100%; height: auto; min-height: 100%; display: block;
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; display: block;
   object-fit: cover; object-position: top center;
-  opacity: 0; transition: opacity .35s var(--ease), transform 1.2s ease;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .dash-shell .tpl-card:hover .tpl-img.is-loaded,
-  .dash-shell .tpl-card:focus-within .tpl-img.is-loaded {
-    /* frame is 4/5 → frame height = 125cqw; mobile 3/4 → 133.33cqw */
-    transform: translateY(calc(-100% + 125cqw));
-    transition: opacity .35s var(--ease), transform 4.5s ease-in-out;
-  }
+  opacity: 0; transition: opacity .35s var(--ease);
 }
 .dash-shell .tpl-img.is-loaded { opacity: 1; }
 .dash-shell .tpl-thumb-fallback {
@@ -1578,17 +1568,16 @@
   border: 2.5px solid #fff; box-shadow: 0 8px 18px -6px rgba(192,38,211,.65);
 }
 .dash-shell .tpl-preview-btn {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-  z-index: 2; display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 18px; border-radius: 999px; white-space: nowrap;
-  background: rgba(23,23,43,.82); color: #fff; text-decoration: none;
-  font-size: 14.5px; font-weight: 700; backdrop-filter: blur(4px);
-  box-shadow: 0 10px 22px -10px rgba(23,23,43,.7);
-  transition: background .18s var(--ease), transform .18s var(--ease);
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  padding: 7px 11px; border-radius: 999px; white-space: nowrap;
+  background: var(--brand-grad); color: #fff; text-decoration: none;
+  font-size: 13px; font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(192,38,211,.65);
+  transition: filter .18s var(--ease);
 }
-.dash-shell .tpl-preview-btn:hover { background: var(--brand-grad); color: #fff; }
-.dash-shell .tpl-body { padding: 15px 17px 6px; display: grid; gap: 4px; flex: 1; align-content: start; }
-.dash-shell .tpl-body h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--d-ink); }
+.dash-shell .tpl-preview-btn:hover { filter: brightness(1.08); color: #fff; }
+.dash-shell .tpl-body { padding: 13px 12px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dash-shell .tpl-body h3 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--d-ink); white-space: nowrap; }
 .dash-shell .tpl-body p { margin: 0; color: var(--d-muted); font-size: 14px; line-height: 1.65; }
 .dash-shell .tpl-select-btn {
   margin: 12px 15px 15px; min-height: 48px; cursor: pointer;
@@ -1606,28 +1595,15 @@
 @media (max-width: 640px) {
   .dash-shell .step-card { padding: 16px; }
   .dash-shell .tpl-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .dash-shell .tpl-thumb { aspect-ratio: 3 / 4; }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .dash-shell .tpl-card:hover .tpl-img.is-loaded,
-    .dash-shell .tpl-card:focus-within .tpl-img.is-loaded {
-      transform: translateY(calc(-100% + 133.333cqw));
-    }
-  }
-  .dash-shell .tpl-body { padding: 12px 13px 2px; }
-  .dash-shell .tpl-body h3 { font-size: 16px; }
+  .dash-shell .tpl-thumb { aspect-ratio: 1024 / 2160; }
+  .dash-shell .tpl-body { padding: 10px 9px 2px; gap: 7px; flex-direction: column; align-items: flex-start; }
+  .dash-shell .tpl-body h3 { font-size: 13px; } .dash-shell .tpl-preview-btn .inline-ico { display: none; }
   .dash-shell .tpl-body p { font-size: 13px; }
   .dash-shell .tpl-select-btn { margin: 10px 11px 12px; font-size: 14px; min-height: 44px; padding: 6px; }
-  .dash-shell .tpl-preview-btn { padding: 7px 13px; font-size: 13px; bottom: 10px; }
+  .dash-shell .tpl-preview-btn { padding: 5px 8px; font-size: 11.5px; }
 }
 @media (max-width: 380px) {
   .dash-shell .tpl-grid { grid-template-columns: 1fr; }
-  .dash-shell .tpl-thumb { aspect-ratio: 4 / 5; }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .dash-shell .tpl-card:hover .tpl-img.is-loaded,
-    .dash-shell .tpl-card:focus-within .tpl-img.is-loaded {
-      transform: translateY(calc(-100% + 125cqw));
-    }
-  }
 }
 
 /* Editor ease: clear section cards, grouped fields, mobile panes */
