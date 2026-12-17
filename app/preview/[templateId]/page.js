@@ -1,9 +1,10 @@
 // Phase 11: live template preview for the dashboard picker (and
 // anyone with the link). Renders the REAL template — the same
 // sections, theme and renderer a customer page uses — over static
-// demo data (lib/preview-data.js). There is NO shop behind it: the
-// order form's slug does not exist, so nothing can be ordered, and
-// no tenant data is read or leaked.
+// demo data (lib/preview-data.js).
+// Phase 40 (owner): ordering works end-to-end here so a visitor
+// feels the full customer experience — the order is a flagged DEMO
+// order (settings record, auto-deleted daily), never a tenant order.
 import { notFound } from 'next/navigation';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
@@ -34,6 +35,7 @@ export default async function TemplatePreview({ params }) {
   // exactly what an imported page starts with.
   const page = {
     slug: `preview-${templateId}`, title: template.name, templateId,
+    demoTemplateId: templateId,
     design: templateDesignDefaults(templateId),
   };
   const delivery = getPageDelivery({ delivery: demo.delivery });

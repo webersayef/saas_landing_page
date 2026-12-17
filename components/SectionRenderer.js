@@ -75,6 +75,9 @@ function SectionBody({ section, page, product, products, capture, delivery, them
     if (st.backgroundColor) st.backgroundImage = 'none';
     return Object.keys(st).length ? { style: st } : {};
   };
+  // Phase 40: per-line marker so right-click Delete removes only
+  // that list line (items:2), including clicks on its icon.
+  const ip = (key, i) => (edit ? { 'data-ws-field': `${key}:${i}` } : {});
   const L = (key, node) => {
     const href = cleanFieldLink(d.links?.[key]);
     return href ? <a className="ws-text-link" href={href}>{node}</a> : node;
@@ -171,7 +174,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
                 {items.map((it, i) => {
                   const TrustIcon = TRUST_ICONS[i % TRUST_ICONS.length];
                   return (
-                    <div className="lp-trust-box" key={i}>
+                    <div className="lp-trust-box" key={i} {...ip('items', i)}>
                       <span className="lp-trust-ico"><TrustIcon size={30} /></span>
                       {L('items', <span {...fp('items')}>{it}</span>)}
                     </div>
@@ -183,7 +186,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
                 {items.map((it, i) => {
                   const FeatureIcon = FEATURE_ICONS[i % FEATURE_ICONS.length];
                   return (
-                    <li key={i}>
+                    <li key={i} {...ip('items', i)}>
                       <span className="lp-feat-ico"><FeatureIcon size={22} /></span>
                       {L('items', <span {...fp('items')}>{it}</span>)}
                     </li>
@@ -193,7 +196,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             ) : (
               <ul className="lp-check">
                 {items.map((it, i) => (
-                  <li key={i}><span className="lp-check-ico"><IconCheck size={16} /></span>{L('items', <span {...fp('items')}>{it}</span>)}</li>
+                  <li key={i} {...ip('items', i)}><span className="lp-check-ico"><IconCheck size={16} /></span>{L('items', <span {...fp('items')}>{it}</span>)}</li>
                 ))}
               </ul>
             )}
@@ -208,7 +211,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
               {items.map((it, i) => {
                 const TrustIcon = TRUST_ICONS[i % TRUST_ICONS.length];
                 return (
-                  <div className="ben-trust-box" key={i}>
+                  <div className="ben-trust-box" key={i} {...ip('items', i)}>
                     <span className="ben-trust-ico"><TrustIcon size={28} /></span>
                     {L('items', <span {...fp('items')}>{it}</span>)}
                   </div>
@@ -219,11 +222,11 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             <ul className="ben-icons">
               {items.map((it, i) => {
                 const FeatureIcon = FEATURE_ICONS[i % FEATURE_ICONS.length];
-                return <li key={i} {...fp('items')}><span className="ben-ico"><FeatureIcon size={19} /></span> {it}</li>;
+                return <li key={i} {...fp('items')} {...ip('items', i)}><span className="ben-ico"><FeatureIcon size={19} /></span> {it}</li>;
               })}
             </ul>
           ) : (
-            <ul className="ben-check">{items.map((it, i) => <li key={i}><span className="ben-check-ico"><IconCheck size={14} /></span>{L('items', <span {...fp('items')}>{it}</span>)}</li>)}</ul>
+            <ul className="ben-check">{items.map((it, i) => <li key={i} {...ip('items', i)}><span className="ben-check-ico"><IconCheck size={14} /></span>{L('items', <span {...fp('items')}>{it}</span>)}</li>)}</ul>
           )}
         </section>
       );
@@ -259,7 +262,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           {L('title', <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>)}
           <ol className={themed ? 'lp-steps' : undefined}>
             {(d.steps || []).map((s, i) => (
-              <li key={i} {...fp('steps', themed ? undefined : { fontSize: 17, margin: '6px 0' })}>{s}</li>
+              <li key={i} {...fp('steps', themed ? undefined : { fontSize: 17, margin: '6px 0' })} {...ip('steps', i)}>{s}</li>
             ))}
           </ol>
         </section>
@@ -269,7 +272,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         <section {...sec}>
           {L('title', <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>)}
           {(d.items || []).map((r, i) => (
-            <div className={themed ? 'lp-review' : 'card'} key={i}>
+            <div className={themed ? 'lp-review' : 'card'} key={i} {...ip('items', i)}>
               <b className="review-stars" {...fp('items')}>{[0,1,2,3,4].map((n) => <IconStar key={n} size={16} />)}<span>{r.name}</span></b><p>{r.text}</p>
             </div>
           ))}
@@ -280,7 +283,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
         <section {...sec}>
           {L('title', <h2 className={themed ? 'lp-h2' : undefined} {...fp('title')}>{d.title}</h2>)}
           {(d.items || []).map((f, i) => (
-            <details key={i} className={themed ? 'lp-faq' : undefined}
+            <details key={i} {...ip('items', i)} className={themed ? 'lp-faq' : undefined}
               style={themed ? undefined : { margin: '8px 0' }}>
               <summary {...fp('items', themed ? undefined : { fontWeight: 700, cursor: 'pointer' })}>{f.q}</summary>
               <p>{f.a}</p>
@@ -299,7 +302,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             {L('problemTitle', <h2 {...fp('problemTitle')}>{d.problemTitle || 'আপনার সমস্যা'}</h2>)}
             <div className="ps-grid">
               {problems.map((t, i) => (
-                <div className="ps-box" key={i}>
+                <div className="ps-box" key={i} {...ip('problems', i)}>
                   <span className="ps-ico ps-x">{(() => { const I = PS_ICONS_X[i % 3]; return <I size={20} />; })()}</span>{L('problems', <span {...fp('problems')}>{t}</span>)}
                 </div>
               ))}
@@ -310,7 +313,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             {L('solutionTitle', <h2 {...fp('solutionTitle')}>{d.solutionTitle || 'আমাদের সমাধান'}</h2>)}
             <div className="ps-grid">
               {solutions.map((t, i) => (
-                <div className="ps-box" key={i}>
+                <div className="ps-box" key={i} {...ip('solutions', i)}>
                   <span className="ps-ico ps-ok">{(() => { const I = PS_ICONS_OK[i % 3]; return <I size={20} />; })()}</span>{L('solutions', <span {...fp('solutions')}>{t}</span>)}
                 </div>
               ))}
@@ -437,7 +440,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           <section id="order" style={{ '--co-theme': checkoutTheme }}>
             <div style={{ maxWidth: '100%', margin: '0 auto', padding: '30px var(--ws-section-pad-x, 20px)' }}>
               <OrderForm slug={page.slug} buttonText="অর্ডার কনফার্ম করুন" capture={capture}
-                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
+                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} demoTemplateId={page.demoTemplateId || null} />
             </div>
           </section>
         );
@@ -453,7 +456,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
                 checkout header band inside it carries the title. */}
             <div className="lp-checkout">
               <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
-                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
+                products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} demoTemplateId={page.demoTemplateId || null} />
             </div>
           </section>
         );
@@ -469,7 +472,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
             </p>
           )}
           <OrderForm slug={page.slug} buttonText={d.buttonText} capture={capture}
-            products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} />
+            products={sellable} delivery={delivery} pageSettings={pageSettings} preview={edit} demoTemplateId={page.demoTemplateId || null} />
         </section>
       );
     }

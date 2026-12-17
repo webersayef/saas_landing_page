@@ -58,7 +58,7 @@ function TemplateThumb({ template }) {
     <div className="tpl-thumb">
       {state !== 'error' ? (
         <img
-          src={`/api/img/template-thumbs/${template.id}.jpg?v=4`}
+          src={template.photoUrl || `/api/img/template-thumbs/${template.id}.jpg?v=4`}
           alt={`${template.name} টেমপ্লেটের স্ক্রিনশট`}
           loading="eager"
           fetchPriority="high"
@@ -85,6 +85,19 @@ export default function NewPagePage() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ title: '', slug: '', productId: '' });
   const pickerTemplates = TEMPLATES.filter((t) => !t.hiddenFromPicker);
+  // Phase 40: cards come from the owner's Super Admin demo list
+  // (photo/name/preview/order/visibility); fallback = the six.
+  const [demoCards, setDemoCards] = useState(null);
+  useEffect(() => {
+    fetch('/api/public/demo-templates').then((r) => r.json())
+      .then((d) => { if (d.demoTemplates?.length) setDemoCards(d.demoTemplates); })
+      .catch(() => {});
+  }, []);
+  const cards = demoCards || pickerTemplates.map((t) => ({
+    key: t.id, templateId: t.id, name: t.name, isNew: t.isNew,
+    photoUrl: `/api/img/template-thumbs/${t.id}.jpg?v=4`,
+    previewHref: `/preview/${t.id}`,
+  }));
   const [selectedId, setSelectedId] = useState(pickerTemplates[0]?.id || 'tpl-honey');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -222,19 +235,19 @@ export default function NewPagePage() {
       <StepCard num={3} title="টেমপ্লেট সিলেক্ট করুন" done
         hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে ‘প্রিভিউ দেখুন’ বাটনে চাপুন — নতুন ট্যাবে খুলবে।">
         <div className="tpl-grid" role="group" aria-label="টেমপ্লেট বাছুন">
-          {pickerTemplates.map((t) => {
-            const isSel = selectedId === t.id;
+          {cards.map((t) => {
+            const isSel = selectedId === t.templateId;
             return (
-              <article key={t.id}
+              <article key={t.key}
                 className={`tpl-card${isSel ? ' selected' : ''}`}
-                onClick={() => setSelectedId(t.id)}>
+                onClick={() => setSelectedId(t.templateId)}>
                 <div className="tpl-thumb-wrap">
-                  <TemplateThumb template={t} />
+                  <TemplateThumb template={{ ...t, id: t.templateId }} />
                   {isSel && <span className="tpl-check" aria-hidden="true">✓</span>}
                 </div>
                 <div className="tpl-body">
                   <h3>{t.name}</h3>
-                  <a className="tpl-preview-btn" href={`/preview/${t.id}`}
+                  <a className="tpl-preview-btn" href={t.previewHref || `/preview/${t.templateId}`}
                     target="_blank" rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}>
                     <svg className="inline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> প্রিভিউ দেখুন
@@ -242,7 +255,7 @@ export default function NewPagePage() {
                 </div>
                 <button type="button" aria-pressed={isSel}
                   className={`tpl-select-btn${isSel ? ' on' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); setSelectedId(t.id); }}>
+                  onClick={(e) => { e.stopPropagation(); setSelectedId(t.templateId); }}>
                   {isSel ? '✓ সিলেক্ট হয়েছে' : 'এই টেমপ্লেটটি সিলেক্ট করুন'}
                 </button>
               </article>

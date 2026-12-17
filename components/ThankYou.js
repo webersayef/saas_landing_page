@@ -140,10 +140,10 @@ function ContactLine({ text }) {
 // no customer's order can be enumerated from this route.
 export default function ThankYou({
   slug, shopName, pixelId, purchaseMode = 'instant', gtmId = '', thankYou = null,
-  gtmDataLayer = false, gtmOrderDataLayer = false, tiktokPixelId = '',
+  gtmDataLayer = false, gtmOrderDataLayer = false, tiktokPixelId = '', backHrefProp = null,
 }) {
   const [order, setOrder] = useState(undefined); // undefined = loading
-  const [backHref, setBackHref] = useState(`/s/${slug}`);
+  const [backHref, setBackHref] = useState(backHrefProp || `/s/${slug}`);
 
   useEffect(() => {
     // On a shop host the shop lives at '/'; on the root domain at

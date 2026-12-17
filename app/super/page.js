@@ -21,6 +21,8 @@ export default function SuperPage() {
   const [settingsMsg, setSettingsMsg] = useState('');
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', role: 'support', permissions: [] });
   const [adminMsg, setAdminMsg] = useState('');
+  const [demoList, setDemoList] = useState(null);
+  const [demoMsg, setDemoMsg] = useState('');
 
   const me = data?.me;
   const can = (p) => !!me?.permissions?.includes(p);
@@ -37,6 +39,7 @@ export default function SuperPage() {
         p3: p.tiers?.[3] ?? '', p4: p.tiers?.[4] ?? '',
         unlimited: p.unlimitedPrice ?? '',
       });
+      setDemoList(d.settings.demoTemplates || null);
       setSettingsForm({
         supportPhone: d.settings.supportPhone || '',
         supportWhatsApp: d.settings.supportWhatsApp || '',
@@ -90,6 +93,47 @@ export default function SuperPage() {
   async function logout() {
     await fetch('/api/super/logout', { method: 'POST' });
     window.location.href = '/super/login';
+  }
+
+  // Phase 40: demo template card manager (homepage + picker).
+  function demoMove(i, dir) {
+    setDemoList((list) => {
+      const next = [...(list || [])];
+      const j = i + dir;
+      if (j < 0 || j >= next.length) return list;
+      [next[i], next[j]] = [next[j], next[i]];
+      return next.map((t, n) => ({ ...t, sort: n + 1 }));
+    });
+  }
+  function demoPatch(i, patch) {
+    setDemoList((list) => (list || []).map((t, n) => (n === i ? { ...t, ...patch } : t)));
+  }
+  function demoAdd() {
+    const opt = data.templateOptions?.[0];
+    if (!opt) return;
+    setDemoList((list) => [...(list || []), {
+      key: `${opt.id}-${Date.now().toString(36)}`, templateId: opt.id,
+      name: 'ল্যান্ডিং পেজ', photoUrl: `/api/img/template-thumbs/${opt.id}.jpg?v=4`,
+      previewUrl: '', visible: true, sort: (list || []).length + 1,
+    }]);
+  }
+  async function demoUpload(i, file) {
+    if (!file) return;
+    setDemoMsg('ছবি আপলোড হচ্ছে…');
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/super/upload', { method: 'POST', body: fd });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.url) return setDemoMsg(d.error || 'আপলোড করা যায়নি।');
+    demoPatch(i, { photoUrl: d.url });
+    setDemoMsg('ছবি আপলোড হয়েছে — এখন সেভ করুন।');
+  }
+  async function saveDemo() {
+    setDemoMsg('');
+    const d = await action({ action: 'saveDemoTemplates', demoTemplates: demoList || [] });
+    if (d.error) return setDemoMsg(d.error);
+    setDemoMsg('ডেমো টেমপ্লেট সেভ হয়েছে — হোমপেজ ও পিকারে এখন এগুলোই দেখাবে।');
+    load();
   }
 
   async function createAdmin(e) {
@@ -212,6 +256,90 @@ export default function SuperPage() {
             {settingsMsg && <p className={settingsMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{settingsMsg}</p>}
             <p><button className="btn" type="submit">সেটিংস সেভ করুন</button></p>
           </form>
+        </div>
+      )}
+
+
+      {can('settings') && demoList && (
+        <div className="card">
+          <h3>হোমপেজ ডেমো টেমপ্লেট</h3>
+          <p className="muted">
+            হোমপেজ ও টেমপ্লেট পিকারে যেসব কার্ড দেখায়, সেগুলো এখান থেকে বদলান —
+            ফ্রেম করা ছবি আপলোড, নাম, প্রিভিউ লিংক, ক্রম, দেখানো/লুকানো।
+            কোন টেমপ্লেট ইম্পোর্ট হবে তা "টেমপ্লেট" ঘরে ঠিক হয়।
+          </p>
+          {demoMsg && <p className={demoMsg.includes('সেভ হয়েছে') || demoMsg.includes('আপলোড হয়েছে') ? 'ok' : 'error'}>{demoMsg}</p>}
+          {demoList.map((t, i) => (
+            <div key={t.key} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 0', borderTop: '1px solid #eee', flexWrap: 'wrap' }}>
+              <img src={t.photoUrl} alt="" style={{ width: 64, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid #e5e0f2' }} />
+              <div style={{ flex: '1 1 320px', display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input value={t.name} aria-label="নাম" style={{ flex: '1 1 160px' }}
+                    onChange={(e) => demoPatch(i, { name: e.target.value })} />
+                  <select value={t.templateId} aria-label="টেমপ্লেট"
+                    onChange={(e) => demoPatch(i, { templateId: e.target.value })}>
+                    {(data.templateOptions || []).map((o) => (
+                      <option key={o.id} value={o.id}>{o.name} ({o.id})</option>
+                    ))}
+                  </select>
+                </div>
+                <input value={t.previewUrl || ''} placeholder="প্রিভিউ লিংক (খালি রাখলে টেমপ্লেটের প্রিভিউ)"
+                  onChange={(e) => demoPatch(i, { previewUrl: e.target.value })} />
+                <input value={t.photoUrl || ''} placeholder="ছবির লিংক (URL)"
+                  onChange={(e) => demoPatch(i, { photoUrl: e.target.value })} />
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label className="btn secondary small" style={{ cursor: 'pointer' }}>
+                    ছবি আপলোড
+                    <input type="file" accept="image/*" style={{ display: 'none' }}
+                      onChange={(e) => demoUpload(i, e.target.files?.[0])} />
+                  </label>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 600 }}>
+                    <input type="checkbox" style={{ width: 'auto' }} checked={t.visible !== false}
+                      onChange={(e) => demoPatch(i, { visible: e.target.checked })} />
+                    দেখান
+                  </label>
+                  <button type="button" className="btn secondary small" onClick={() => demoMove(i, -1)}>↑ উপরে</button>
+                  <button type="button" className="btn secondary small" onClick={() => demoMove(i, 1)}>↓ নিচে</button>
+                  <button type="button" className="btn danger small"
+                    onClick={() => setDemoList((list) => list.filter((_, n) => n !== i))}>মুছুন</button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <p style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn secondary" onClick={demoAdd}>+ নতুন কার্ড যোগ করুন</button>
+            <button type="button" className="btn" onClick={saveDemo}>ডেমো টেমপ্লেট সেভ করুন</button>
+          </p>
+        </div>
+      )}
+
+      {can('settings') && data.demoOrders && (
+        <div className="card">
+          <h3>ডেমো অর্ডার (প্রিভিউ পেজ থেকে)</h3>
+          <p className="muted">
+            টেমপ্লেট প্রিভিউতে অর্ডার করলে এখানে জমা হয় — আসল ইউজারের অর্ডারের
+            সাথে মেশে না। ২৪ ঘণ্টা পর নিজে থেকে মুছে যায়।
+          </p>
+          {data.demoOrders.length === 0 && <p className="muted">কোনো ডেমো অর্ডার নেই।</p>}
+          {data.demoOrders.length > 0 && (
+            <table>
+              <thead><tr><th>সময়</th><th>টেমপ্লেট</th><th>কাস্টমার</th><th>ফোন</th><th>মোট</th></tr></thead>
+              <tbody>
+                {data.demoOrders.map((o) => (
+                  <tr key={o.id}>
+                    <td style={{ whiteSpace: 'nowrap' }}>{new Date(o.createdAt).toLocaleString('bn-BD')}</td>
+                    <td>{o.templateName || o.templateId}</td>
+                    <td>{o.customerName}</td><td>{o.phone}</td><td>৳{o.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {data.demoOrders.length > 0 && (
+            <p><button type="button" className="btn danger small"
+              onClick={async () => { await action({ action: 'clearDemoOrders' }); load(); }}>
+              সব ডেমো অর্ডার মুছুন</button></p>
+          )}
         </div>
       )}
 

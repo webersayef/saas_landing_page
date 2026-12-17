@@ -34,7 +34,7 @@ function variantGroups(product) {
   );
 }
 
-export default function OrderForm({ slug, buttonText, capture, products, delivery, pageSettings, preview = false }) {
+export default function OrderForm({ slug, buttonText, capture, products, delivery, pageSettings, preview = false, demoTemplateId = null }) {
   // Phase 29: checkout fields + selection mode from the page's
   // সেটিংস (defaults = the classic নাম/ফোন/ঠিকানা, multiple pick).
   const settings = cleanPageSettings(pageSettings);
@@ -288,10 +288,13 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       quantity: l.quantity,
       variants: Object.keys(l.variants).length ? l.variants : undefined,
     }));
-    const res = await fetch('/api/public/order', {
+    // Phase 40: template preview checkout posts to the demo-order
+    // endpoint (flagged demo, auto-deleted daily) — same form, same
+    // thank-you experience, no tenant order is created.
+    const res = await fetch(demoTemplateId ? '/api/public/demo-order' : '/api/public/order', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        slug, ...form, customFields: custom,
+        slug, templateId: demoTemplateId || undefined, ...form, customFields: custom,
         items,
         areaId: area?.id,
         // Legacy single-line fields (first line) for older
@@ -323,7 +326,9 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
       try {
         window.sessionStorage.setItem('saas_last_order', JSON.stringify(d.summary || {}));
       } catch { /* storage unavailable — thank-you shows its fallback */ }
-      router.push(window.location.pathname === '/' ? '/thank-you' : `/s/${slug}/thank-you`);
+      router.push(demoTemplateId
+        ? `/preview/${demoTemplateId}/thank-you`
+        : window.location.pathname === '/' ? '/thank-you' : `/s/${slug}/thank-you`);
       return;
     }
     setSending(false);

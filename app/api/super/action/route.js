@@ -14,7 +14,7 @@ import {
   setDepositStatus, approveDeposit, updateUser, getUserById, getAdminById,
 } from '@/lib/store';
 import { runBillingCycle } from '@/lib/billing';
-import { savePricing, saveSiteSettings } from '@/lib/settings';
+import { savePricing, saveSiteSettings, saveDemoTemplates, clearDemoOrders } from '@/lib/settings';
 import {
   permissionForAction, hasPermission, recordActivity,
   createAdminAccount, updateAdminAccount, setAdminStatus,
@@ -97,6 +97,22 @@ export async function POST(req) {
     } catch {
       return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে। (saas_settings টেবিল তৈরি আছে কিনা যাচাই করুন।)', 500);
     }
+  }
+
+  if (body.action === 'saveDemoTemplates') {
+    try {
+      const r = await saveDemoTemplates(body.demoTemplates);
+      if (!r.ok) return err(r.error);
+      await recordActivity(session, 'saveDemoTemplates', `ডেমো টেমপ্লেট আপডেট — ${r.demoTemplates.length}টি কার্ড`);
+      return NextResponse.json({ ok: true, demoTemplates: r.demoTemplates });
+    } catch {
+      return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে।', 500);
+    }
+  }
+  if (body.action === 'clearDemoOrders') {
+    await clearDemoOrders();
+    await recordActivity(session, 'clearDemoOrders', 'ডেমো অর্ডার মুছে ফেলা হয়েছে');
+    return NextResponse.json({ ok: true });
   }
 
   /* -------- Phase 8: admin team management (`admins` permission) -- */

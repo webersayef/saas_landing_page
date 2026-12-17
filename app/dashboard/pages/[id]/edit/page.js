@@ -546,7 +546,7 @@ function SectionColorControls({ section, design, onBgChange, onColorChange }) {
 }
 
 function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab, setPanelTab,
-  onFieldChange, onStyleChange, onLinkChange, onSectionBgChange,
+  onFieldChange, onStyleChange, onLinkChange, onSocialLinkChange, onSectionBgChange,
   onSectionColorChange, onSectionDataChange, onClassicFieldChange,
   checkoutHeader, onCheckoutHeaderChange,
   onMoveSection, onToggleHidden, onDeleteSection, onDragStart, onDragEnd,
@@ -558,16 +558,23 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
   // checkout section in the editor panel at all.
   const isCheckout = section.type === 'orderForm' || design?.category === 'checkout';
   const designField = design?.fields.find((f) => f.key === fieldKey) || null;
-  const label = designField?.label || FIELD_LABELS[fieldKey] || fieldKey || 'সেকশন';
+  const socialNet = fieldKey?.startsWith('social:') ? fieldKey.slice(7) : null;
+  const itemMatch = fieldKey ? /^([A-Za-z0-9_]+):(\d+)$/.exec(fieldKey) : null;
+  const itemValue = itemMatch
+    ? section.data?.[itemMatch[1]]?.[Number(itemMatch[2])] : undefined;
+  const label = socialNet
+    ? `${socialNet[0].toUpperCase()}${socialNet.slice(1)} আইকন`
+    : itemMatch ? 'লাইন'
+    : designField?.label || FIELD_LABELS[fieldKey] || fieldKey || 'সেকশন';
   const isImage = designField?.kind === 'image'
     || fieldKey === 'imageUrl' || fieldKey === 'images';
   const secName = isDesign
     ? (design?.name || 'ডিজাইন সেকশন')
     : (SECTIONS[section.type]?.name || section.type);
-  const linkable = isDesign
+  const linkable = !socialNet && !itemMatch && (isDesign
     ? !!designField && designField.kind !== 'image'
     : LINKABLE_KEYS.has(fieldKey)
-      || (fieldKey === 'items' && section.type === 'benefits');
+      || (fieldKey === 'items' && section.type === 'benefits'));
   const sliderImageFields = design?.category === 'slider'
     ? design.fields.filter((f) => f.kind === 'image') : [];
   const setSliderImages = (urls) => {
@@ -583,7 +590,7 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
   // (styles/links) are not fields.
   const classicRest = isDesign ? [] : Object.entries(section.data || {})
     .filter(([key, value]) => key !== fieldKey
-      && key !== 'styles' && key !== 'links'
+      && key !== 'styles' && key !== 'links' && key !== 'socialLinks' && key !== 'deleted'
       // Phase 37: orderForm title is superseded by the checkout
       // header band (edited below) — never show a dead field.
       && !(section.type === 'orderForm' && key === 'title')
@@ -666,7 +673,21 @@ function ElementPanel({ section, sectionIndex, sectionCount, fieldKey, panelTab,
               )}
             </div>
           )}
-          {fieldKey && isDesign && designField && !isCheckout ? (
+          {socialNet ? (
+            <div className="field field-wide">
+              <label>{label}ের লিংক (URL)</label>
+              <input value={section.data?.socialLinks?.[socialNet] || ''}
+                placeholder="https://facebook.com/…"
+                onChange={(e) => onSocialLinkChange(e.target.value)} />
+            </div>
+          ) : itemMatch ? (
+            <div className="field field-wide">
+              <label>লাইনের লেখা</label>
+              <input value={typeof itemValue === 'object'
+                  ? (itemValue?.text || itemValue?.q || '') : (itemValue || '')}
+                onChange={(e) => onFieldChange(e.target.value)} />
+            </div>
+          ) : fieldKey && isDesign && designField && !isCheckout ? (
             designField.kind === 'image' && sliderImageFields.length ? (
               <GalleryField label="স্লাইডারের ছবিসমূহ"
                 values={sliderImageFields.map((f) => section.data.fields?.[f.key] ?? f.default)}
@@ -969,11 +990,24 @@ export default function EditPage({ params }) {
     setPanelTab(field ? 'content' : 'style');
     if (window.innerWidth <= 900) setMobileView('edit');
   }
+  // Phase 40: resolve the clicked LINE — a list-item marker
+  // (items:2) or social icon wins over the whole-list field, and
+  // clicking a line's icon (no field of its own) selects the first
+  // field inside that line's row/box. Only a click on bare section
+  // area selects the whole section.
+  function fieldFromEvent(e) {
+    const lineEl = e.target.closest?.('[data-ws-field*=":"]');
+    if (lineEl) return lineEl.dataset.wsField;
+    const fieldEl = e.target.closest?.('[data-ws-field]');
+    if (fieldEl) return fieldEl.dataset.wsField;
+    const rowEl = e.target.closest?.('li, .row, .feat, .item, .ps-box');
+    const inner = rowEl?.querySelector?.('[data-ws-field]');
+    return inner?.dataset.wsField || null;
+  }
   function onPreviewClick(e) {
     const secEl = e.target.closest?.('[data-ws-sec]');
     if (!secEl) return;
-    const fieldEl = e.target.closest?.('[data-ws-field]');
-    selectElement(Number(secEl.dataset.wsSec), fieldEl?.dataset.wsField || null);
+    selectElement(Number(secEl.dataset.wsSec), fieldFromEvent(e));
   }
   // Highlight the selected element in the preview (re-applied after
   // every render since preview nodes are recreated on edit).
@@ -1000,12 +1034,26 @@ export default function EditPage({ params }) {
     return () => clearTimeout(t);
   }, [selection]);
   const setElementField = (value) => {
-    if (!selection?.field) return;
+    if (!selection?.field || selection.field.startsWith('social:')) return;
     const { sec, field } = selection;
+    const itemMatch = /^([A-Za-z0-9_]+):(\d+)$/.exec(field);
+    if (itemMatch) {
+      setSections((prev) => {
+        const data = { ...(prev[sec]?.data || {}) };
+        const arr = [...(data[itemMatch[1]] || [])];
+        const cur = arr[Number(itemMatch[2])];
+        arr[Number(itemMatch[2])] = cur && typeof cur === 'object'
+          ? { ...cur, text: value } : value;
+        data[itemMatch[1]] = arr;
+        return setSectionData(prev, sec, data);
+      });
+      return;
+    }
     setSections((prev) => {
       const data = { ...(prev[sec]?.data || {}) };
       if (prev[sec]?.type === 'design') {
         data.fields = { ...(data.fields || {}), [field]: value };
+        if (value) data.deleted = (data.deleted || []).filter((x) => x !== field);
       } else {
         data[field] = value;
       }
@@ -1034,6 +1082,20 @@ export default function EditPage({ params }) {
       if (url && url.trim()) links[field] = url.trim();
       else delete links[field];
       data.links = links;
+      return setSectionData(prev, sec, data);
+    });
+  };
+
+  const setSocialLink = (url) => {
+    if (!selection?.field?.startsWith('social:')) return;
+    const { sec, field } = selection;
+    const net = field.slice(7);
+    setSections((prev) => {
+      const data = { ...(prev[sec]?.data || {}) };
+      const socialLinks = { ...(data.socialLinks || {}) };
+      if (url && url.trim()) socialLinks[net] = url.trim();
+      else delete socialLinks[net];
+      data.socialLinks = socialLinks;
       return setSectionData(prev, sec, data);
     });
   };
@@ -1096,9 +1158,8 @@ export default function EditPage({ params }) {
     }
     const secEl = e.target.closest?.('[data-ws-sec]');
     if (!secEl) { setCtxMenu(null); return; }
-    const fieldEl = e.target.closest?.('[data-ws-field]');
     const sec = Number(secEl.dataset.wsSec);
-    const field = fieldEl?.dataset.wsField || null;
+    const field = fieldFromEvent(e);
     skipPanelFocusRef.current = true;
     setSelection({ sec, field });
     setPlaceholderAt(null);
@@ -1298,7 +1359,7 @@ export default function EditPage({ params }) {
               fieldKey={selection.field}
               panelTab={panelTab} setPanelTab={setPanelTab}
               onFieldChange={setElementField} onStyleChange={setElementStyle}
-              onLinkChange={setElementLink} onSectionBgChange={setSectionBg}
+              onLinkChange={setElementLink} onSocialLinkChange={setSocialLink} onSectionBgChange={setSectionBg}
               onSectionColorChange={setSectionColor}
               onSectionDataChange={(data) => setSections((prev) => setSectionData(prev, selection.sec, data))}
               onClassicFieldChange={(key, v) => updateField(selection.sec, key, v)}

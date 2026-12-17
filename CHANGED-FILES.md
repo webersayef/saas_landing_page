@@ -2931,3 +2931,42 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   পিকার)। Push batch আলাদা: কোড / template-thumbs-data /
   images-data — প্রতিটা <3MB। টেস্ট 283/283, build সবুজ,
   store.json md5 অপরিবর্তিত। Push হয়নি।
+
+## Phase 40 — ডেমো টেমপ্লেট ম্যানেজার + প্রিভিউ অর্ডার + লাইন ডিলিট (local only, push হয়নি)
+- মালিকের কথা: (১) Super Admin থেকে হোমপেজের ডেমো কার্ড নিজে
+  আপলোড/ম্যানেজ করা, (২) প্রিভিউ দেখুন বাটন ডিফল্ট neutral,
+  hover/click-এ কালারফুল, (৩) ফুটার সোশ্যাল আইকনে লিংক দেওয়ার
+  অপশন, (৪) right-click Delete-এ শুধু ওই লাইন মুছবে, পুরো
+  সেকশন নয়, (৫) প্রিভিউতে অর্ডার করলে থ্যাংক-ইউ পর্যন্ত যাবে,
+  ডেমো অর্ডার প্রতিদিন auto-delete।
+- ডেমো টেমপ্লেট: `lib/demo-templates.js` + settings jsonb
+  `demoTemplates` (SQL লাগবে না; fallback বর্তমান ৬টা)। Super
+  Admin কার্ড: ফ্রেম ছবি আপলোড (`/api/super/upload`, saas-media
+  bucket-এ super-admin prefix), নাম, টেমপ্লেট, প্রিভিউ লিংক,
+  ক্রম ↑/↓, দেখান/লুকান, মুছুন, নতুন কার্ড। হোমপেজ সার্ভার থেকে,
+  পিকার `/api/public/demo-templates` থেকে পড়ে; ইম্পোর্ট আগের
+  templateId দিয়েই হয়।
+- প্রিভিউ বাটন: সাদা ব্যাকগ্রাউন্ড, কালো লেখা, হালকা বর্ডার/শ্যাডো;
+  hover/active/focus-এ গ্রেডিয়েন্ট (হোমপেজ globals.css + পিকার
+  dashboard.css)।
+- সোশ্যাল আইকন: design footer-এর aria-label আইকন
+  (Facebook/Messenger/YouTube/Instagram/TikTok/WhatsApp/Telegram/
+  LinkedIn/Twitter/Email) এডিটরে ক্লিক করলেই লিংক ঘর আসে;
+  `data.socialLinks` (sanitize-সহ), স্টোরফ্রন্টে ওই লিংকেই যায়।
+- লাইন ডিলিট: classic লিস্ট লাইনে per-item marker (items:2) —
+  আইকনে right-click করলেও ওই লাইনই সিলেক্ট হয়; design ফিল্ড
+  মুছলে `data.deleted` মার্কারে পুরো row/box লুকায় (CSS :has);
+  সোশ্যাল আইকন মুছলে শুধু আইকন যায়। সেকশন ডিলিট শুধু খালি
+  সেকশন জায়গায় right-click / টুলবার ×।
+- প্রিভিউ অর্ডার: `/api/public/demo-order` — ডেমো প্রোডাক্টের দামে
+  হিসাব, BD ফোন যাচাই, একই ফোনে ঘণ্টায় ৫টার বেশি নয়; অর্ডার
+  `demo:true` ফ্ল্যাগে settings `demoOrders`-এ (saas_orders-এ
+  কখনো নয়, টেন্যান্ট অর্ডারের সাথে মেশে না), Super Admin-এ
+  তালিকা + সব মুছুন বাটন; ২৪ ঘণ্টা পর auto-delete (read/write-এ
+  prune + daily billing cron)। থ্যাংক-ইউ:
+  `/preview/<id>/thank-you` (পিক্সেল নেই)।
+- টেস্ট 289/289 (283 + phase40 ৬টি; phase37/38-এর কার্ড assert
+  নতুন আচরণে আপডেট), production build সবুজ, লোকাল সার্ভারে
+  (আলাদা temp store) ডেমো অর্ডার→থ্যাংক-ইউ ও এডিটর লাইন ডিলিট
+  (৬→৫ লাইন, সেকশন অক্ষত) যাচাই, স্ক্রিনশট phase40-* চোখে
+  যাচাই, store.json md5 অপরিবর্তিত। SQL লাগবে না। Push হয়নি।

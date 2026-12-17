@@ -1570,12 +1570,16 @@
 .dash-shell .tpl-preview-btn {
   display: inline-flex; align-items: center; gap: 7px; flex: none;
   padding: 7px 11px; border-radius: 999px; white-space: nowrap;
-  background: var(--brand-grad); color: #fff; text-decoration: none;
+  background: #fff; color: #17122b; border: 1.5px solid #e3ddf2; text-decoration: none;
   font-size: 13px; font-weight: 700;
-  box-shadow: 0 8px 18px -8px rgba(192,38,211,.65);
-  transition: filter .18s var(--ease);
+  box-shadow: 0 4px 12px -6px rgba(23,18,43,.25);
+  transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease);
 }
-.dash-shell .tpl-preview-btn:hover { filter: brightness(1.08); color: #fff; }
+.dash-shell .tpl-preview-btn:hover, .dash-shell .tpl-preview-btn:active,
+.dash-shell .tpl-preview-btn:focus-visible {
+  background: var(--brand-grad); color: #fff; border-color: transparent;
+  box-shadow: 0 8px 18px -8px rgba(192,38,211,.65);
+}
 .dash-shell .tpl-body { padding: 13px 12px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dash-shell .tpl-body h3 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--d-ink); white-space: nowrap; }
 .dash-shell .tpl-body p { margin: 0; color: var(--d-muted); font-size: 14px; line-height: 1.65; }

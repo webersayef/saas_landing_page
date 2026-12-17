@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { priceWithPricing } from '@/lib/plans';
-import { getEffectivePricing } from '@/lib/settings';
-import { TEMPLATES } from '@/lib/templates';
+import { getEffectivePricing, getSettings } from '@/lib/settings';
+import { demoPreviewHref } from '@/lib/demo-templates';
 import HomeFx from '@/components/HomeFx';
 
 // Prices come from the Super-Admin-editable config — render per request
@@ -116,6 +116,8 @@ const bnDigits = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬�
 
 export default async function Home() {
   const pricing = await getEffectivePricing();
+  // Phase 40: demo cards are owner-managed in Super Admin.
+  const demoTemplates = (await getSettings()).demoTemplates.filter((t) => t.visible);
   const prices = [1, 2, 3, 4, 5].map((n) => priceWithPricing(pricing, n));
   return (
     <div className="mkt">
@@ -238,16 +240,16 @@ export default async function Home() {
           <h2 className="reveal">রেডি ডিজাইন — পছন্দ করে ইম্পোর্ট করুন</h2>
           <p className="lead reveal">প্রতিটা ডিজাইনের পুরো পেজটা প্রিভিউতে দেখে পছন্দ করুন, তারপর নিজের প্রোডাক্ট বসিয়ে ইম্পোর্ট করুন।</p>
           <div className="tpl-grid">
-            {TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t) => (
-              <div className="tpl reveal" key={t.id}>
-                <a className="tpl-prev" href={`/preview/${t.id}`} target="_blank" rel="noreferrer"
+            {demoTemplates.map((t) => (
+              <div className="tpl reveal" key={t.key}>
+                <a className="tpl-prev" href={demoPreviewHref(t)} target="_blank" rel="noreferrer"
                   aria-label={`${t.name} প্রিভিউ দেখুন`}>
-                  <img src={`/api/img/template-thumbs/${t.id}.jpg?v=4`} alt={`${t.name} ডিজাইন`}
+                  <img src={t.photoUrl} alt={`${t.name} ডিজাইন`}
                     loading="lazy" />
                 </a>
                 <div className="tpl-body">
                   <h3>{t.name}</h3>
-                  <a className="tpl-preview-btn" href={`/preview/${t.id}`} target="_blank" rel="noreferrer">প্রিভিউ দেখুন</a>
+                  <a className="tpl-preview-btn" href={demoPreviewHref(t)} target="_blank" rel="noreferrer">প্রিভিউ দেখুন</a>
                 </div>
               </div>
             ))}

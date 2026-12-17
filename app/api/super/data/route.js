@@ -18,7 +18,8 @@ import {
   listAdmins, listAdminActivity,
 } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
-import { getSettings } from '@/lib/settings';
+import { getSettings, listDemoOrders } from '@/lib/settings';
+import { TEMPLATES } from '@/lib/templates';
 import { hasPermission, publicAdmin, PERMISSION_LABELS, ROLE_PRESETS } from '@/lib/admins';
 
 const DAY = 86400000;
@@ -85,7 +86,14 @@ export async function GET() {
       supportWhatsApp: settings.supportWhatsApp,
       announcement: settings.announcement,
       registrationOpen: settings.registrationOpen,
+      demoTemplates: settings.demoTemplates,
     } : null,
+    // Phase 40: demo orders + importable template options for the
+    // demo-template manager (settings permission).
+    demoOrders: can('settings') ? await listDemoOrders() : null,
+    templateOptions: can('settings')
+      ? TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t) => ({ id: t.id, name: t.name }))
+      : null,
     users: (can('usersView') || can('users')) ? await Promise.all(users.map(async (u) => ({
       ...publicUser(u),
       pageCount: await countPagesByUser(u.id),

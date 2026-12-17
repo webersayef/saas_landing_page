@@ -90,7 +90,7 @@ test('phase37 band in OrderForm, design checkout renders only ours', () => {
 
 test('phase37 template cards preview link (hover-scroll removed phase39)', () => {
   const home = read('app/page.js');
-  assert.ok(home.includes('href={`/preview/${t.id}`}'), 'homepage card preview link');
+  assert.ok(home.includes('demoPreviewHref(t)'), 'homepage card preview link (phase40 owner-managed)');
   const preview = read('app/preview/[templateId]/page.js');
   assert.ok(preview.includes('templateDesignDefaults(templateId)'),
     'preview uses template accent for checkout');

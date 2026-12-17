@@ -304,9 +304,12 @@ input:focus, select:focus, textarea:focus {
 .tpl-body { padding:14px 16px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .tpl-body h3 { margin:0; font-size:17px; white-space:nowrap; }
 .tpl-preview-btn { display:inline-flex; align-items:center; padding:8px 16px; border-radius:999px;
-  background:linear-gradient(135deg,#7c3aed,#c026d3); color:#fff; text-decoration:none;
-  font-size:14px; font-weight:700; white-space:nowrap; box-shadow:0 8px 18px -8px rgba(192,38,211,.65); }
-.tpl-preview-btn:hover { filter:brightness(1.08); }
+  background:#fff; color:#17122b; border:1.5px solid #e3ddf2; text-decoration:none;
+  font-size:14px; font-weight:700; white-space:nowrap; box-shadow:0 4px 12px -6px rgba(23,18,43,.25);
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease,border-color .18s ease; }
+.tpl-preview-btn:hover, .tpl-preview-btn:active, .tpl-preview-btn:focus-visible {
+  background:linear-gradient(135deg,#7c3aed,#c026d3); color:#fff; border-color:transparent;
+  box-shadow:0 8px 18px -8px rgba(192,38,211,.65); }
 @media (max-width:900px) { .tpl-grid { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:560px) { .tpl-grid { grid-template-columns:1fr 1fr; gap:12px; }
   .tpl-body { padding:10px 9px 12px; gap:6px; } .tpl-body h3 { font-size:13px; }
@@ -1474,3 +1477,17 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 768px) {
   .page-shell .tpl-sticky-order { display: flex; }
 }
+
+/* Phase 40: line deleted via right-click — hide the whole line
+   row/box containing the deleted field marker, not just its text. */
+[data-ws-deleted] { display: none !important; }
+li:has([data-ws-deleted]), .row:has([data-ws-deleted]),
+.feat:has([data-ws-deleted]), .item:has([data-ws-deleted]),
+.ps-box:has([data-ws-deleted]), .lp-trust-box:has([data-ws-deleted]),
+.ben-trust-box:has([data-ws-deleted]), .lp-review:has([data-ws-deleted]),
+details:has([data-ws-deleted]) { display: none !important; }
+p:has(> [data-ws-deleted]), h1:has(> [data-ws-deleted]),
+h2:has(> [data-ws-deleted]), h3:has(> [data-ws-deleted]),
+span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
+.copy:has(> [data-ws-deleted]), .tag:has(> [data-ws-deleted]),
+.contactTtl:has(> [data-ws-deleted]) { display: none !important; }

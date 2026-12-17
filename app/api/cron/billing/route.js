@@ -3,6 +3,7 @@
 // the env var is set; manual calls may use ?secret= as well.
 import { NextResponse } from 'next/server';
 import { runBillingCycle } from '@/lib/billing';
+import { pruneDemoOrdersNow } from '@/lib/settings';
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET;
@@ -15,7 +16,9 @@ function authorized(req) {
 async function handle(req) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const summary = await runBillingCycle(null, new Date());
-  return NextResponse.json({ ok: true, summary });
+  // Phase 40: daily cleanup of demo (preview) orders older than 24h.
+  const demoOrdersLeft = await pruneDemoOrdersNow().catch(() => null);
+  return NextResponse.json({ ok: true, summary, demoOrdersLeft });
 }
 export const GET = handle;
 export const POST = handle;
