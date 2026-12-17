@@ -2970,3 +2970,34 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   (আলাদা temp store) ডেমো অর্ডার→থ্যাংক-ইউ ও এডিটর লাইন ডিলিট
   (৬→৫ লাইন, সেকশন অক্ষত) যাচাই, স্ক্রিনশট phase40-* চোখে
   যাচাই, store.json md5 অপরিবর্তিত। SQL লাগবে না। Push হয়নি।
+
+## Phase 41 — স্লাগ লাইভ চেক + ওয়ালেট atomic + CarryBee/Paperfly + My Templates + Undo (local only, push হয়নি)
+- সাবডোমেইন লাইভ চেক: `lib/slug-check.js` + `GET /api/me/slug-check`
+  + `components/SlugCheck.js` (debounce 350ms) — নতুন পেজ ও সেটিংস
+  URL ট্যাবে টাইপ করার সময়ই ফাঁকা/ব্যবহৃত/সংরক্ষিত + সাজেশন চিপ;
+  পেজ তৈরিতে silent -2 বাদ (taken হলে 409 + সাজেশন; শুধু
+  ডুপ্লিকেট ফ্লো autoSlug দিয়ে suffix নিতে পারে)।
+- ওয়ালেট atomic: `saas_wallet_apply` RPC (এক transaction-এ
+  row-lock + balance + ledger) — SQL `supabase-phase41-wallet.sql`
+  (idempotent, লাইভে চালানো হয়নি)। SQL চালানোর আগে fallback:
+  optimistic-concurrency conditional PATCH + retry, ledger ব্যর্থ
+  হলে balance rollback — balance/ledger কখনো আলাদা হয় না।
+- CarryBee + Paperfly কুরিয়ার ট্যাব (Enable-first, আগের ৩টার মতো):
+  CarryBee Client ID/Secret/Context/Store ID, Paperfly
+  Username/Password/Key/Store name; credential masking, default
+  courier, auto-send, অর্ডার থেকে পাঠানো — সব পথে যুক্ত। দুটোই
+  মার্চেন্ট-অ্যাকাউন্ট API (CarryBee-র public docs নেই, Paperfly
+  docs প্যানেলের ভিতরে) — আসল অ্যাকাউন্টে যাচাই বাকি, ট্যাবে
+  স্পষ্ট লেখা আছে।
+- My Templates: পেজের তালিকা থেকে "টেমপ্লেট হিসেবে সেভ"
+  (সর্বোচ্চ ২০, user.modules.myTemplates jsonb — SQL লাগবে না);
+  নতুন পেজ তৈরিতে "আমার টেমপ্লেট" থেকে সিলেক্ট/মুছুন, সেকশন+ডিজাইন
+  হুবহু ইম্পোর্ট হয়।
+- এডিটর Undo/Redo: টপবারে বাটন + Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y
+  (ফিল্ডে টাইপের সময় ব্রাউজারের নিজের undo), snapshot coalesce
+  600ms, cap 50 (`lib/editor-history.js`)।
+- টেস্ট 294/294 (289 + phase41 ৫টি; phase23 provider count ৩→৫
+  আপডেট), production build সবুজ, লোকাল সার্ভারে (temp store)
+  slug-check/my-templates/conflict-409 API যাচাই, store.json md5
+  অপরিবর্তিত। Push হয়নি; SQL লাইভে চালাতে হবে (wallet RPC) —
+  না চালালেও fallback-এ নিরাপদ।

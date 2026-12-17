@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { TEMPLATES } from '@/lib/templates';
 import { previewSlug, suggestEnglishSlug, isAsciiSlug, subdomainHost } from '@/lib/page-links';
 import { BusyText } from '@/components/Skeleton';
+import SlugCheck from '@/components/SlugCheck';
 
 async function api(path, opts) {
   // Phase 13: cache:'no-store' — mutations and their reads must never
@@ -99,6 +100,9 @@ export default function NewPagePage() {
     previewHref: `/preview/${t.id}`,
   }));
   const [selectedId, setSelectedId] = useState(pickerTemplates[0]?.id || 'tpl-honey');
+  const [slugState, setSlugState] = useState(null);
+  const [myTemplates, setMyTemplates] = useState([]);
+  const [myTemplateId, setMyTemplateId] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -108,6 +112,8 @@ export default function NewPagePage() {
     (async () => {
       const pr = await api('/api/me/products');
       if (!pr.error) setProducts(pr.products || []);
+      const mt = await api('/api/me/my-templates');
+      if (!mt.error) setMyTemplates(mt.templates || []);
     })();
   }, []);
 
@@ -134,13 +140,18 @@ export default function NewPagePage() {
       titleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    if (slugState && !slugState.available) {
+      setErrMsg('লিংকের নামটি ফাঁকা নেই — সাজেশন থেকে একটি বাছুন বা অন্য নাম দিন।');
+      return;
+    }
     setSaving(true);
     const data = await api('/api/me/pages', {
       method: 'POST',
       body: JSON.stringify({
         title: form.title.trim(),
-        slug: form.slug.trim(),
+        slug: previewedSlug,
         templateId: selected.id,
+        myTemplateId: myTemplateId || undefined,
         productId: form.productId,
       }),
     });
@@ -190,6 +201,9 @@ export default function NewPagePage() {
             <input id="new-page-slug" value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
               placeholder="hijab" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <SlugCheck slug={previewedSlug}
+              onPick={(s) => setForm({ ...form, slug: s })}
+              onState={setSlugState} />
             {suggestion && form.slug.trim() !== suggestion && (
               <button type="button" className="slug-suggest-btn"
                 onClick={() => setForm({ ...form, slug: suggestion })}>
@@ -234,13 +248,35 @@ export default function NewPagePage() {
 
       <StepCard num={3} title="টেমপ্লেট সিলেক্ট করুন" done
         hint="পছন্দের ডিজাইনের কার্ডে ক্লিক করুন। পুরো পেজটা আগে দেখতে চাইলে ‘প্রিভিউ দেখুন’ বাটনে চাপুন — নতুন ট্যাবে খুলবে।">
+        {myTemplates.length > 0 && (
+          <div className="my-tpl-box">
+            <h3>আমার টেমপ্লেট</h3>
+            <div className="my-tpl-list">
+              {myTemplates.map((t) => (
+                <span key={t.id} className={`my-tpl-chip${myTemplateId === t.id ? ' on' : ''}`}>
+                  <button type="button" aria-pressed={myTemplateId === t.id}
+                    onClick={() => setMyTemplateId(myTemplateId === t.id ? '' : t.id)}>
+                    {myTemplateId === t.id ? '✓ ' : ''}{t.name} ({t.sectionCount} সেকশন)
+                  </button>
+                  <button type="button" aria-label="টেমপ্লেট মুছুন"
+                    onClick={async () => {
+                      await api('/api/me/my-templates', { method: 'DELETE', body: JSON.stringify({ id: t.id }) });
+                      setMyTemplates((prev) => prev.filter((x) => x.id !== t.id));
+                      if (myTemplateId === t.id) setMyTemplateId('');
+                    }}>✕</button>
+                </span>
+              ))}
+            </div>
+            {myTemplateId && <p className="settings-note">আমার টেমপ্লেট সিলেক্ট করা — নিচের ডিজাইন কার্ডের বদলে এটাই ব্যবহার হবে।</p>}
+          </div>
+        )}
         <div className="tpl-grid" role="group" aria-label="টেমপ্লেট বাছুন">
           {cards.map((t) => {
             const isSel = selectedId === t.templateId;
             return (
               <article key={t.key}
                 className={`tpl-card${isSel ? ' selected' : ''}`}
-                onClick={() => setSelectedId(t.templateId)}>
+                onClick={() => { setSelectedId(t.templateId); setMyTemplateId(''); }}>
                 <div className="tpl-thumb-wrap">
                   <TemplateThumb template={{ ...t, id: t.templateId }} />
                   {isSel && <span className="tpl-check" aria-hidden="true">✓</span>}

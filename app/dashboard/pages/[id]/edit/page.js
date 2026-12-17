@@ -31,6 +31,7 @@ import {
 import { getPageDelivery } from '@/lib/checkout';
 import { orderableProducts, publicProduct } from '@/lib/products';
 import { isEditorDirty, canPublish } from '@/lib/editor-publish';
+import { pushHistory, undoHistory, redoHistory } from '@/lib/editor-history';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
 import { cleanPageDesign } from '@/lib/page-design';
@@ -952,6 +953,11 @@ export default function EditPage({ params }) {
   // Phase 20: unsaved-changes indicator — snapshot of the last
   // loaded/saved state, compared against the live form state.
   const [savedSnap, setSavedSnap] = useState(null);
+  // Phase 41: undo/redo history (snapshots of sections+design,
+  // coalesced 600ms so typing is one step, cap 50).
+  const [history, setHistory] = useState({ past: [], future: [] });
+  const committedRef = useRef(null); // last committed snapshot JSON
+  const applyingHistoryRef = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -1099,6 +1105,55 @@ export default function EditPage({ params }) {
       return setSectionData(prev, sec, data);
     });
   };
+
+  // Phase 41: record history after edits settle.
+  useEffect(() => {
+    if (!page) return undefined;
+    const snap = { sections, design };
+    const json = JSON.stringify(snap);
+    if (committedRef.current === null) { committedRef.current = json; return undefined; }
+    if (json === committedRef.current) return undefined;
+    if (applyingHistoryRef.current) {
+      applyingHistoryRef.current = false;
+      committedRef.current = json;
+      return undefined;
+    }
+    const prev = JSON.parse(committedRef.current);
+    const timer = setTimeout(() => {
+      committedRef.current = json;
+      setHistory((h) => ({ past: pushHistory(h.past, prev), future: [] }));
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [sections, design, page]);
+
+  function applyHistory(next) {
+    if (!next) return;
+    applyingHistoryRef.current = true;
+    setHistory({ past: next.past, future: next.future });
+    setSections(next.apply.sections);
+    setDesign(next.apply.design);
+    setSelection(null);
+  }
+  const doUndo = () => applyHistory(
+    undoHistory(history.past, history.future, { sections, design }));
+  const doRedo = () => applyHistory(
+    redoHistory(history.past, history.future, { sections, design }));
+
+  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (not while typing in a field —
+  // the browser's own text undo wins there).
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+        || e.target?.isContentEditable) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); doRedo(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // Phase 29: Publish enables on any change, disables once live.
   const dirty = isEditorDirty({ sections, design }, savedSnap);
@@ -1325,6 +1380,16 @@ export default function EditPage({ params }) {
           <span className="editor-design-btn-label">পেজের ডিজাইন</span>
         </button>
         <span className="editor-topbar-actions">
+          <button type="button" className="edit-btn editor-undo-btn"
+            onClick={doUndo} disabled={!history.past.length}
+            title="আগের অবস্থায় ফিরুন (Ctrl+Z)" aria-label="Undo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+          </button>
+          <button type="button" className="edit-btn editor-undo-btn"
+            onClick={doRedo} disabled={!history.future.length}
+            title="আবার করুন (Ctrl+Shift+Z)" aria-label="Redo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+          </button>
           <a className="edit-btn editor-preview-btn" href={`/s/${page.slug}`}
             target="_blank" rel="noreferrer" title="ফুল পেজ প্রিভিউ (নতুন ট্যাব)"
             aria-label="ফুল পেজ প্রিভিউ (নতুন ট্যাব)">

@@ -27,6 +27,8 @@ const PROVIDER_FIELDS = {
     'pathaoDefaultCityId', 'pathaoDefaultZoneId', 'pathaoDefaultAreaId',
   ],
   redx: ['redxToken', 'redxPickupStoreId', 'redxDefaultAreaId', 'redxDefaultAreaName'],
+  carrybee: ['carrybeeClientId', 'carrybeeClientSecret', 'carrybeeClientContext', 'carrybeeStoreId'],
+  paperfly: ['paperflyUsername', 'paperflyPassword', 'paperflyKey', 'paperflyStoreName'],
 };
 
 function fillFrom(user) {
@@ -48,6 +50,11 @@ function fillFrom(user) {
       redxPickupStoreId: c.redxPickupStoreId || '',
       redxDefaultAreaId: c.redxDefaultAreaId || '',
       redxDefaultAreaName: c.redxDefaultAreaName || '',
+      carrybeeClientId: '', carrybeeClientSecret: '', carrybeeClientContext: '',
+      carrybeeStoreId: c.carrybeeStoreId || '',
+      paperflyUsername: c.paperflyUsername || '',
+      paperflyPassword: '', paperflyKey: '',
+      paperflyStoreName: c.paperflyStoreName || '',
       note: c.note || '',
     },
     enabled,
@@ -213,6 +220,36 @@ export default function CourierPage() {
                     <input id="pathao-area-id" value={form.pathaoDefaultAreaId}
                       onChange={set('pathaoDefaultAreaId')} />
                   </div>
+                </div>
+              </>
+            )}
+            {tab === 'carrybee' && (
+              <>
+                <p className="courier-api-note">CarryBee মার্চেন্ট প্যানেলের API Integration থেকে Client ID, Secret, Context ও Store ID নিন। আসল অ্যাকাউন্টে এখনো যাচাই হয়নি — প্রথম পাঠানোর পর অর্ডারে স্ট্যাটাস দেখে নিন।</p>
+                <div className="form-grid">
+                  <div className="field"><label htmlFor="carrybee-id">CarryBee Client ID</label>
+                    <input id="carrybee-id" value={form.carrybeeClientId} onChange={set('carrybeeClientId')} autoComplete="off" placeholder={secretPlaceholder(courierSet.carrybeeClientId)} /></div>
+                  <div className="field"><label htmlFor="carrybee-secret">CarryBee Client Secret</label>
+                    <input id="carrybee-secret" type="password" value={form.carrybeeClientSecret} onChange={set('carrybeeClientSecret')} autoComplete="off" placeholder={secretPlaceholder(courierSet.carrybeeClientSecret)} /></div>
+                  <div className="field"><label htmlFor="carrybee-context">CarryBee Client Context</label>
+                    <input id="carrybee-context" type="password" value={form.carrybeeClientContext} onChange={set('carrybeeClientContext')} autoComplete="off" placeholder={secretPlaceholder(courierSet.carrybeeClientContext)} /></div>
+                  <div className="field"><label htmlFor="carrybee-store">CarryBee Store ID</label>
+                    <input id="carrybee-store" value={form.carrybeeStoreId} onChange={set('carrybeeStoreId')} placeholder="যেমন: 12345" autoComplete="off" /></div>
+                </div>
+              </>
+            )}
+            {tab === 'paperfly' && (
+              <>
+                <p className="courier-api-note">Paperfly মার্চেন্ট প্যানেলের Developer &amp; Plugins → API Docs থেকে Username, Password ও Paperfly Key নিন। আসল অ্যাকাউন্টে এখনো যাচাই হয়নি — প্রথম পাঠানোর পর অর্ডারে স্ট্যাটাস দেখে নিন।</p>
+                <div className="form-grid">
+                  <div className="field"><label htmlFor="paperfly-user">Paperfly Username</label>
+                    <input id="paperfly-user" value={form.paperflyUsername} onChange={set('paperflyUsername')} autoComplete="off" /></div>
+                  <div className="field"><label htmlFor="paperfly-pass">Paperfly Password</label>
+                    <input id="paperfly-pass" type="password" value={form.paperflyPassword} onChange={set('paperflyPassword')} autoComplete="off" placeholder={secretPlaceholder(courierSet.paperflyPassword)} /></div>
+                  <div className="field"><label htmlFor="paperfly-key">Paperfly Key</label>
+                    <input id="paperfly-key" type="password" value={form.paperflyKey} onChange={set('paperflyKey')} autoComplete="off" placeholder={secretPlaceholder(courierSet.paperflyKey)} /></div>
+                  <div className="field"><label htmlFor="paperfly-store">স্টোরের নাম (ঐচ্ছিক)</label>
+                    <input id="paperfly-store" value={form.paperflyStoreName} onChange={set('paperflyStoreName')} autoComplete="off" /></div>
                 </div>
               </>
             )}

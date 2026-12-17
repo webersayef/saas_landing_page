@@ -177,7 +177,7 @@ test('courier enable: explicit wins, legacy configured inferred, options filtere
     cleanCourierEnabledProviders({ redx: true, bogus: true }, { steadfast: true }),
     { steadfast: true, redx: true },
   );
-  assert.equal(COURIER_PROVIDERS.length, 3);
+  assert.equal(COURIER_PROVIDERS.length, 5); // Phase 41: +CarryBee +Paperfly
 });
 
 test('default courier + auto-send + tracking links', () => {

@@ -59,6 +59,7 @@ export default function PagesPage() {
     setBusyId(page.id);
     setMsg(page.id, true, '');
     const body = {
+      autoSlug: true, // duplicate may suffix; manual creation may not
       title: `${page.title} (কপি)`,
       templateId: page.templateId || 'classic-sales',
       productId: page.productId || '',
@@ -100,6 +101,16 @@ export default function PagesPage() {
     });
     setBusyId('');
     setMsg(page.id, true, `কপি তৈরি হয়েছে: ${subdomainHost(copy.slug)}`);
+  }
+
+  async function saveTemplate(page) {
+    setBusyId(page.id);
+    const data = await api('/api/me/my-templates', {
+      method: 'POST', body: JSON.stringify({ pageId: page.id, name: page.title }),
+    });
+    setBusyId('');
+    setMsg(page.id, !data.error,
+      data.error || 'টেমপ্লেট হিসেবে সেভ হয়েছে — নতুন পেজ তৈরিতে "আমার টেমপ্লেট" থেকে ব্যবহার করুন।');
   }
 
   async function remove(page) {
@@ -169,6 +180,8 @@ export default function PagesPage() {
                     onClick={() => duplicate(p)}>
                     {busyId === p.id ? 'অপেক্ষা করুন…' : 'ডুপ্লিকেট'}
                   </button>
+                  <button type="button" className="edit-btn" disabled={busyId === p.id}
+                    onClick={() => saveTemplate(p)}>টেমপ্লেট হিসেবে সেভ</button>
                   <button type="button" className="danger-btn" disabled={busyId === p.id}
                     onClick={() => remove(p)}>মুছুন</button>
                   <Link className="edit-btn gear-btn" href={`/dashboard/pages/${p.id}/settings`}

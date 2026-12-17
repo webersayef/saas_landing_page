@@ -23,6 +23,7 @@ import { subdomainHost, subdomainUrl, isAsciiSlug } from '@/lib/page-links';
 import { AttachCard, DeliveryCard } from '@/components/PageSettingsCards';
 import DomainCard from '@/components/DomainCard';
 import CopyLink from '@/components/CopyLink';
+import SlugCheck from '@/components/SlugCheck';
 import { SkeletonPage, BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
@@ -507,6 +508,8 @@ export default function PageSettingsPage({ params }) {
             <label>লিংকের নাম (slug)</label>
             <input value={slug} onChange={(e) => setSlug(e.target.value)}
               placeholder="hijab" />
+            <SlugCheck slug={slug} excludePageId={page.id}
+              onPick={(s) => setSlug(s)} />
             <p className="settings-note">
               সাবডোমেইন হবে: <b>{subdomainHost(slug.trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/gi, '-').replace(/^-+|-+$/g, '') || 'shop')}</b>
             </p>

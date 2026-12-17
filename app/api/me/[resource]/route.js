@@ -30,6 +30,12 @@ import { getOrderByIdForUser } from '@/lib/store';
 import { normalizeStatus } from '@/lib/order-status';
 import { cleanCourierEnabledProviders } from '@/lib/integration-settings';
 import { maybeAutoSendCourier } from '@/lib/courier';
+import { checkSlugAvailability } from '@/lib/slug-check';
+import {
+  listMyTemplates, makeMyTemplate, addMyTemplate, removeMyTemplate,
+  publicMyTemplate, MY_TEMPLATE_CAP,
+} from '@/lib/my-templates';
+import { getPageByIdForUser as getOwnPage, newId } from '@/lib/store';
 
 // Phase 13: every tenant-API response is explicitly no-store — the
 // GET lists used to ship without any Cache-Control header, so the
@@ -100,6 +106,22 @@ async function getHandler(req, { params }) {
     });
   }
   if (resource === 'settings') return J({ user: publicUser(user) });
+  if (resource === 'slug-check') {
+    // Phase 41: live subdomain availability while typing.
+    const url = new URL(req.url);
+    const excludeId = url.searchParams.get('excludePageId') || null;
+    const result = await checkSlugAvailability(
+      url.searchParams.get('slug') || '',
+      async (s) => {
+        const clash = await getPageBySlug(s);
+        return !!(clash && clash.id !== excludeId);
+      },
+    );
+    return J(result);
+  }
+  if (resource === 'my-templates') {
+    return J({ templates: listMyTemplates(user).map(publicMyTemplate) });
+  }
   return err('পাওয়া যায়নি।', 404);
 }
 
@@ -112,7 +134,29 @@ async function postHandler(req, { params }) {
   if (resource === 'pages') {
     // 1-click create: template + product + shop name → live page.
     const title = String(body.title || user.shopName || 'আমার শপ').trim();
-    const slug = await uniqueSlug(body.slug || title, async (s) => !!(await getPageBySlug(s)));
+    // Phase 41: no silent -2. A taken/reserved link name is an
+    // error with suggestions (the UI checks live while typing);
+    // only an explicit autoSlug (duplicate flow) may suffix.
+    let slug;
+    if (body.autoSlug) {
+      slug = await uniqueSlug(body.slug || title, async (s) => !!(await getPageBySlug(s)));
+    } else {
+      const check = await checkSlugAvailability(body.slug || title,
+        async (s) => !!(await getPageBySlug(s)));
+      if (!check.available) {
+        return J({
+          error: check.reason === 'reserved'
+            ? 'এই লিংকের নামটি সংরক্ষিত — অন্য নাম দিন।'
+            : 'এই লিংকের নাম অন্য পেজে ব্যবহৃত হচ্ছে — অন্য নাম দিন।',
+          slugCheck: check,
+        }, { status: 409 });
+      }
+      slug = check.slug;
+    }
+    const myTpl = body.myTemplateId
+      ? listMyTemplates(user).find((x) => x.id === body.myTemplateId) || null
+      : null;
+    if (body.myTemplateId && !myTpl) return err('আমার টেমপ্লেট পাওয়া যায়নি।', 404);
     const mine = await listProductsByUser(user.id);
     const product = body.productId
       ? mine.find((p) => p.id === body.productId) || null
@@ -135,19 +179,33 @@ async function postHandler(req, { params }) {
     }
     const page = await createPage({
       userId: user.id, title, slug,
-      templateId: body.templateId || 'classic-sales',
+      templateId: myTpl ? myTpl.templateId : (body.templateId || 'classic-sales'),
       productId: product?.id || null,
       productIds, delivery,
       // Phase 37: imported design templates start with page +
       // checkout theme in the template's accent (preview match).
       design: body.design !== undefined
         ? cleanPageDesign(body.design)
-        : (templateDesignDefaults(body.templateId || 'classic-sales')
-          ? cleanPageDesign(templateDesignDefaults(body.templateId || 'classic-sales'))
-          : null),
-      sections: buildSections(body.templateId || 'classic-sales', firstProduct),
+        : myTpl
+          ? (myTpl.design ? cleanPageDesign(myTpl.design) : null)
+          : (templateDesignDefaults(body.templateId || 'classic-sales')
+            ? cleanPageDesign(templateDesignDefaults(body.templateId || 'classic-sales'))
+            : null),
+      sections: myTpl
+        ? sanitizeSections(structuredClone(myTpl.sections || []))
+        : buildSections(body.templateId || 'classic-sales', firstProduct),
     });
     return J({ page });
+  }
+  if (resource === 'my-templates') {
+    // Phase 41: save one of the tenant's own pages as a template.
+    const page = body.pageId ? await getOwnPage(String(body.pageId), user.id) : null;
+    if (!page) return err('পেজ পাওয়া যায়নি।', 404);
+    const tpl = makeMyTemplate({ id: newId(), name: body.name, page });
+    const next = addMyTemplate(user, tpl);
+    if (!next) return err(`সর্বোচ্চ ${MY_TEMPLATE_CAP}টি টেমপ্লেট রাখা যাবে — আগে একটি মুছুন।`);
+    await updateUser(user.id, { modules: { ...(user.modules || {}), myTemplates: next } });
+    return J({ template: publicMyTemplate(tpl) });
   }
   if (resource === 'products') {
     // Phase 9: the full product form — validated by lib/products.js
@@ -292,7 +350,8 @@ async function patchHandler(req, { params }) {
         ...COURIER_CREDENTIAL_KEYS,
         'pathaoStoreId', 'pathaoDefaultCityId', 'pathaoDefaultZoneId',
         'pathaoDefaultAreaId', 'redxPickupStoreId', 'redxDefaultAreaId',
-        'redxDefaultAreaName', 'note',
+        'redxDefaultAreaName', 'carrybeeStoreId', 'paperflyUsername',
+        'paperflyStoreName', 'note',
       ];
       for (const k of COURIER_KEYS) {
         if (!(k in body.courier)) continue;
@@ -306,7 +365,7 @@ async function patchHandler(req, { params }) {
         );
       }
       if ('defaultProvider' in body.courier) {
-        merged.defaultProvider = ['steadfast', 'pathao', 'redx']
+        merged.defaultProvider = ['steadfast', 'pathao', 'redx', 'carrybee', 'paperfly']
           .includes(body.courier.defaultProvider)
           ? body.courier.defaultProvider : '';
       }
@@ -405,6 +464,12 @@ async function deleteHandler(req, { params }) {
   if (resource === 'pages') {
     return (await deletePageForUser(id, user.id))
       ? J({ ok: true }) : err('পেজ পাওয়া যায়নি।', 404);
+  }
+  if (resource === 'my-templates') {
+    const next = removeMyTemplate(user, id);
+    if (!next) return err('টেমপ্লেট পাওয়া যায়নি।', 404);
+    await updateUser(user.id, { modules: { ...(user.modules || {}), myTemplates: next } });
+    return J({ ok: true });
   }
   if (resource === 'products') {
     return (await deleteProductForUser(id, user.id))
