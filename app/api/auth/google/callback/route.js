@@ -4,6 +4,7 @@ import { getUserByEmail, createUser, updateUser } from '@/lib/store';
 import { hashPassword } from '@/lib/passwords';
 import { createTenantToken, TENANT_COOKIE, sessionCookieOpts, TENANT_MAX_AGE } from '@/lib/auth';
 import { GOOGLE_STATE_COOKIE, googleRedirectUri } from '@/lib/google';
+import { safeNext } from '@/lib/safe-next';
 
 // Google OAuth callback: verify state → exchange code → userinfo.
 // The Google email must be verified (email_verified from Google).
@@ -64,9 +65,11 @@ export async function GET(req) {
       isNew = true;
     }
 
-    const res = NextResponse.redirect(new URL(isNew ? '/dashboard?welcome=google' : '/dashboard', req.url));
+    const next = safeNext(req.cookies.get('saas_auth_next')?.value, isNew ? '/dashboard?welcome=google' : '/dashboard');
+    const res = NextResponse.redirect(new URL(next, req.url));
     res.cookies.set(TENANT_COOKIE, createTenantToken(user.id), sessionCookieOpts(TENANT_MAX_AGE));
     res.cookies.set(GOOGLE_STATE_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
+    res.cookies.set('saas_auth_next', '', { httpOnly: true, path: '/', maxAge: 0 });
     return res;
   } catch {
     return fail();

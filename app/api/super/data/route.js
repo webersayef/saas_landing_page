@@ -18,7 +18,7 @@ import {
   listAdmins, listAdminActivity,
 } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
-import { getSettings, listDemoOrders } from '@/lib/settings';
+import { getSettings, listDemoOrders, listPlanPayments } from '@/lib/settings';
 import { TEMPLATES } from '@/lib/templates';
 import { hasPermission, publicAdmin, PERMISSION_LABELS, ROLE_PRESETS } from '@/lib/admins';
 
@@ -75,6 +75,7 @@ export async function GET() {
       orders: (await listAllOrders()).length,
       walletTotal: users.reduce((s, u) => s + u.walletBalance, 0),
       pendingDeposits: deposits.filter((d) => d.status === 'pending').length,
+      pendingPlanPayments: (await listPlanPayments()).filter((x) => x.status === 'pending').length,
       expiringSoon,
       monthDepositTotal: monthDeposits.reduce((s, d) => s + d.amount, 0),
       monthDepositCount: monthDeposits.length,
@@ -87,10 +88,13 @@ export async function GET() {
       announcement: settings.announcement,
       registrationOpen: settings.registrationOpen,
       demoTemplates: settings.demoTemplates,
+      packages: settings.packages,
+      paymentNumbers: settings.paymentNumbers,
     } : null,
     // Phase 40: demo orders + importable template options for the
     // demo-template manager (settings permission).
     demoOrders: can('settings') ? await listDemoOrders() : null,
+    planPayments: can('deposits') ? await listPlanPayments() : null,
     templateOptions: can('settings')
       ? TEMPLATES.filter((t) => !t.hiddenFromPicker).map((t) => ({ id: t.id, name: t.name }))
       : null,

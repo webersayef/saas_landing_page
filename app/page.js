@@ -3,6 +3,8 @@ import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing, getSettings } from '@/lib/settings';
 import { demoPreviewHref } from '@/lib/demo-templates';
 import HomeFx from '@/components/HomeFx';
+import PricingPackages from '@/components/PricingPackages';
+import { getTenantUser } from '@/lib/auth-server';
 
 // Prices come from the Super-Admin-editable config — render per request
 // so a price change shows on the homepage immediately.
@@ -17,13 +19,6 @@ const FAQS = [
   ['সাপোর্ট পাব কীভাবে?', 'যেকোনো সমস্যায় SHERA IT-এর সাপোর্টে মেসেজ করুন — সেটআপ থেকে পেজ চালানো পর্যন্ত পাশে আছি।'],
 ];
 
-const PRICE_FEATURES = [
-  ['১টি ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'Pixel + CAPI সেটআপ', 'ফ্রি সাবডোমেইন'],
-  ['২টি ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'Pixel + CAPI + কুরিয়ার', 'কাস্টম ডোমেইন'],
-  ['৩টি ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'Pixel + CAPI + কুরিয়ার', 'কাস্টম ডোমেইন'],
-  ['৪টি ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'Pixel + CAPI + কুরিয়ার', 'কাস্টম ডোমেইন'],
-  ['আনলিমিটেড ল্যান্ডিং পেজ', 'অর্ডার ম্যানেজমেন্ট', 'Pixel + CAPI + কুরিয়ার', 'কাস্টম ডোমেইন'],
-];
 
 /* ---------- animated demo mocks (pure CSS, demo data) ---------- */
 
@@ -115,10 +110,14 @@ const SMALL_FEATURES = [
 const bnDigits = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 export default async function Home() {
-  const pricing = await getEffectivePricing();
+  const settings = await getSettings();
+  const pricing = settings.pricing;
   // Phase 40: demo cards are owner-managed in Super Admin.
-  const demoTemplates = (await getSettings()).demoTemplates.filter((t) => t.visible);
+  const demoTemplates = settings.demoTemplates.filter((t) => t.visible);
   const prices = [1, 2, 3, 4, 5].map((n) => priceWithPricing(pricing, n));
+  // Phase 42: logged-in visitors skip register — package CTA goes
+  // straight to payment.
+  const tenant = await getTenantUser().catch(() => null);
   return (
     <div className="mkt">
       <HomeFx />
@@ -143,7 +142,7 @@ export default async function Home() {
         <div className="hero-blob b1" /><div className="hero-blob b2" /><div className="hero-dots" />
         <div className="mkt-wrap mkt-hero-grid">
           <div className="hero-copy">
-            <span className="mkt-pill">ল্যান্ডিং পেজ + অর্ডার সিস্টেম, এক ড্যাশবোর্ডে</span>
+            <span className="mkt-pill"><i />সুপার ফাস্ট ল্যান্ডিং পেজ</span>
             <h1>মাত্র ৳{bnDigits(prices[0])} টাকাতেই <span className="grad">ল্যান্ডিং পেজ বানান</span> — ডোমেইন-হোস্টিংয়ের খরচ ছাড়াই</h1>
             <p className="sub">
               রেডি ডিজাইন বেছে প্রোডাক্ট বসালেই পেজ লাইভ। অর্ডার, পিক্সেল, কুরিয়ার —
@@ -270,23 +269,10 @@ export default async function Home() {
 
       <section className="mkt-section tinted" id="pricing">
         <div className="mkt-wrap">
-          <h2 className="reveal">প্যাকেজ — যতটা পেজ, ততটাই দাম</h2>
-          <p className="lead reveal">লুকানো চার্জ নেই, অ্যাডের খরচের উপরও কোনো কাটতি নেই। সব প্যাকেজেই অর্ডার, পিক্সেল আর কুরিয়ার সুবিধা থাকছে।</p>
-          <div className="price-grid reveal">
-            {prices.map((price, i) => (
-              <div className={`price-card${i === 1 ? ' pop' : ''}`} key={i}>
-                {i === 1 && <span className="price-tag">বেশিরভাগের পছন্দ</span>}
-                <h3>{['স্টার্টার', 'গ্রোথ', 'বিজনেস', 'প্রো', 'আনলিমিটেড'][i]}</h3>
-                <div className="price-pages">{['১টি পেজ', '২টি পেজ', '৩টি পেজ', '৪টি পেজ', 'যত খুশি পেজ'][i]}</div>
-                <div className="price-amt">৳{price}<small>/মাস</small></div>
-                <ul>
-                  {PRICE_FEATURES[i].map((f) => <li key={f}>{f}</li>)}
-                </ul>
-                <Link className="btn" href="/register">শুরু করুন</Link>
-              </div>
-            ))}
-          </div>
-          <p className="price-note">ওয়ালেটে আগাম টাকা জমা রাখলে প্রতি মাসে নিজে থেকে কেটে মেয়াদ বাড়বে — মেয়াদ শেষে ৫ দিন গ্রেস পিরিয়ডও আছে, অ্যাড চলা পেজ হুট করে বন্ধ হবে না।</p>
+          <h2 className="reveal">আপনার ব্যবসার মাপে প্যাকেজ বেছে নিন</h2>
+          <p className="lead reveal">কয়টা পেজ লাগবে সেটা বেছে নিন, তারপর মাসে কত অর্ডার — লিমিট সব পেজ মিলিয়ে একসাথে হিসাব হবে। লুকানো চার্জ নেই, অ্যাডের খরচের উপরও কোনো কাটতি নেই।</p>
+          <PricingPackages packages={settings.packages} loggedIn={!!tenant} />
+          <p className="price-note">প্যাকেজ বেছে বিকাশ/নগদ/রকেটে পেমেন্ট করে TrxID জমা দিন — অনুমোদন হলেই প্যাকেজ চালু। মেয়াদ শেষে ৫ দিন গ্রেস পিরিয়ডও আছে, অ্যাড চলা পেজ হুট করে বন্ধ হবে না।</p>
         </div>
       </section>
 

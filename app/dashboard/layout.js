@@ -4,6 +4,7 @@ import {
   listPagesByUser, listOrdersByUser, listIncompleteLeadsByUser,
 } from '@/lib/store';
 import { priceWithPricing } from '@/lib/plans';
+import { effectivePlan } from '@/lib/packages';
 import { getSettings } from '@/lib/settings';
 import { normalizeStatus } from '@/lib/order-status';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
@@ -38,7 +39,8 @@ export default async function DashboardLayout({ children }) {
     listOrdersByUser(user.id),
     listIncompleteLeadsByUser(user.id),
   ]);
-  const monthlyPrice = priceWithPricing(settings.pricing, pages.length);
+  const monthlyPrice = effectivePlan(user, settings.packages, pages.length)?.price
+    ?? priceWithPricing(settings.pricing, pages.length);
 
   const ordersBadge = orders.filter((o) => normalizeStatus(o.status) === 'pending').length;
   const incompleteBadge = leads.filter((l) => l.status === 'pending').length;

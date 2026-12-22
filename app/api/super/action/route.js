@@ -14,7 +14,8 @@ import {
   setDepositStatus, approveDeposit, updateUser, getUserById, getAdminById,
 } from '@/lib/store';
 import { runBillingCycle } from '@/lib/billing';
-import { savePricing, saveSiteSettings, saveDemoTemplates, clearDemoOrders } from '@/lib/settings';
+import { savePricing, saveSiteSettings, saveDemoTemplates, clearDemoOrders, savePackages, savePaymentNumbers } from '@/lib/settings';
+import { approvePlanPayment, rejectPlanPayment } from '@/lib/subscription';
 import {
   permissionForAction, hasPermission, recordActivity,
   createAdminAccount, updateAdminAccount, setAdminStatus,
@@ -88,6 +89,34 @@ export async function POST(req) {
       // /super UI as a readable JSON error, not a non-JSON 500 crash.
       return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে। (saas_settings টেবিল তৈরি আছে কিনা যাচাই করুন।)', 500);
     }
+  }
+  if (body.action === 'savePackages') {
+    try {
+      const r = await savePackages(body.packages);
+      if (!r.ok) return err(r.error);
+      await recordActivity(session, 'savePackages', `প্যাকেজ আপডেট — ${r.packages.length}টি বক্স`);
+      return NextResponse.json({ ok: true, packages: r.packages });
+    } catch { return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে।', 500); }
+  }
+  if (body.action === 'savePaymentNumbers') {
+    try {
+      const r = await savePaymentNumbers(body.paymentNumbers || {});
+      if (!r.ok) return err(r.error);
+      await recordActivity(session, 'savePaymentNumbers', 'পেমেন্ট নম্বর আপডেট');
+      return NextResponse.json({ ok: true, paymentNumbers: r.paymentNumbers });
+    } catch { return err('সেভ করা যায়নি — ডাটাবেসে সমস্যা হয়েছে।', 500); }
+  }
+  if (body.action === 'approvePlanPayment') {
+    const pay = await approvePlanPayment(body.id);
+    if (!pay) return err('পেমেন্ট পাওয়া যায়নি বা আগেই প্রসেস হয়েছে।', 404);
+    await recordActivity(session, 'approvePlanPayment', `প্যাকেজ পেমেন্ট অনুমোদন — ${pay.userEmail} ${pay.packageName} ৳${pay.price} (${pay.method} ${pay.trxId})`);
+    return NextResponse.json({ ok: true });
+  }
+  if (body.action === 'rejectPlanPayment') {
+    const pay = await rejectPlanPayment(body.id);
+    if (!pay) return err('পেমেন্ট পাওয়া যায়নি বা আগেই প্রসেস হয়েছে।', 404);
+    await recordActivity(session, 'rejectPlanPayment', `প্যাকেজ পেমেন্ট বাতিল — ${pay.userEmail} ${pay.packageName} (${pay.method} ${pay.trxId})`);
+    return NextResponse.json({ ok: true });
   }
   if (body.action === 'saveSettings') {
     try {

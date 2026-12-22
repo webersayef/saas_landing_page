@@ -22,6 +22,10 @@ export default function SuperPage() {
   const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', role: 'support', permissions: [] });
   const [adminMsg, setAdminMsg] = useState('');
   const [demoList, setDemoList] = useState(null);
+  const [pkgList, setPkgList] = useState(null);
+  const [pkgTab, setPkgTab] = useState(1);
+  const [pkgMsg, setPkgMsg] = useState('');
+  const [payNumbers, setPayNumbers] = useState({ bKash: '', Nagad: '', Rocket: '' });
   const [demoMsg, setDemoMsg] = useState('');
 
   const me = data?.me;
@@ -40,6 +44,8 @@ export default function SuperPage() {
         unlimited: p.unlimitedPrice ?? '',
       });
       setDemoList(d.settings.demoTemplates || null);
+      setPkgList(d.settings.packages || null);
+      setPayNumbers(d.settings.paymentNumbers || { bKash: '', Nagad: '', Rocket: '' });
       setSettingsForm({
         supportPhone: d.settings.supportPhone || '',
         supportWhatsApp: d.settings.supportWhatsApp || '',
@@ -67,6 +73,24 @@ export default function SuperPage() {
     const d = await action({ action: 'savePricing', pricing });
     if (d.error) return setPriceMsg(d.error);
     setPriceMsg('নতুন প্রাইসিং সেভ হয়েছে — এখন থেকে বিলিং ও সব দাম-দেখানো জায়গায় নতুন দাম চলবে।');
+    load();
+  }
+  function pkgPatch(id, patch) {
+    setPkgList((list) => (list || []).map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  }
+  async function savePackages() {
+    setPkgMsg('');
+    const packages = (pkgList || []).map((x) => ({
+      ...x,
+      price: Number(x.price),
+      orderLimit: x.orderLimit === '' || x.orderLimit === null ? null : Number(x.orderLimit),
+      features: Array.isArray(x.features) ? x.features : String(x.features || '').split('\n'),
+    }));
+    const d = await action({ action: 'savePackages', packages });
+    if (d.error) return setPkgMsg(d.error);
+    const n = await action({ action: 'savePaymentNumbers', paymentNumbers: payNumbers });
+    if (n.error) return setPkgMsg(n.error);
+    setPkgMsg('প্যাকেজ ও পেমেন্ট নম্বর সেভ হয়েছে — হোমপেজে এখন এগুলোই দেখাবে।');
     load();
   }
   async function saveSettings(e) {
@@ -206,30 +230,57 @@ export default function SuperPage() {
         </div>
       )}
 
-      {can('pricing') && data.settings && (
+      {can('pricing') && data.settings && pkgList && (
         <div className="card">
-          <h3>প্রাইসিং (প্যাকেজের দাম)</h3>
+          <h3>প্যাকেজ (হোমপেজের বক্সগুলো)</h3>
           <p className="muted">
-            এখানে দাম বদলালেই হোমপেজ, ড্যাশবোর্ড ও পরের বিলিং থেকে নতুন দাম চলবে —
-            আগের কেটে নেওয়া চার্জ বদলাবে না।
-            {data.settings?.pricingUpdatedAt && (
-              <> সর্বশেষ আপডেট: {new Date(data.settings.pricingUpdatedAt).toLocaleString('bn-BD')}।</>
-            )}
+            ট্যাব বেছে প্রতিটা বক্সের নাম, অর্ডার লিমিট (খালি = আনলিমিটেড),
+            দাম ও ফিচার বদলান — সেভ করলেই হোমপেজে নতুনটা দেখাবে।
+            চলমান সাবস্ক্রাইবারের লিমিট বদলাবে না।
           </p>
-          <form onSubmit={savePricing}>
-            <div className="grid cols3">
-              {[['p1', '১ পেজ (৳/মাস)'], ['p2', '২ পেজ (৳/মাস)'], ['p3', '৩ পেজ (৳/মাস)'],
-                ['p4', '৪ পেজ (৳/মাস)'], ['unlimited', 'আনলিমিটেড পেজ (৳/মাস)']].map(([k, label]) => (
-                <div key={k}>
-                  <label>{label}</label>
-                  <input type="number" min="1" step="1" required value={priceForm[k]}
-                    onChange={(e) => setPriceForm({ ...priceForm, [k]: e.target.value })} />
-                </div>
-              ))}
-            </div>
-            {priceMsg && <p className={priceMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{priceMsg}</p>}
-            <p><button className="btn" type="submit">প্রাইসিং সেভ করুন</button></p>
-          </form>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+            {[1, 2, 3].map((n) => (
+              <button key={n} type="button"
+                className={`btn small${pkgTab === n ? '' : ' secondary'}`}
+                onClick={() => setPkgTab(n)}>{n}টা পেজ</button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 14 }}>
+            {pkgList.filter((x) => x.pages === pkgTab).map((x) => (
+              <div key={x.id} style={{ border: '1.5px solid #e3d9f7', borderRadius: 16, padding: 16, display: 'grid', gap: 8 }}>
+                <label>বক্সের নাম</label>
+                <input value={x.name} onChange={(e) => pkgPatch(x.id, { name: e.target.value })} />
+                <label>অর্ডার লিমিট / মাসে (খালি = আনলিমিটেড)</label>
+                <input type="number" min="1" step="1" value={x.orderLimit ?? ''}
+                  placeholder="আনলিমিটেড"
+                  onChange={(e) => pkgPatch(x.id, { orderLimit: e.target.value })} />
+                <label>দাম (৳/মাস)</label>
+                <input type="number" min="1" step="1" value={x.price}
+                  onChange={(e) => pkgPatch(x.id, { price: e.target.value })} />
+                <label>ফিচার (প্রতি লাইনে একটা)</label>
+                <textarea rows={6}
+                  value={Array.isArray(x.features) ? x.features.join('\n') : x.features}
+                  onChange={(e) => pkgPatch(x.id, { features: e.target.value })} />
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 600 }}>
+                  <input type="checkbox" style={{ width: 'auto' }} checked={!!x.popular}
+                    onChange={(e) => pkgPatch(x.id, { popular: e.target.checked })} />
+                  সবচেয়ে জনপ্রিয়
+                </label>
+              </div>
+            ))}
+          </div>
+          <h4 style={{ marginTop: 20 }}>পেমেন্ট নম্বর (ম্যানুয়াল বিকাশ/নগদ/রকেট)</h4>
+          <div className="grid cols3">
+            {[['bKash', 'বিকাশ নম্বর'], ['Nagad', 'নগদ নম্বর'], ['Rocket', 'রকেট নম্বর']].map(([k, label]) => (
+              <div key={k}>
+                <label>{label}</label>
+                <input value={payNumbers[k] || ''} placeholder="01700000000"
+                  onChange={(e) => setPayNumbers({ ...payNumbers, [k]: e.target.value })} />
+              </div>
+            ))}
+          </div>
+          {pkgMsg && <p className={pkgMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{pkgMsg}</p>}
+          <p><button className="btn" type="button" onClick={savePackages}>প্যাকেজ ও নম্বর সেভ করুন</button></p>
         </div>
       )}
 
@@ -339,6 +390,32 @@ export default function SuperPage() {
             <p><button type="button" className="btn danger small"
               onClick={async () => { await action({ action: 'clearDemoOrders' }); load(); }}>
               সব ডেমো অর্ডার মুছুন</button></p>
+          )}
+        </div>
+      )}
+
+      {can('deposits') && data.planPayments && (
+        <div className="card">
+          <h3>প্যাকেজ পেমেন্ট (অনুমোদন বাকি: {data.planPayments.filter((x) => x.status === 'pending').length})</h3>
+          {data.planPayments.length === 0 && <p className="muted">কোনো প্যাকেজ পেমেন্ট নেই।</p>}
+          {data.planPayments.length > 0 && (
+            <table>
+              <thead><tr><th>ইউজার</th><th>প্যাকেজ</th><th>মাধ্যম</th><th>TrxID</th><th>পরিমাণ</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+              <tbody>
+                {data.planPayments.map((x) => (
+                  <tr key={x.id}>
+                    <td>{x.userEmail}</td><td>{x.packageName}</td><td>{x.method}</td>
+                    <td>{x.trxId}</td><td>৳{x.price}</td><td>{x.status}</td>
+                    <td>
+                      {x.status === 'pending' && (<>
+                        <button className="btn small" onClick={async () => { await action({ action: 'approvePlanPayment', id: x.id }); load(); }}>অনুমোদন</button>{' '}
+                        <button className="btn danger small" onClick={async () => { await action({ action: 'rejectPlanPayment', id: x.id }); load(); }}>বাতিল</button>
+                      </>)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
       )}

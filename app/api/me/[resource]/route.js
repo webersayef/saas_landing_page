@@ -17,7 +17,9 @@ import { RESERVED_SUBDOMAINS } from '@/lib/subdomain';
 import { sanitizeSections } from '@/lib/page-sections';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
-import { getEffectivePricing } from '@/lib/settings';
+import { getEffectivePricing, getSettings, listPlanPayments } from '@/lib/settings';
+import { effectivePlan, pageLimitState } from '@/lib/packages';
+import { planStateFor, submitPlanPayment, maybeMarkCountedForStatus } from '@/lib/subscription';
 import { cleanDashboardTheme } from '@/lib/dashboard-theme';
 import { cleanDashboardLanguage } from '@/lib/i18n';
 import { cleanPageDesign } from '@/lib/page-design';
@@ -79,7 +81,10 @@ async function getHandler(req, { params }) {
       status: getSubscriptionStatus(user),
       pageCount: pages.length,
       orderCount: orders.length,
-      monthlyPrice: priceWithPricing(await getEffectivePricing(), pages.length),
+      monthlyPrice: (await planStateFor(user)).plan?.price
+        ?? priceWithPricing(await getEffectivePricing(), pages.length),
+      plan: (await planStateFor(user)).plan,
+      usage: (await planStateFor(user)).usage,
       recentOrders: orders.slice(0, 5),
     });
   }
@@ -99,10 +104,16 @@ async function getHandler(req, { params }) {
     });
   }
   if (resource === 'wallet') {
+    const state = await planStateFor(user);
+    const payments = (await listPlanPayments())
+      .filter((x) => x.userId === user.id);
     return J({
       balance: user.walletBalance,
       deposits: await listDepositsByUser(user.id),
       ledger: await listLedgerByUser(user.id),
+      plan: state.plan, usage: state.usage, pageCount: state.pageCount,
+      packages: state.packages, paymentNumbers: state.paymentNumbers,
+      planPayments: payments,
     });
   }
   if (resource === 'settings') return J({ user: publicUser(user) });
@@ -132,6 +143,23 @@ async function postHandler(req, { params }) {
   const body = await req.json().catch(() => ({}));
 
   if (resource === 'pages') {
+    // Phase 42: page limit by plan — create AND duplicate (duplicate
+    // is this same POST with autoSlug) block with an upgrade prompt.
+    {
+      const settings = await getSettings();
+      const existing = await listPagesByUser(user.id);
+      const plan = effectivePlan(user, settings.packages, existing.length);
+      const gate = pageLimitState(plan, existing.length);
+      if (!gate.allowed) {
+        return J({
+          error: plan
+            ? `আপনার প্যাকেজে সর্বোচ্চ ${String(plan.pages).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}টা পেজ রাখা যাবে — নতুন পেজ বানাতে প্যাকেজ আপগ্রেড করুন।`
+            : 'পেজ বানাতে আগে একটি প্যাকেজ কিনুন।',
+          code: 'PAGE_LIMIT', upgradeUrl: '/dashboard/wallet#packages',
+          plan, pageCount: existing.length,
+        }, { status: 403 });
+      }
+    }
     // 1-click create: template + product + shop name → live page.
     const title = String(body.title || user.shopName || 'আমার শপ').trim();
     // Phase 41: no silent -2. A taken/reserved link name is an
@@ -228,6 +256,11 @@ async function postHandler(req, { params }) {
       return err(e.message || 'টেস্ট ইভেন্ট পাঠানো যায়নি।');
     }
   }
+  if (resource === 'package-payment') {
+    const r = await submitPlanPayment(user, body);
+    if (!r.ok) return err(r.error);
+    return J({ payment: r.payment });
+  }
   if (resource === 'wallet') {
     // Deposit request (bKash/Nagad + TrxID) — super admin approves.
     if (!body.amount || Number(body.amount) <= 0 || !body.trxId || !body.method) {
@@ -316,6 +349,7 @@ async function patchHandler(req, { params }) {
     const confirmedNow = normalizeStatus(order.status) === 'processing'
       && !['processing', 'shipped', 'delivered', 'completed']
         .includes(normalizeStatus(before?.status));
+    await maybeMarkCountedForStatus(user.id, order);
     if (confirmedNow) {
       await maybeSendConfirmedPurchase(user, order).catch(() => {});
       // Phase 23: auto-send to the default courier on confirm, when

@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { SkeletonPage } from '@/components/Skeleton';
+import PricingPackages from '@/components/PricingPackages';
 
 // Wallet / billing (SaaS-only screen, demo skin — PARITY-MAP §3.3 /
 // step B10). Behaviour unchanged: balance, bKash/Nagad deposit
 // request, deposit list, ledger. A locked tenant keeps full access
 // here — no gating is added by the restyle.
 const TYPE_BN = { deposit: 'ডিপোজিট', subscription: 'সাবস্ক্রিপশন', adjustment: 'সমন্বয়' };
-const METHOD_BN = { bKash: 'বিকাশ', Nagad: 'নগদ' };
+const METHOD_BN = { bKash: 'বিকাশ', Nagad: 'নগদ', Rocket: 'রকেট' };
 const STATUS_BN = { pending: 'অপেক্ষমাণ', approved: 'অনুমোদিত', rejected: 'বাতিল' };
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
 const when = (t) => {
@@ -28,6 +29,9 @@ export default function WalletPage() {
   const [msg, setMsg] = useState('');
   const [msgOk, setMsgOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [payForm, setPayForm] = useState({ method: 'bKash', trxId: '' });
+  const [payMsg, setPayMsg] = useState('');
+  const [selectedId, setSelectedId] = useState('');
 
   async function load() {
     try {
@@ -40,7 +44,11 @@ export default function WalletPage() {
       setLoadErr(e.message || 'ওয়ালেট লোড করা যায়নি।');
     }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('package')) setSelectedId(q.get('package'));
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -69,6 +77,24 @@ export default function WalletPage() {
     }
   }
 
+  async function submitPayment(e) {
+    e.preventDefault();
+    setPayMsg('');
+    setBusy(true);
+    try {
+      const res = await fetch('/api/me/package-payment', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ packageId: selectedId, ...payForm }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { setPayMsg(d.error || 'ভুল হয়েছে।'); return; }
+      setPayMsg('পেমেন্ট জমা হয়েছে — যাচাই শেষে অনুমোদন হলেই প্যাকেজ চালু হয়ে যাবে।');
+      setPayForm({ method: 'bKash', trxId: '' });
+      await load();
+    } catch { setPayMsg('রিকোয়েস্ট পাঠানো যায়নি। আবার চেষ্টা করুন।'); }
+    finally { setBusy(false); }
+  }
+
   if (!data) {
     return (
       <>
@@ -81,6 +107,8 @@ export default function WalletPage() {
   }
 
   const deposits = data.deposits || [];
+  const selected = (data.packages || []).find((x) => x.id === selectedId) || null;
+  const numbers = data.paymentNumbers || {};
   const ledger = data.ledger || [];
 
   return (
@@ -98,8 +126,84 @@ export default function WalletPage() {
         আগাম টাকা জমা রাখুন — প্রতি মাসে সাবস্ক্রিপশন এখান থেকেই অটো কেটে যাবে।
       </p>
 
+      {data.plan && (
+        <section className="settings-group">
+          <h2>আমার প্যাকেজ</h2>
+          <p className="settings-note">
+            <b>{data.plan.name}</b> · ৳{bn(data.plan.price)}/মাস · পেজ:{' '}
+            <b>{bn(data.pageCount)} / {bn(data.plan.pages)}</b> · এই মাসের অর্ডার:{' '}
+            <b>{bn(data.usage?.used)}{data.usage?.limit ? ` / ${bn(data.usage.limit)}` : ' (আনলিমিটেড)'}</b>
+            {data.usage?.limit ? ` (${bn(data.usage.percent)}%)` : ''}
+          </p>
+          {data.usage?.warning && <p className="form-error">⚠️ অর্ডার লিমিটের ৮০% পার — আপগ্রেড করে রাখুন, পেজ বন্ধ হবে না।</p>}
+          {data.usage?.over && <p className="form-error">⚠️ অর্ডার লিমিট শেষ — পেজ চালুই আছে, আপগ্রেড করুন।</p>}
+        </section>
+      )}
+
+      <section className="settings-group" id="packages">
+        <h2>প্যাকেজ কিনুন / আপগ্রেড করুন</h2>
+        <p className="settings-note">
+          প্যাকেজ বেছে বিকাশ/নগদ/রকেটে টাকা পাঠান, তারপর TrxID জমা দিন।
+          অনুমোদন হলেই নতুন প্যাকেজ চালু হবে।
+        </p>
+        <PricingPackages packages={data.packages || []} loggedIn compact
+          currentPackageId={data.plan?.packageId || ''} />
+        <div className="field">
+          <label htmlFor="pkg-select">কোন প্যাকেজের পেমেন্ট করছেন?</label>
+          <select id="pkg-select" value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}>
+            <option value="">প্যাকেজ বেছে নিন</option>
+            {(data.packages || []).map((x) => (
+              <option key={x.id} value={x.id}>{x.name} — ৳{bn(x.price)}/মাস</option>
+            ))}
+          </select>
+        </div>
+        {selected && (
+          <form className="form-grid" onSubmit={submitPayment}>
+            <p className="settings-note">
+              <b>{selected.name}</b> — ৳{bn(selected.price)} পাঠান এই নম্বরে:{' '}
+              {['bKash', 'Nagad', 'Rocket'].filter((m) => numbers[m]).map((m) => (
+                <span key={m}><b>{METHOD_BN[m]}: {numbers[m]}</b>{' · '}</span>
+              ))}
+              (Send Money) তারপর TrxID জমা দিন।
+            </p>
+            <div className="field">
+              <label htmlFor="pay-method">মাধ্যম</label>
+              <select id="pay-method" value={payForm.method}
+                onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
+                {['bKash', 'Nagad', 'Rocket'].filter((m) => numbers[m]).map((m) => (
+                  <option key={m} value={m}>{METHOD_BN[m]} ({numbers[m]})</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pay-trx">TrxID</label>
+              <input id="pay-trx" value={payForm.trxId} required
+                onChange={(e) => setPayForm({ ...payForm, trxId: e.target.value })} />
+            </div>
+            {payMsg && <p className={payMsg.includes('জমা হয়েছে') ? 'save-ok' : 'form-error'}>{payMsg}</p>}
+            <p><button className="cta-btn add-btn" type="submit" disabled={busy}>
+              পেমেন্ট জমা দিন (৳{bn(selected.price)})
+            </button></p>
+          </form>
+        )}
+        {(data.planPayments || []).length > 0 && (
+          <>
+            <h3>প্যাকেজ পেমেন্টের অবস্থা</h3>
+            <ul>
+              {data.planPayments.map((x) => (
+                <li key={x.id}>
+                  {x.packageName} — {METHOD_BN[x.method] || x.method} {x.trxId} ·{' '}
+                  <b>{STATUS_BN[x.status] || x.status}</b>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
       <section className="settings-group">
-        <h2>টাকা জমা দিন (বিকাশ/নগদ)</h2>
+        <h2>ওয়ালেটে টাকা জমা দিন (বিকাশ/নগদ/রকেট)</h2>
         <p className="settings-note">
           আমাদের নম্বরে টাকা পাঠিয়ে নিচে মাধ্যম, TrxID ও পরিমাণ জমা দিন।
         </p>
@@ -113,6 +217,7 @@ export default function WalletPage() {
             >
               <option value="bKash">বিকাশ</option>
               <option value="Nagad">নগদ</option>
+              <option value="Rocket">রকেট</option>
             </select>
           </div>
           <div className="field">

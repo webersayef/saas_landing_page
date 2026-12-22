@@ -4,6 +4,7 @@ import { listPagesByUser, listOrdersByUser } from '@/lib/store';
 import { getSubscriptionStatus, STATUS_BN } from '@/lib/billing';
 import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing } from '@/lib/settings';
+import { planStateFor } from '@/lib/subscription';
 import { statusLabel, normalizeStatus } from '@/lib/order-status';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ export default async function OverviewPage() {
   const pages = await listPagesByUser(user.id);
   const orders = await listOrdersByUser(user.id);
   const pricing = await getEffectivePricing();
+  const { plan, usage } = await planStateFor(user);
   const status = getSubscriptionStatus(user);
 
   const todayStart = startOfDay(new Date()).getTime();
@@ -185,13 +187,32 @@ export default async function OverviewPage() {
         <p className="settings-note">
           ল্যান্ডিং পেজ: <b>{bn(pages.length)}টি</b> · ওয়ালেট ব্যালেন্স:{' '}
           <b>{taka(user.walletBalance)}</b> · মাসিক খরচ:{' '}
-          <b>{taka(priceWithPricing(pricing, pages.length))}</b>
+          <b>{taka(plan?.price ?? priceWithPricing(pricing, pages.length))}</b>
         </p>
         <p className="settings-note">
           অবস্থা: <b>{STATUS_BN[status] || status}</b> · মেয়াদ: <b>{paidThroughText}</b>
         </p>
+        {plan && (
+          <p className="settings-note">
+            প্যাকেজ: <b>{plan.name}</b> · এই মাসের অর্ডার:{' '}
+            <b>{bn(usage.used)}{usage.limit ? ` / ${bn(usage.limit)}` : ' (আনলিমিটেড)'}</b>
+            {usage.limit ? ` (${bn(usage.percent)}%)` : ''}
+          </p>
+        )}
+        {usage.warning && (
+          <p className="form-error">
+            ⚠️ অর্ডার লিমিটের ৮০% পার হয়ে গেছে — লিমিট শেষ হওয়ার আগেই
+            প্যাকেজ আপগ্রেড করে রাখুন। পেজ বন্ধ হবে না।
+          </p>
+        )}
+        {usage.over && (
+          <p className="form-error">
+            ⚠️ এই মাসের অর্ডার লিমিট শেষ — পেজ চালুই আছে, তবে নতুন
+            অর্ডারের জন্য প্যাকেজ আপগ্রেড করুন।
+          </p>
+        )}
         <p>
-          <Link className="edit-btn" href="/dashboard/wallet">ওয়ালেটে টাকা জমা দিন</Link>
+          <Link className="edit-btn" href="/dashboard/wallet#packages">প্যাকেজ / আপগ্রেড</Link>
         </p>
       </section>
     </>

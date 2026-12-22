@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { priceForPageCount } from '@/lib/plans';
+import { safeNext } from '@/lib/safe-next';
 
 function GoogleIcon() {
   return (
@@ -28,6 +29,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
   const [code, setCode] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [next, setNext] = useState('/dashboard');
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   useEffect(() => {
@@ -35,6 +37,9 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
     const q = new URLSearchParams(window.location.search);
     if (q.get('error') === 'google') setError('Google দিয়ে লগইন করা যায়নি। আবার চেষ্টা করুন বা ইমেইল-পাসওয়ার্ড ব্যবহার করুন।');
     if (q.get('verified') === '1') setSuccess('অ্যাকাউন্ট তৈরি হয়েছে — এখন লগইন করুন।');
+    // Phase 42: package CTA sends ?next=… — after login/register we
+    // return to the selected package's payment step.
+    setNext(safeNext(q.get('next')));
   }, []);
 
   useEffect(() => {
@@ -63,7 +68,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
       setView('verify');
       return;
     }
-    router.push('/dashboard');
+    router.push(next);
     router.refresh();
   }
 
@@ -103,7 +108,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
     setBusy(false);
     if (!res.ok) return setError(data.error || 'কিছু ভুল হয়েছে।');
     if (isRegister) {
-      router.push('/login?verified=1');
+      router.push(`/login?verified=1&next=${encodeURIComponent(next)}`);
       return;
     }
     setView('auth');
@@ -190,7 +195,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
                   <input id="auth-shop" name="shopName" autoComplete="organization" value={form.shopName} onChange={set('shopName')} required placeholder="যেমন: রহিম ফ্যাশন" />
                 </>)}
                 <label htmlFor="auth-email">ইমেইল</label>
-                <input id="auth-email" name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
+                <input id="auth-email" name="email" type="email" autoComplete="username email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
                 <label htmlFor="auth-pass">পাসওয়ার্ড</label>
                 <input id="auth-pass" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={set('password')} required placeholder="কমপক্ষে ৮ অক্ষর" />
                 {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
@@ -209,15 +214,15 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
               {googleOn && (
                 <>
                   <div className="auth-or">অথবা</div>
-                  <a className="auth-google-btn" href="/api/auth/google">
+                  <a className="auth-google-btn" href={`/api/auth/google?next=${encodeURIComponent(next)}`}>
                     <GoogleIcon /> Google দিয়ে লগইন করুন
                   </a>
                 </>
               )}
               <p className="muted" style={{ marginTop: 16, textAlign: 'center' }}>
                 {isRegister
-                  ? <>আগেই অ্যাকাউন্ট আছে? <a href="/login"><b>লগইন করুন</b></a></>
-                  : <>অ্যাকাউন্ট নেই? <a href="/register"><b>নতুন অ্যাকাউন্ট খুলুন</b></a></>}
+                  ? <>আগেই অ্যাকাউন্ট আছে? <a href={`/login?next=${encodeURIComponent(next)}`}><b>লগইন করুন</b></a></>
+                  : <>অ্যাকাউন্ট নেই? <a href={`/register?next=${encodeURIComponent(next)}`}><b>নতুন অ্যাকাউন্ট খুলুন</b></a></>}
               </p>
               <p style={{ textAlign: 'center', margin: '10px 0 0' }}>
                 <a href="/" className="muted" style={{ fontSize: 13.5 }}>← হোমপেজে ফিরুন</a>
