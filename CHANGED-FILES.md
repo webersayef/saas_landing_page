@@ -3035,3 +3035,13 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   চোখে যাচাই; নতুন পেজের স্ক্রিনশট এই স্যান্ডবক্সে Chromium
   policy-তে আটকায় (আগের ফেজের মতোই) — মূল এজেন্টের ব্রাউজারে
   তুলতে হবে। SQL লাগবে না। Push হয়নি।
+
+## Phase 43 — ফেভিকন/অ্যাপ আইকন (2026-12-25, local only, push হয়নি)
+- মালিকের সিদ্ধান্ত: শুধু ফেভিকন + অ্যাপ আইকন বসবে, লোগো ছবি নয় —
+  হেডার/ফুটার/ড্যাশবোর্ড/লগইনে আগের টেক্সট লোগোই থাকবে।
+- আইকন ছবি থেকে favicon/apple/icon-192/icon PNG: public/brand/,
+  scripts/pack-logo.mjs → lib/logo-data.js (91KB base64, শুধু ৪ আইকন),
+  /api/img/brand/<file>.png immutable সার্ভ হয়। layout icons +
+  manifest (নাম FunnelBD) আপডেট।
+- টেস্ট 301/301 (300 + phase43 ১টি), build সবুজ, store.json md5
+  অপরিবর্তিত। SQL লাগবে না। Push হয়নি।

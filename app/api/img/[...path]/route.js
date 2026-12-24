@@ -7,15 +7,16 @@
 // download each image once. Works on shop subdomains too —
 // middleware passes /api/* through on every host.
 import images from '@/lib/images-data';
+import logos from '@/lib/logo-data';
 
 export async function GET(req, { params }) {
   const { path: parts } = await params;
   const key = (parts || []).join('/');
-  const b64 = images[key];
+  const b64 = images[key] || logos[key];
   if (!b64) return new Response('Not found', { status: 404 });
   return new Response(Buffer.from(b64, 'base64'), {
     headers: {
-      'Content-Type': 'image/jpeg',
+      'Content-Type': key.endsWith('.png') ? 'image/png' : 'image/jpeg',
       'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });

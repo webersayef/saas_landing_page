@@ -4,6 +4,14 @@ export const metadata = {
   title: 'Shera IT ল্যান্ডিং SaaS',
   description: 'এক ক্লিকে ল্যান্ডিং পেজ, অর্ডার ম্যানেজমেন্ট, পিক্সেল ও কুরিয়ার — মাসিক সাবস্ক্রিপশনে।',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/api/img/brand/favicon.png',
+    apple: '/api/img/brand/apple-icon.png',
+  },
+  openGraph: {
+    title: 'FunnelBD — Crafting Your Sales Funnel',
+    description: 'এক ক্লিকে ল্যান্ডিং পেজ, অর্ডার ম্যানেজমেন্ট, পিক্সেল ও কুরিয়ার — মাসিক সাবস্ক্রিপশনে।',
+  },
 };
 
 export const viewport = { themeColor: '#6d28d9' };
