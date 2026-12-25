@@ -156,8 +156,8 @@ async function postHandler(req, { params }) {
         return J({
           error: plan
             ? `আপনার প্যাকেজে সর্বোচ্চ ${String(plan.pages).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}টা পেজ রাখা যাবে — নতুন পেজ বানাতে প্যাকেজ আপগ্রেড করুন।`
-            : 'পেজ বানাতে আগে একটি প্যাকেজ কিনুন।',
-          code: 'PAGE_LIMIT', upgradeUrl: '/dashboard/wallet#packages',
+            : 'আপনার প্লান বেছে নিন — ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে।',
+          code: plan ? 'PAGE_LIMIT' : 'NO_PLAN', upgradeUrl: '/dashboard/wallet#packages',
           plan, pageCount: existing.length,
         }, { status: 403 });
       }

@@ -3153,3 +3153,16 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - Product bug root cause: page with attached product but no visible checkout section rendered nothing. Storefront now appends checkout section when sellable products exist (ensureCheckoutSection).
 - Removed popup line 'টাকা পাঠালেই অটো যাচাই হয়ে যাবে — TrxID দেওয়ার দরকার নেই।'
 - Tests 320/320, store.json md5 unchanged, no SQL.
+
+## Product attach dropdown fix (2026-12-25, local)
+- Root cause: Settings product dropdown select did NOT attach; required separate '＋ সংযুক্ত করুন' click. Owner selected then Saved -> empty productIds saved -> nothing on landing page. Verified API flow works when attached (local dev: product created, PATCH productIds, /s/demo-shop contained product).
+- Fix: components/PageSettingsCards.js select onChange attaches immediately; button removed.
+- tests/product-attach.test.mjs regression (exact flow). store.json md5 unchanged. NO push.
+
+## Phase 49 — প্যাকেজ ফ্লো: একই কম্পোনেন্ট, ট্রায়াল বন্ধ (2026-12-25, লোকাল, push হয়নি)
+- হোমপেজ + ড্যাশবোর্ড 'আপনার প্যাকেজ' — একই PricingPackages কম্পোনেন্ট + একই settings.packages (Super Admin-এ আপডেট করলেই দুই জায়গায়); ড্যাশবোর্ডের compact ভিন্নতা সরানো, হুবহু একই ইন্টারফেস
+- হোমপেজে প্যাকেজ সিলেক্ট → রেজিস্টার+OTP (?next=) → বেছে নেওয়া প্যাকেজের পেমেন্ট পপআপ → সফল হলে সরাসরি /dashboard
+- ফ্রি ট্রায়াল বন্ধ: effectivePlan-এ trial নেই, নতুন অ্যাকাউন্ট paidThrough=এখন; প্যাকেজ ছাড়া নতুন পেজ তৈরি API (NO_PLAN 403) + UI দুই জায়গাতেই বন্ধ, 'আপনার প্লান বেছে নিন' প্রম্পট (ওভারভিউ + নতুন পেজ স্ক্রিন)
+- বিদ্যমান: paid subscription ও grandfather (2026-12-22-এর আগের, পেজসহ) অপরিবর্তিত; আগের ট্রায়াল ইউজারদের তৈরি পেজ বন্ধ করা হয়নি, তবে নতুন পেজ বানাতে প্যাকেজ লাগবে; প্রথম পেমেন্টে পুরনো trial paidThrough-এর উপর অতিরিক্ত দিন যোগ হয় না
+- টেস্ট 323/323, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- Push batch: lib/packages.js lib/store.js lib/subscription.js app/page.js app/dashboard/page.js app/dashboard/wallet/page.js app/dashboard/pages/new/page.js app/api/me/[resource]/route.js app/api/payments/piprapay/return/route.js tests/phase42.test.mjs tests/phase44.test.mjs tests/phase49.test.mjs CHANGED-FILES.md

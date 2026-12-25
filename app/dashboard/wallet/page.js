@@ -145,7 +145,7 @@ export default function WalletPage() {
         <p className="settings-note">
           যেকোনো প্যাকেজ বেছে নিন — পেমেন্ট করলেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
         </p>
-        <PricingPackages packages={data.packages || []} loggedIn compact
+        <PricingPackages packages={data.packages || []} loggedIn
           currentPackageId={data.plan?.packageId || ''}
           onSelect={(id) => openPopup(id)} />
         {(data.planPayments || []).length > 0 && (

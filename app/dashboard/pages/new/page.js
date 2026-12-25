@@ -105,6 +105,7 @@ export default function NewPagePage() {
   const [myTemplateId, setMyTemplateId] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [planState, setPlanState] = useState('loading'); // loading|ok|none
   const [errMsg, setErrMsg] = useState('');
   const titleRef = useRef(null);
 
@@ -112,6 +113,8 @@ export default function NewPagePage() {
     (async () => {
       const pr = await api('/api/me/products');
       if (!pr.error) setProducts(pr.products || []);
+      const w = await api('/api/me/wallet');
+      setPlanState(w.plan ? 'ok' : 'none');
       const mt = await api('/api/me/my-templates');
       if (!mt.error) setMyTemplates(mt.templates || []);
     })();
@@ -158,11 +161,24 @@ export default function NewPagePage() {
     if (data.error || !data.page) {
       setSaving(false);
       // Phase 13: a failed create always shows the server's error.
+      if (data.code === 'NO_PLAN') setPlanState('none');
       return setErrMsg(data.error || 'পেজ তৈরি করা যায়নি। আবার চেষ্টা করুন।');
     }
     setMsg(`Save হয়েছে! আপনার লিংক: ${subdomainHost(data.page.slug)} — এডিটরে নিয়ে যাচ্ছি…`);
     // Land straight on the sections tab: drag/toggle/add/edit there.
     router.push(`/dashboard/pages/${data.page.id}/edit`);
+  }
+
+  if (planState === 'none') {
+    return (
+      <section className="pkg-prompt" role="alert">
+        <div>
+          <h2>আপনার প্লান বেছে নিন</h2>
+          <p>ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে। প্যাকেজ বেছে পেমেন্ট করলেই ড্যাশবোর্ডের সব সুবিধা চালু হয়ে যাবে।</p>
+        </div>
+        <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
+      </section>
+    );
   }
 
   return (

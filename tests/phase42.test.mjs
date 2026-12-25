@@ -36,7 +36,7 @@ test('default packages: 3 tabs × 4 boxes, owner prices', () => {
   assert.equal(pkgs.cleanPaymentNumbers(null).bKash, '01741783703');
 });
 
-test('effective plan: explicit, grandfather, trial, none', () => {
+test('effective plan: explicit, grandfather, no trial, none', () => {
   const list = pkgs.effectivePackages(null);
   const future = new Date(Date.now() + 86400000).toISOString();
   const past = new Date(Date.now() - 86400000).toISOString();
@@ -47,12 +47,11 @@ test('effective plan: explicit, grandfather, trial, none', () => {
   const legacy = { modules: {}, paidThrough: past, createdAt: '2026-12-01T00:00:00+06:00' };
   assert.equal(pkgs.effectivePlan(legacy, list, 2).pages, 2);
   assert.equal(pkgs.effectivePlan(legacy, list, 5).pages, 5);
-  assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: future }, list, 0).trial, true);
-  // New/trial account: starter 1-page limit even AFTER first page —
-  // second page must be blocked (owner bug report 2026-12-25).
+  // Phase 49: NO free trial — paidThrough alone grants no plan.
+  assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: future }, list, 0), null);
   const trial = { modules: {}, paidThrough: future, createdAt: new Date().toISOString() };
-  assert.equal(pkgs.effectivePlan(trial, list, 1).pages, 1);
-  assert.equal(pkgs.pageLimitState(pkgs.effectivePlan(trial, list, 1), 1).allowed, false);
+  assert.equal(pkgs.effectivePlan(trial, list, 1), null);
+  assert.equal(pkgs.pageLimitState(null, 0).allowed, false);
   assert.equal(pkgs.effectivePlan({ ...trial, paidThrough: past }, list, 1), null);
   assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: past }, list, 0), null);
   assert.equal(pkgs.pageLimitState(explicit, 2).allowed, false);
@@ -127,7 +126,7 @@ test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next +
   assert.ok(comp.includes('/register?next='));
   assert.ok(comp.includes('/dashboard/wallet?package='));
   const route = read('app/api/me/[resource]/route.js');
-  assert.ok(route.includes("code: 'PAGE_LIMIT'"));
+  assert.ok(route.includes("PAGE_LIMIT") && route.includes("NO_PLAN"));
   assert.ok(route.includes('maybeMarkCountedForStatus'));
   assert.ok(route.includes("resource === 'package-payment'"));
   assert.ok(read('lib/courier.js').includes('markOrderCounted(order.userId, id)'));

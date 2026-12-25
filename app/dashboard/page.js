@@ -104,11 +104,11 @@ export default async function OverviewPage() {
         <Link className="cta-btn add-btn" href="/dashboard/orders">সব অর্ডার দেখুন</Link>
       </div>
 
-      {plan.trial && (
+      {!plan && (
         <section className="pkg-prompt">
           <div>
-            <h2>আপনার প্যাকেজ বেছে নিন</h2>
-            <p>এখন ফ্রি ট্রায়ালে আছেন। প্যাকেজ নিলে পেজ ও অর্ডারের লিমিট বাড়বে — পেমেন্ট করলেই অটো চালু হয়ে যাবে।</p>
+            <h2>আপনার প্লান বেছে নিন</h2>
+            <p>ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে — পেমেন্ট করলেই অটো চালু হয়ে যাবে।</p>
           </div>
           <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
         </section>

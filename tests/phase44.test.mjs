@@ -78,7 +78,7 @@ test('order usage: warning 450, grace to 550, blocked at 550 (limit 500)', () =>
 test('TEMP override: first package backend limit 5, warning 4, blocked 6; display 500', () => {
   assert.equal(pkg.TEMP_FIRST_PACKAGE_ORDER_LIMIT, 5);
   assert.equal(pkg.DEFAULT_PACKAGES[0].orderLimit, 500); // pricing display unchanged
-  const user = { createdAt: new Date().toISOString(), paidThrough: new Date(Date.now() + 86400000).toISOString(), modules: {} };
+  const user = { createdAt: new Date().toISOString(), paidThrough: new Date(Date.now() + 86400000).toISOString(), modules: { subscription: { packageId: 'p1-500', name: 'x', pages: 1, orderLimit: 500, price: 299 } } };
   const plan = pkg.effectivePlan(user, null, 0);
   assert.equal(plan.packageId, 'p1-500'); assert.equal(plan.orderLimit, 5);
   const mk = (n) => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, status: 'shipped', createdAt: new Date().toISOString() }));
