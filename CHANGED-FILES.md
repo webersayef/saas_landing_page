@@ -3127,3 +3127,8 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 ## Phase 46c — Sidebar + প্রিমিয়াম ডিজাইন (2026-12-25, লোকাল, push হয়নি)
 - সাবমেনুর + বাটন: ব্র্যান্ড গ্রেডিয়েন্ট (#7c3aed→#c026d3) গোল বাটন, সাদা + চিহ্ন, গ্লো শ্যাডো; সারিতে হালকা ড্যাশড বর্ডার + গ্রেডিয়েন্ট টিন্ট পিল; hover-এ বাটন বড় হয় + চিহ্ন ৯০° ঘোরে, reduced-motion সম্মানিত
 - Push batch: app/dashboard/dashboard.css CHANGED-FILES.md
+
+## Phase 45d — PipraPay create ডিবাগ (2026-12-25, লোকাল, push হয়নি)
+- কারণ: PipraPay v3 return/webhook ডোমেইন whitelist বাধ্যতামূলক — প্যানেল Domains-এ www.funnelbd.com + funnelbd.com active করতে হবে (ব্রাউজার কাজ, কোডে হয় না)। API key-তে create_payment + verify_payment scope-ও লাগবে।
+- কোড ফিক্স: nested error {error:{message}} এখন ইউজারকে দেখায় (আগে generic); পুরনো অ্যাকাউন্টে WhatsApp না থাকলে mobile fallback (PipraPay empty mobile reject করে)
+- Push batch: lib/piprapay.js app/api/payments/piprapay/create/route.js tests/phase45.test.mjs CHANGED-FILES.md

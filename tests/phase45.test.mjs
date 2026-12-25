@@ -45,6 +45,22 @@ test('create+verify with mocked fetch, api key header', async () => {
   assert.equal(v.metadata.paymentId, 'p1');
 });
 
+test('nested PipraPay error surfaced; mobile fallback for old accounts', async () => {
+  const cfg = { base: 'https://pay.funnelbd.com', key: 'k' };
+  const fake = async () => ({ ok: false, status: 400, json: async () => ({
+    error: { code: 'INVALID_URL', message: 'Return URL not whitelisted' },
+  }) });
+  await assert.rejects(createPipraPayCheckout(cfg, {
+    user: { email: 'a@b.c' }, amount: 10, metadata: {},
+    origin: 'https://www.funnelbd.com',
+  }, fake), /not whitelisted/);
+  const b = buildCreateBody({
+    user: { email: 'a@b.c' }, amount: 10, metadata: {},
+    origin: 'https://www.funnelbd.com',
+  });
+  assert.ok(b.mobile_number.length >= 11);
+});
+
 test('decision: credit only completed+exact, idempotent otherwise', () => {
   const rec = { status: 'pending', price: 299 };
   assert.equal(paymentDecision(rec, { status: 'completed', amount: 299 }), 'credit');

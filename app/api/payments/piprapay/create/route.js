@@ -12,6 +12,8 @@ export async function POST(req) {
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
     return NextResponse.json({ url: r.url });
   } catch (e) {
-    return NextResponse.json({ error: 'পেমেন্ট পেজ তৈরি হয়নি — আবার চেষ্টা করুন।' }, { status: 502 });
+    return NextResponse.json(
+      { error: `পেমেন্ট পেজ তৈরি হয়নি: ${e.message || 'আবার চেষ্টা করুন।'}` },
+      { status: 502 });
   }
 }
