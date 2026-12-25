@@ -2585,3 +2585,21 @@
 .dash-shell .order-limit-badge:hover{background:#b91c1c;color:#fff}
 .dash-shell .order-limit-dot{flex:none;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7)}
 @media (max-width:640px){.dash-shell .order-limit-badge{right:12px;left:12px;bottom:12px;max-width:none}}
+
+/* Phase 45 — MFS payment cards (bKash/Nagad/Rocket with logos) */
+.dash-shell .mfs-pay{margin:14px 0}
+.dash-shell .mfs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dash-shell .mfs-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;background:#fff;border:2px solid #e8e4f3;border-radius:16px;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s;font:inherit}
+.dash-shell .mfs-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(60,30,120,.12)}
+.dash-shell .mfs-card.on{border-color:var(--mfs);box-shadow:0 8px 22px rgba(60,30,120,.16)}
+.dash-shell .mfs-name{font-weight:700;font-size:17px;color:#1c1830}
+.dash-shell .mfs-en{font-size:12px;color:#8a84a3;letter-spacing:.04em}
+.dash-shell .mfs-panel{margin-top:12px;border:1.5px solid #ece8f7;border-left:5px solid var(--mfs);border-radius:14px;padding:16px 18px;background:#fbf9ff}
+.dash-shell .mfs-panel-head{display:flex;align-items:center;gap:10px;font-size:16px}
+.dash-shell .mfs-steps{margin:12px 0 4px;padding-left:22px;color:#443d63;line-height:1.9}
+.dash-shell .mfs-number{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;background:#fff;border:1.5px dashed #d9d2ee;border-radius:12px;padding:12px 14px}
+.dash-shell .mfs-number-label{color:#8a84a3;font-size:13px}
+.dash-shell .mfs-number-value{font-size:22px;letter-spacing:.06em;color:#1c1830}
+.dash-shell .mfs-copy{margin-left:auto;background:var(--mfs);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.dash-shell .mfs-copy:hover{filter:brightness(1.08)}
+@media(max-width:560px){.dash-shell .mfs-cards{gap:8px}.dash-shell .mfs-card{padding:12px 4px}.dash-shell .mfs-number-value{font-size:19px}.dash-shell .mfs-copy{margin-left:0;width:100%}}

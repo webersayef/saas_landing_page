@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { SkeletonPage } from '@/components/Skeleton';
 import PricingPackages from '@/components/PricingPackages';
+import MfsPay from '@/components/MfsPay';
 
 // Wallet / billing (SaaS-only screen, demo skin — PARITY-MAP §3.3 /
 // step B10). Behaviour unchanged: balance, bKash/Nagad deposit
@@ -95,6 +96,20 @@ export default function WalletPage() {
     finally { setBusy(false); }
   }
 
+  async function autoPay(payload) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/payments/piprapay/create', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.url) { setPayMsg(d.error || 'অটো পেমেন্ট শুরু হয়নি।'); return; }
+      window.location.href = d.url;
+    } catch { setPayMsg('অটো পেমেন্ট শুরু হয়নি — আবার চেষ্টা করুন।'); }
+    finally { setBusy(false); }
+  }
+
   if (!data) {
     return (
       <>
@@ -144,7 +159,7 @@ export default function WalletPage() {
       <section className="settings-group" id="packages">
         <h2>প্যাকেজ কিনুন / আপগ্রেড করুন</h2>
         <p className="settings-note">
-          প্যাকেজ বেছে বিকাশ/নগদ/রকেটে টাকা পাঠান, তারপর TrxID জমা দিন।
+          প্যাকেজ বেছে অটো পেমেন্ট করুন, অথবা বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে TrxID জমা দিন।
           অনুমোদন হলেই নতুন প্যাকেজ চালু হবে।
         </p>
         <PricingPackages packages={data.packages || []} loggedIn compact
@@ -161,22 +176,15 @@ export default function WalletPage() {
         </div>
         {selected && (
           <form className="form-grid" onSubmit={submitPayment}>
-            <p className="settings-note">
-              <b>{selected.name}</b> — ৳{bn(selected.price)} পাঠান এই নম্বরে:{' '}
-              {['bKash', 'Nagad', 'Rocket'].filter((m) => numbers[m]).map((m) => (
-                <span key={m}><b>{METHOD_BN[m]}: {numbers[m]}</b>{' · '}</span>
-              ))}
-              (Send Money) তারপর TrxID জমা দিন।
-            </p>
-            <div className="field">
-              <label htmlFor="pay-method">মাধ্যম</label>
-              <select id="pay-method" value={payForm.method}
-                onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
-                {['bKash', 'Nagad', 'Rocket'].filter((m) => numbers[m]).map((m) => (
-                  <option key={m} value={m}>{METHOD_BN[m]} ({numbers[m]})</option>
-                ))}
-              </select>
-            </div>
+            <MfsPay numbers={numbers} amount={selected.price}
+              method={payForm.method}
+              onMethod={(m) => setPayForm({ ...payForm, method: m })} />
+            {data.piprapayEnabled && (
+              <p><button className="cta-btn add-btn" type="button" disabled={busy}
+                onClick={() => autoPay({ type: 'package', packageId: selected.id })}>
+                অটো পেমেন্ট করুন (৳{bn(selected.price)}) — পেমেন্ট হলেই প্যাকেজ চালু
+              </button></p>
+            )}
             <div className="field">
               <label htmlFor="pay-trx">TrxID</label>
               <input id="pay-trx" value={payForm.trxId} required
@@ -209,18 +217,15 @@ export default function WalletPage() {
           আমাদের নম্বরে টাকা পাঠিয়ে নিচে মাধ্যম, TrxID ও পরিমাণ জমা দিন।
         </p>
         <form className="form-grid" onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="wallet-method">মাধ্যম</label>
-            <select
-              id="wallet-method"
-              value={form.method}
-              onChange={(e) => setForm({ ...form, method: e.target.value })}
-            >
-              <option value="bKash">বিকাশ</option>
-              <option value="Nagad">নগদ</option>
-              <option value="Rocket">রকেট</option>
-            </select>
-          </div>
+          <MfsPay numbers={numbers} amount={form.amount}
+            method={form.method}
+            onMethod={(m) => setForm({ ...form, method: m })} />
+          {data.piprapayEnabled && (
+            <p><button className="cta-btn add-btn" type="button" disabled={busy}
+              onClick={() => autoPay({ type: 'deposit', amount: Number(form.amount) })}>
+              অটো পেমেন্টে জমা দিন — পেমেন্ট হলেই ব্যালেন্সে যোগ হবে
+            </button></p>
+          )}
           <div className="field">
             <label htmlFor="wallet-trx">TrxID</label>
             <input

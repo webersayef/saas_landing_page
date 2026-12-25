@@ -3091,3 +3091,13 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   in lib/packages.js, update/remove temp test, push.
 - Tests 306/306. No SQL.
 - Push batch: lib/packages.js tests/phase44.test.mjs CHANGED-FILES.md
+
+## Phase 45 — PipraPay অটো পেমেন্ট + MFS লোগো কার্ড (লোকাল, push হয়নি)
+- `lib/piprapay.js` — env-gated ক্লায়েন্ট (PIPRAPAY_ENABLED/BASE_URL/API_KEY), create/verify, amount-match decision
+- `lib/subscription.js` — startPipraPayPayment (package/deposit), processPipraPayPayment (re-verify, idempotent, auto-approve 30d / deposit credit)
+- `lib/settings.js` — patchPlanPayment (pp_id)
+- `app/api/payments/piprapay/{create,webhook,return}/route.js`
+- `components/MfsPay.js` — বিকাশ/নগদ/রকেট লোগো কার্ড, ক্লিকে নির্দেশনা + নম্বর কপি
+- `app/dashboard/wallet/page.js`, `app/dashboard/dashboard.css`, `app/api/me/[resource]/route.js` (piprapayEnabled)
+- `tests/phase45.test.mjs` — টেস্ট ৩১১/৩১১ সবুজ, build green, SQL লাগবে না
+- চালু করতে: Vercel env PIPRAPAY_ENABLED=true, PIPRAPAY_BASE_URL=https://pay.funnelbd.com, PIPRAPAY_API_KEY=<panel key> + redeploy; ম্যানুয়াল TrxID ফলব্যাক থাকবে

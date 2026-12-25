@@ -20,6 +20,7 @@ import { priceWithPricing } from '@/lib/plans';
 import { getEffectivePricing, getSettings, listPlanPayments } from '@/lib/settings';
 import { effectivePlan, pageLimitState } from '@/lib/packages';
 import { planStateFor, submitPlanPayment, maybeMarkCountedForStatus } from '@/lib/subscription';
+import { piprapayConfig } from '@/lib/piprapay';
 import { cleanDashboardTheme } from '@/lib/dashboard-theme';
 import { cleanDashboardLanguage } from '@/lib/i18n';
 import { cleanPageDesign } from '@/lib/page-design';
@@ -114,6 +115,7 @@ async function getHandler(req, { params }) {
       plan: state.plan, usage: state.usage, pageCount: state.pageCount,
       packages: state.packages, paymentNumbers: state.paymentNumbers,
       planPayments: payments,
+      piprapayEnabled: piprapayConfig().enabled,
     });
   }
   if (resource === 'settings') return J({ user: publicUser(user) });
