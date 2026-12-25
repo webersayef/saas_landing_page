@@ -3067,3 +3067,15 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
   অবস্থায় লাল ব্যাজ HTML যাচাই, store.json md5 অপরিবর্তিত।
   স্ক্রিনশট কম্পোজিট প্রিভিউ (Chromium policy) phase44-*।
   SQL লাগবে না। Push হয়নি।
+
+## Page-limit fix (2026-12-25, local, not pushed)
+- Root cause: effectivePlan grandfathering applied to ANY account
+  with pages, so a new/trial account's plan auto-grew with page
+  count (1 page -> 1-page plan, 2 -> 2-page...) and limits/order
+  limits never bit; expired new accounts also kept a plan.
+- Fix lib/packages.js: grandfather only accounts created before
+  2026-12-22 (Phase 42 launch). New accounts: trial starter
+  (1 page) while paidThrough future, else no plan.
+- tests/phase42.test.mjs updated + new-account assertions.
+- Tests 305/305, store.json md5 unchanged. No SQL.
+- Push batch: lib/packages.js tests/phase42.test.mjs CHANGED-FILES.md

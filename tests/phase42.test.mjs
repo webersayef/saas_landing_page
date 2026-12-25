@@ -44,9 +44,16 @@ test('effective plan: explicit, grandfather, trial, none', () => {
     { modules: { subscription: { packageId: 'p2-1500', name: 'x', pages: 2, orderLimit: 1500, price: 649 } }, paidThrough: past },
     list, 2);
   assert.equal(explicit.pages, 2);
-  assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: past }, list, 2).pages, 2);
-  assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: past }, list, 5).pages, 5);
+  const legacy = { modules: {}, paidThrough: past, createdAt: '2026-12-01T00:00:00+06:00' };
+  assert.equal(pkgs.effectivePlan(legacy, list, 2).pages, 2);
+  assert.equal(pkgs.effectivePlan(legacy, list, 5).pages, 5);
   assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: future }, list, 0).trial, true);
+  // New/trial account: starter 1-page limit even AFTER first page —
+  // second page must be blocked (owner bug report 2026-12-25).
+  const trial = { modules: {}, paidThrough: future, createdAt: new Date().toISOString() };
+  assert.equal(pkgs.effectivePlan(trial, list, 1).pages, 1);
+  assert.equal(pkgs.pageLimitState(pkgs.effectivePlan(trial, list, 1), 1).allowed, false);
+  assert.equal(pkgs.effectivePlan({ ...trial, paidThrough: past }, list, 1), null);
   assert.equal(pkgs.effectivePlan({ modules: {}, paidThrough: past }, list, 0), null);
   assert.equal(pkgs.pageLimitState(explicit, 2).allowed, false);
   assert.equal(pkgs.pageLimitState(explicit, 1).allowed, true);
