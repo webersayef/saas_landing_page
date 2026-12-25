@@ -1,11 +1,10 @@
 'use client';
-import { useState } from 'react';
 import { MFS_LOGOS } from '../lib/mfs-logos-data.js';
 
 // Phase 45 — professional MFS payment picker: bKash / Nagad / Rocket
 // cards WITH brand logos; click a card → that method's instruction +
 // number with copy button. Auto (PipraPay) button when enabled;
-// manual TrxID form stays as fallback (rendered by the wallet page).
+// Auto gateway only in UI; manual backend stays hidden.
 const METHODS = [
   {
     id: 'bKash', name: 'বিকাশ', en: 'bKash', color: '#e2136e',
@@ -26,48 +25,24 @@ export function MfsLogo({ id, size = 40 }) {
     style={{ height: size }} />;
 }
 
-export default function MfsPay({ numbers, amount, method, onMethod }) {
-  const [copied, setCopied] = useState(false);
+export default function MfsPay({ numbers, method, onMethod }) {
   const avail = METHODS.filter((m) => numbers?.[m.id]);
   const active = avail.find((m) => m.id === method) || avail[0];
   if (!active) return null;
-  const number = numbers[active.id];
-  async function copy() {
-    try { await navigator.clipboard.writeText(number); } catch { /* manual */ }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  }
   return (
     <div className="mfs-pay">
       <div className="mfs-cards" role="radiogroup" aria-label="পেমেন্ট মাধ্যম">
         {avail.map((m) => (
           <button key={m.id} type="button" role="radio"
-            aria-checked={active.id === m.id}
+            aria-checked={active.id === m.id} aria-label={m.name}
             className={`mfs-card${active.id === m.id ? ' on' : ''}`}
             style={{ '--mfs': m.color }}
             onClick={() => onMethod(m.id)}>
-            <MfsLogo id={m.id} size={44} />
-            <span className="mfs-name">{m.name}</span>
-            <span className="mfs-en">{m.en}</span>
+            <MfsLogo id={m.id} size={52} />
           </button>
         ))}
       </div>
-      <div className="mfs-panel" style={{ '--mfs': active.color }}>
-        <div className="mfs-panel-head">
-          <MfsLogo id={active.id} size={30} />
-          <b>{active.name}-এ Send Money করুন{amount ? ` — ৳${Number(amount).toLocaleString('bn-BD')}` : ''}</b>
-        </div>
-        <ol className="mfs-steps">
-          {active.steps.map((s, i) => <li key={i}>{s}</li>)}
-        </ol>
-        <div className="mfs-number">
-          <span className="mfs-number-label">{active.name} নম্বর</span>
-          <b className="mfs-number-value">{number}</b>
-          <button type="button" className="mfs-copy" onClick={copy}>
-            {copied ? 'কপি হয়েছে ✓' : 'নম্বর কপি করুন'}
-          </button>
-        </div>
-      </div>
+      <p className="mfs-note">পেমেন্ট বাটনে চাপ দিলে নিরাপদ পেমেন্ট পেজ খুলবে — সেখানে {active.name}-এ টাকা পাঠালেই অটো যাচাই হয়ে যাবে।</p>
     </div>
   );
 }

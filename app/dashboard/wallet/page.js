@@ -26,11 +26,11 @@ function statusChip(status) {
 export default function WalletPage() {
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState('');
-  const [form, setForm] = useState({ method: 'bKash', trxId: '', amount: '' });
+  const [form, setForm] = useState({ method: 'bKash', amount: '' });
   const [msg, setMsg] = useState('');
   const [msgOk, setMsgOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [payForm, setPayForm] = useState({ method: 'bKash', trxId: '' });
+  const [payForm, setPayForm] = useState({ method: 'bKash' });
   const [payMsg, setPayMsg] = useState('');
   const [selectedId, setSelectedId] = useState('');
 
@@ -50,51 +50,6 @@ export default function WalletPage() {
     const q = new URLSearchParams(window.location.search);
     if (q.get('package')) setSelectedId(q.get('package'));
   }, []);
-
-  async function submit(e) {
-    e.preventDefault();
-    setMsg('');
-    setBusy(true);
-    try {
-      const res = await fetch('/api/me/wallet', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, amount: Number(form.amount) }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMsgOk(false);
-        setMsg(d.error || 'ভুল হয়েছে।');
-        return;
-      }
-      setMsgOk(true);
-      setMsg('ডিপোজিট রিকোয়েস্ট পাঠানো হয়েছে। যাচাই শেষে ব্যালেন্সে যোগ হবে।');
-      setForm({ method: 'bKash', trxId: '', amount: '' });
-      await load();
-    } catch {
-      setMsgOk(false);
-      setMsg('রিকোয়েস্ট পাঠানো যায়নি। আবার চেষ্টা করুন।');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitPayment(e) {
-    e.preventDefault();
-    setPayMsg('');
-    setBusy(true);
-    try {
-      const res = await fetch('/api/me/package-payment', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packageId: selectedId, ...payForm }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setPayMsg(d.error || 'ভুল হয়েছে।'); return; }
-      setPayMsg('পেমেন্ট জমা হয়েছে — যাচাই শেষে অনুমোদন হলেই প্যাকেজ চালু হয়ে যাবে।');
-      setPayForm({ method: 'bKash', trxId: '' });
-      await load();
-    } catch { setPayMsg('রিকোয়েস্ট পাঠানো যায়নি। আবার চেষ্টা করুন।'); }
-    finally { setBusy(false); }
-  }
 
   async function autoPay(payload) {
     setBusy(true);
@@ -159,8 +114,7 @@ export default function WalletPage() {
       <section className="settings-group" id="packages">
         <h2>প্যাকেজ কিনুন / আপগ্রেড করুন</h2>
         <p className="settings-note">
-          প্যাকেজ বেছে অটো পেমেন্ট করুন, অথবা বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে TrxID জমা দিন।
-          অনুমোদন হলেই নতুন প্যাকেজ চালু হবে।
+          প্যাকেজ বেছে পেমেন্ট করুন — টাকা পাঠালেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
         </p>
         <PricingPackages packages={data.packages || []} loggedIn compact
           currentPackageId={data.plan?.packageId || ''} />
@@ -175,26 +129,15 @@ export default function WalletPage() {
           </select>
         </div>
         {selected && (
-          <form className="form-grid" onSubmit={submitPayment}>
-            <MfsPay numbers={numbers} amount={selected.price}
-              method={payForm.method}
-              onMethod={(m) => setPayForm({ ...payForm, method: m })} />
-            {data.piprapayEnabled && (
-              <p><button className="cta-btn add-btn" type="button" disabled={busy}
-                onClick={() => autoPay({ type: 'package', packageId: selected.id })}>
-                অটো পেমেন্ট করুন (৳{bn(selected.price)}) — পেমেন্ট হলেই প্যাকেজ চালু
-              </button></p>
-            )}
-            <div className="field">
-              <label htmlFor="pay-trx">TrxID</label>
-              <input id="pay-trx" value={payForm.trxId} required
-                onChange={(e) => setPayForm({ ...payForm, trxId: e.target.value })} />
-            </div>
-            {payMsg && <p className={payMsg.includes('জমা হয়েছে') ? 'save-ok' : 'form-error'}>{payMsg}</p>}
-            <p><button className="cta-btn add-btn" type="submit" disabled={busy}>
-              পেমেন্ট জমা দিন (৳{bn(selected.price)})
-            </button></p>
-          </form>
+          <div className="pay-box">
+            <MfsPay numbers={numbers} method={payForm.method}
+              onMethod={(m) => setPayForm({ method: m })} />
+            {payMsg && <p className="form-error">{payMsg}</p>}
+            <button className="cta-btn add-btn pay-btn" type="button" disabled={busy}
+              onClick={() => autoPay({ type: 'package', packageId: selected.id })}>
+              পেমেন্ট করুন — ৳{bn(selected.price)}
+            </button>
+          </div>
         )}
         {(data.planPayments || []).length > 0 && (
           <>
@@ -202,7 +145,7 @@ export default function WalletPage() {
             <ul>
               {data.planPayments.map((x) => (
                 <li key={x.id}>
-                  {x.packageName} — {METHOD_BN[x.method] || x.method} {x.trxId} ·{' '}
+                  {x.packageName} — {METHOD_BN[x.method] || x.method} ·{' '}
                   <b>{STATUS_BN[x.status] || x.status}</b>
                 </li>
               ))}
@@ -214,56 +157,35 @@ export default function WalletPage() {
       <section className="settings-group">
         <h2>ওয়ালেটে টাকা জমা দিন (বিকাশ/নগদ/রকেট)</h2>
         <p className="settings-note">
-          আমাদের নম্বরে টাকা পাঠিয়ে নিচে মাধ্যম, TrxID ও পরিমাণ জমা দিন।
+          পরিমাণ লিখে পেমেন্ট করুন — টাকা পাঠালেই অটো যাচাই হয়ে ব্যালেন্সে যোগ হবে।
         </p>
-        <form className="form-grid" onSubmit={submit}>
-          <MfsPay numbers={numbers} amount={form.amount}
-            method={form.method}
-            onMethod={(m) => setForm({ ...form, method: m })} />
-          {data.piprapayEnabled && (
-            <p><button className="cta-btn add-btn" type="button" disabled={busy}
-              onClick={() => autoPay({ type: 'deposit', amount: Number(form.amount) })}>
-              অটো পেমেন্টে জমা দিন — পেমেন্ট হলেই ব্যালেন্সে যোগ হবে
-            </button></p>
-          )}
-          <div className="field">
-            <label htmlFor="wallet-trx">TrxID</label>
-            <input
-              id="wallet-trx"
-              value={form.trxId}
-              onChange={(e) => setForm({ ...form, trxId: e.target.value })}
-              required
-            />
-          </div>
+        <div className="pay-box">
           <div className="field">
             <label htmlFor="wallet-amount">পরিমাণ (টাকা)</label>
-            <input
-              id="wallet-amount"
-              type="number"
+            <input id="wallet-amount" type="number" min="10" placeholder="যেমন: ৫০০"
               value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              required
-            />
+              onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           </div>
+          <MfsPay numbers={numbers} method={form.method}
+            onMethod={(m) => setForm({ ...form, method: m })} />
           {msg && <p className={msgOk ? 'save-ok' : 'form-error'}>{msg}</p>}
-          <p>
-            <button className="cta-btn add-btn" type="submit" disabled={busy}>
-              ডিপোজিট রিকোয়েস্ট পাঠান
-            </button>
-          </p>
-        </form>
+          <button className="cta-btn add-btn pay-btn" type="button"
+            disabled={busy || !(Number(form.amount) >= 10)}
+            onClick={() => autoPay({ type: 'deposit', amount: Number(form.amount) })}>
+            পেমেন্ট করুন{Number(form.amount) > 0 ? ` — ৳${bn(form.amount)}` : ''}
+          </button>
+        </div>
       </section>
 
-      <h2 className="section-title">ডিপোজিট রিকোয়েস্ট</h2>
+      <h2 className="section-title">ডিপোজিট ইতিহাস</h2>
       {deposits.length === 0 ? (
-        <p className="admin-empty">কোনো রিকোয়েস্ট নেই।</p>
+        <p className="admin-empty">এখনো কোনো ডিপোজিট হয়নি।</p>
       ) : (
         <div className="table-wrap">
           <table className="zebra-table">
             <thead>
               <tr>
                 <th>মাধ্যম</th>
-                <th>TrxID</th>
                 <th>পরিমাণ</th>
                 <th>তারিখ</th>
                 <th>স্ট্যাটাস</th>
@@ -273,7 +195,6 @@ export default function WalletPage() {
               {deposits.map((d) => (
                 <tr key={d.id}>
                   <td>{METHOD_BN[d.method] || d.method}</td>
-                  <td>{d.trxId}</td>
                   <td className="cell-total">৳{bn(d.amount)}</td>
                   <td><span className="cell-sub">{when(d.createdAt)}</span></td>
                   <td>

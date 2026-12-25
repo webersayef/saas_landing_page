@@ -3105,3 +3105,9 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 ## Phase 45b — আসল MFS লোগো (2026-12-25, লোকাল)
 - মালিকের দেওয়া ছবি থেকে বিকাশ/নগদ/রকেট লোগো crop করে `lib/mfs-logos-data.js`-এ pack (~21KB); Visa/Mastercard/Amex নেওয়া হয়নি (গ্রহণ করা হয় না)
 - `components/MfsPay.js` SVG-র বদলে আসল লোগো img; `dashboard.css` .mfs-logo
+
+## Phase 45c — শুধু অটো পেমেন্ট UI (2026-12-25, লোকাল, push হয়নি)
+- মালিকের স্ক্রিনশট অনুযায়ী: form-grid এক সারিতে সব ঠেসে দিচ্ছিল — সরানো; pay-box stacked max-720, আসল লোগো বড় করে কার্ডে
+- ম্যানুয়াল TrxID ডিপোজিট/প্যাকেজ জমা UI সম্পূর্ণ সরানো (ব্যাকএন্ড ফলব্যাক hidden আছে); শুধু পরিমাণ + লোগো কার্ড + পেমেন্ট বাটন → অটো যাচাই
+- টেস্ট ৩১২/৩১২ সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- Push batch: components/MfsPay.js app/dashboard/wallet/page.js app/dashboard/dashboard.css tests/phase45.test.mjs CHANGED-FILES.md
