@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  piprapayConfig, buildCreateBody, createPipraPayCheckout,
+  piprapayConfig, piprapayOrigin, buildCreateBody, createPipraPayCheckout,
   verifyPipraPay, paymentDecision,
 } from '../lib/piprapay.js';
 
@@ -26,6 +26,24 @@ test('create body: metadata JSON string, return/webhook urls', () => {
   assert.equal(b.amount, '299');
 });
 
+test('whitelist: www origin forced to apex return/webhook urls', () => {
+  // Panel whitelists only funnelbd.com (it strips www on add), but
+  // the dashboard runs on www — create body must use apex URLs.
+  const b = buildCreateBody({
+    user: { name: 'A', email: 'a@b.c', whatsapp: '01741783703' },
+    amount: 10, metadata: { paymentId: 'p2' },
+    origin: 'https://www.funnelbd.com',
+  });
+  assert.equal(b.return_url,
+    'https://funnelbd.com/api/payments/piprapay/return');
+  assert.equal(b.webhook_url,
+    'https://funnelbd.com/api/payments/piprapay/webhook');
+  assert.equal(piprapayOrigin('https://funnelbd.com'), 'https://funnelbd.com');
+  assert.equal(piprapayOrigin('http://localhost:3000'), 'http://localhost:3000');
+  assert.equal(piprapayOrigin(''), 'https://funnelbd.com');
+  assert.equal(piprapayOrigin('not a url'), 'https://funnelbd.com');
+});
+
 test('create+verify with mocked fetch, api key header', async () => {
   const cfg = { base: 'https://pay.funnelbd.com', key: 'secret' };
   const calls = [];
@@ -36,9 +54,15 @@ test('create+verify with mocked fetch, api key header', async () => {
       : { status: 'completed', amount: '299', transaction_id: 'TX1', gateway: 'bKash', metadata: '{"paymentId":"p1"}' }) };
   };
   const c = await createPipraPayCheckout(cfg, {
-    user: { email: 'a@b.c' }, amount: 299, metadata: {}, origin: 'https://funnelbd.com',
+    user: { email: 'a@b.c' }, amount: 299, metadata: {},
+    origin: 'https://www.funnelbd.com',
   }, fake);
   assert.equal(c.ppId, 'PP1');
+  const sent = JSON.parse(calls[0][1].body);
+  assert.equal(sent.return_url,
+    'https://funnelbd.com/api/payments/piprapay/return');
+  assert.equal(sent.webhook_url,
+    'https://funnelbd.com/api/payments/piprapay/webhook');
   assert.equal(calls[0][1].headers['MHS-PIPRAPAY-API-KEY'], 'secret');
   const v = await verifyPipraPay(cfg, 'PP1', fake);
   assert.equal(v.status, 'completed');

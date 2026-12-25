@@ -3132,3 +3132,10 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - কারণ: PipraPay v3 return/webhook ডোমেইন whitelist বাধ্যতামূলক — প্যানেল Domains-এ www.funnelbd.com + funnelbd.com active করতে হবে (ব্রাউজার কাজ, কোডে হয় না)। API key-তে create_payment + verify_payment scope-ও লাগবে।
 - কোড ফিক্স: nested error {error:{message}} এখন ইউজারকে দেখায় (আগে generic); পুরনো অ্যাকাউন্টে WhatsApp না থাকলে mobile fallback (PipraPay empty mobile reject করে)
 - Push batch: lib/piprapay.js app/api/payments/piprapay/create/route.js tests/phase45.test.mjs CHANGED-FILES.md
+
+## Phase 45e — PipraPay whitelist apex fix (2026-12-25, লোকাল, push হয়নি)
+- লাইভ এরর: Return URL ("www.funnelbd.com") not whitelisted — প্যানেল domain যোগে www ছেঁটে শুধু funnelbd.com রাখে, whitelist exact-host মেলায়; ড্যাশবোর্ড www-তে চলায় origin www যাচ্ছিল
+- `lib/piprapay.js` — `piprapayOrigin()`: www ছেঁটে apex origin; return_url/webhook_url এখন https://funnelbd.com/... (origin যাই হোক); ভাঙা/খালি origin-এ apex fallback, localhost অপরিবর্তিত
+- Return route apex-এ কাজ করবে: Vercel apex→www 308 redirect path+query (pp_id) হুবহু রাখে, route www-তে চলে wallet-এ পাঠায়; session লাগে না। Webhook POST-ও 308-এ method/body থাকে, তবে PipraPay client redirect follow না করলে webhook মিস হতে পারে — return route-ই credit করে (idempotent), তাই টাকা আটকাবে না
+- `tests/phase45.test.mjs` — www→apex return/webhook assertion + mocked create body যাচাই
+- Push batch: lib/piprapay.js tests/phase45.test.mjs CHANGED-FILES.md
