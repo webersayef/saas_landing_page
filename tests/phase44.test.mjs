@@ -74,3 +74,17 @@ test('order usage: warning 450, grace to 550, blocked at 550 (limit 500)', () =>
   assert.equal(at(550).hardLimit, 550);
   assert.equal(pkg.orderUsage({ modules: {} }, mk(9999), { orderLimit: null }).blocked, false);
 });
+
+test('TEMP override: first package backend limit 5, warning 4, blocked 6; display 500', () => {
+  assert.equal(pkg.TEMP_FIRST_PACKAGE_ORDER_LIMIT, 5);
+  assert.equal(pkg.DEFAULT_PACKAGES[0].orderLimit, 500); // pricing display unchanged
+  const user = { createdAt: new Date().toISOString(), paidThrough: new Date(Date.now() + 86400000).toISOString(), modules: {} };
+  const plan = pkg.effectivePlan(user, null, 0);
+  assert.equal(plan.packageId, 'p1-500'); assert.equal(plan.orderLimit, 5);
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, status: 'shipped', createdAt: new Date().toISOString() }));
+  const at = (n) => pkg.orderUsage({ modules: {} }, mk(n), plan);
+  assert.equal(at(3).warning, false);
+  assert.equal(at(4).warning, true);
+  assert.equal(at(5).over, true); assert.equal(at(5).blocked, false);
+  assert.equal(at(6).blocked, true); assert.equal(at(6).hardLimit, 6);
+});

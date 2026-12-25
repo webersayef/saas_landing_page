@@ -3079,3 +3079,15 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - tests/phase42.test.mjs updated + new-account assertions.
 - Tests 305/305, store.json md5 unchanged. No SQL.
 - Push batch: lib/packages.js tests/phase42.test.mjs CHANGED-FILES.md
+
+## TEMP test order limit (2026-12-25, local, not pushed)
+- Owner testing: first package (p1-500) BACKEND order limit = 5
+  via TEMP_FIRST_PACKAGE_ORDER_LIMIT in lib/packages.js.
+  Homepage/pricing display unchanged (still 500). Dashboard usage
+  shows the temp limit so owner can verify.
+- Grace scales with limit: 500->50, temp 5->1. Warning from 4,
+  over at 5, blocked at 6 (hardLimit), page stays up.
+- REVERT after owner test: set TEMP_FIRST_PACKAGE_ORDER_LIMIT=null
+  in lib/packages.js, update/remove temp test, push.
+- Tests 306/306. No SQL.
+- Push batch: lib/packages.js tests/phase44.test.mjs CHANGED-FILES.md
