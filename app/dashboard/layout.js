@@ -4,7 +4,7 @@ import {
   listPagesByUser, listOrdersByUser, listIncompleteLeadsByUser,
 } from '@/lib/store';
 import { priceWithPricing } from '@/lib/plans';
-import { effectivePlan } from '@/lib/packages';
+import { effectivePlan, orderUsage } from '@/lib/packages';
 import { getSettings } from '@/lib/settings';
 import { normalizeStatus } from '@/lib/order-status';
 import SubscriptionBanner from '@/components/SubscriptionBanner';
@@ -39,7 +39,9 @@ export default async function DashboardLayout({ children }) {
     listOrdersByUser(user.id),
     listIncompleteLeadsByUser(user.id),
   ]);
-  const monthlyPrice = effectivePlan(user, settings.packages, pages.length)?.price
+  const plan = effectivePlan(user, settings.packages, pages.length);
+  const usage = orderUsage(user, orders, plan);
+  const monthlyPrice = plan?.price
     ?? priceWithPricing(settings.pricing, pages.length);
 
   const ordersBadge = orders.filter((o) => normalizeStatus(o.status) === 'pending').length;
@@ -68,6 +70,14 @@ export default async function DashboardLayout({ children }) {
         <DashboardLanguage initialLanguage={getDashboardLanguage(user)} />
         {settings.announcement && <div className="banner amber">{settings.announcement}</div>}
         <SubscriptionBanner user={user} monthlyPrice={monthlyPrice} />
+        {(usage.warning || usage.blocked) && (
+          <a href="/dashboard/wallet#packages" className="order-limit-badge" role="alert">
+            <span className="order-limit-dot" aria-hidden="true" />
+            {usage.blocked
+              ? 'অর্ডার লিমিট শেষ — নতুন অর্ডার বন্ধ, আপগ্রেড করুন'
+              : `অর্ডার লিমিট প্রায় শেষ (${usage.used}/${usage.limit}, আর ${Math.max(0, usage.hardLimit - usage.used)}টি) — আপগ্রেড করুন`}
+          </a>
+        )}
         {children}
       </DashboardNav>
     </Suspense>

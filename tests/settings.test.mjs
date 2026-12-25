@@ -144,7 +144,7 @@ test('registration closed → register rejected with Bangla error, no user creat
   await settings.saveSiteSettings({ registrationOpen: false });
   assert.equal(await settings.isRegistrationOpen(), false);
   const res = await registerWithVerification({
-    name: 'নতুন ইউজার', email: 'closed@test.dev', password: 'password123', shopName: 'বন্ধ শপ',
+    name: 'নতুন ইউজার', email: 'closed@test.dev', password: 'password123', confirmPassword: 'password123', whatsapp: '01712345678',
   });
   assert.equal(res.status, 403);
   assert.equal(res.body.registrationClosed, true);
@@ -154,7 +154,7 @@ test('registration closed → register rejected with Bangla error, no user creat
   // verification OFF): active account immediately, session user set.
   await settings.saveSiteSettings({ registrationOpen: true });
   const ok = await registerWithVerification({
-    name: 'নতুন ইউজার', email: 'closed@test.dev', password: 'password123', shopName: 'বন্ধ শপ',
+    name: 'নতুন ইউজার', email: 'closed@test.dev', password: 'password123', confirmPassword: 'password123', whatsapp: '01712345678',
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.needsVerification, undefined);

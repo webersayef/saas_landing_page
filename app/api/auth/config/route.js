@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { emailVerificationRequired } from '@/lib/auth-flow';
+import { otpEnabled } from '@/lib/auth-flow';
 
 // Public auth config for the login/register UI: whether Google sign-in
 // is configured (button is shown only when it is) and whether email-OTP
@@ -7,6 +7,6 @@ import { emailVerificationRequired } from '@/lib/auth-flow';
 export async function GET() {
   return NextResponse.json({
     google: !!process.env.GOOGLE_CLIENT_ID,
-    emailVerification: emailVerificationRequired(),
+    emailVerification: otpEnabled(),
   });
 }

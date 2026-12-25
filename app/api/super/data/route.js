@@ -19,6 +19,7 @@ import {
 } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import { getSettings, listDemoOrders, listPlanPayments } from '@/lib/settings';
+import { otpEnabled, emailVerificationRequired } from '@/lib/auth-flow';
 import { TEMPLATES } from '@/lib/templates';
 import { hasPermission, publicAdmin, PERMISSION_LABELS, ROLE_PRESETS } from '@/lib/admins';
 
@@ -80,6 +81,7 @@ export async function GET() {
       monthDepositTotal: monthDeposits.reduce((s, d) => s + d.amount, 0),
       monthDepositCount: monthDeposits.length,
     } : null,
+    otp: { enabled: otpEnabled(), required: emailVerificationRequired(), resend: !!process.env.RESEND_API_KEY },
     settings: settings ? {
       pricing: settings.pricing,
       pricingUpdatedAt: settings.pricingUpdatedAt,

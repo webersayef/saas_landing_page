@@ -135,8 +135,9 @@ export default function WalletPage() {
             <b>{bn(data.usage?.used)}{data.usage?.limit ? ` / ${bn(data.usage.limit)}` : ' (আনলিমিটেড)'}</b>
             {data.usage?.limit ? ` (${bn(data.usage.percent)}%)` : ''}
           </p>
-          {data.usage?.warning && <p className="form-error">⚠️ অর্ডার লিমিটের ৮০% পার — আপগ্রেড করে রাখুন, পেজ বন্ধ হবে না।</p>}
-          {data.usage?.over && <p className="form-error">⚠️ অর্ডার লিমিট শেষ — পেজ চালুই আছে, আপগ্রেড করুন।</p>}
+          {data.usage?.warning && <p className="form-error">🔴 অর্ডার লিমিট প্রায় শেষ — লিমিটের পর আরো ৫০টি গ্রেস চলবে, তারপর নতুন অর্ডার বন্ধ। আপগ্রেড করুন।</p>}
+          {data.usage?.over && <p className="form-error">🔴 লিমিট পার — গ্রেসের মধ্যে চলছে, শেষ হলেই নতুন অর্ডার বন্ধ হবে।</p>}
+          {data.usage?.blocked && <p className="form-error">🔴 অর্ডার লিমিট সম্পূর্ণ শেষ — নতুন অর্ডার বন্ধ আছে (পেজ চালু আছে)। আপগ্রেড করলেই আবার চালু হবে।</p>}
         </section>
       )}
 

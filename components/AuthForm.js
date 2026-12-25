@@ -19,8 +19,8 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
   const router = useRouter();
   const isRegister = mode === 'register';
   const start = startPrice != null ? startPrice : priceForPageCount(1);
-  const [view, setView] = useState('auth'); // auth | verify
-  const [form, setForm] = useState({ name: '', shopName: '', email: '', password: '' });
+  const [view, setView] = useState('auth'); // auth | verify | login-otp
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', whatsapp: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [googleOn, setGoogleOn] = useState(false);
@@ -61,6 +61,13 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
       if (data.needsVerification) setShowVerifyAction(true);
       return;
     }
+    if (data.needsLoginOtp) {
+      setVerifyEmail(form.email);
+      setCode('');
+      setCooldown(60);
+      setView('login-otp');
+      return;
+    }
     if (isRegister && data.needsVerification) {
       setVerifyEmail(form.email);
       setCode('');
@@ -77,7 +84,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
     const email = jumpToVerify ? form.email : verifyEmail;
     const res = await fetch('/api/auth/resend', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, purpose: view === 'login-otp' ? 'login' : 'register' }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -102,23 +109,20 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
     setBusy(true);
     const res = await fetch('/api/auth/verify', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: verifyEmail, code }),
+      body: JSON.stringify({ email: verifyEmail, code, purpose: view === 'login-otp' ? 'login' : 'register' }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error || 'কিছু ভুল হয়েছে।');
-    if (isRegister) {
-      router.push(`/login?verified=1&next=${encodeURIComponent(next)}`);
-      return;
-    }
-    setView('auth');
-    setSuccess('অ্যাকাউন্ট তৈরি হয়েছে — এখন লগইন করুন।');
+    // Session + 30-day trusted-device cookie are set by the route.
+    router.push(next);
+    router.refresh();
   }
 
   return (
     <div className="auth-shell">
       <aside className="auth-brand">
-        <span className="mkt-logo-badge">S</span>
+        <span className="mkt-logo-badge">F</span>
         <h2>১ ক্লিকে ল্যান্ডিং পেজ,<br />ঝামেলাহীন অনলাইন সেলস।</h2>
         <p>SHERA IT-এর ল্যান্ডিং পেজ SaaS — হোস্টিং কেনা ছাড়াই নিজের ড্যাশবোর্ড থেকে পেজ বানান, অর্ডার নিন, ব্যবসা বাড়ান।</p>
         <ul>
@@ -133,12 +137,12 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
 
       <main className="auth-main">
         <div className="auth-card">
-          {view === 'verify' ? (
+          {(view === 'verify' || view === 'login-otp') ? (
             <>
-              <h1>ইমেইল ভেরিফাই করুন</h1>
+              <h1>{view === 'login-otp' ? 'লগইন কোড দিন' : 'ইমেইল ভেরিফাই করুন'}</h1>
               <p className="sub">
                 <b>{verifyEmail}</b> — এই ইমেইলে ৬ সংখ্যার একটি কোড পাঠানো হয়েছে।
-                কোডটি বসালেই আপনার অ্যাকাউন্ট তৈরি হয়ে যাবে। কোডের মেয়াদ ১০ মিনিট।
+                {view === 'login-otp' ? 'নতুন ডিভাইস থেকে লগইন বলে কোড লাগছে — এই ডিভাইসে ৩০ দিন আর কোড লাগবে না।' : 'কোডটি বসালেই আপনার অ্যাকাউন্ট তৈরি হয়ে যাবে।'} কোডের মেয়াদ ১০ মিনিট।
               </p>
               <form method="post" action="/api/auth/verify" onSubmit={verify}>
                 <label htmlFor="auth-code">ভেরিফিকেশন কোড</label>
@@ -157,7 +161,7 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
               </p>
               <p style={{ textAlign: 'center', margin: '10px 0 0' }}>
                 <button type="button" className="auth-link-btn" onClick={() => { setView('auth'); setError(''); setSuccess(''); }}>
-                  ← অন্য ইমেইল ব্যবহার করুন
+                  ← ফিরে যান
                 </button>
               </p>
             </>
@@ -189,15 +193,19 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
                   itself is handled in JS (preventDefault) as before. */}
               <form method="post" action={`/api/auth/${mode}`} onSubmit={submit}>
                 {isRegister && (<>
-                  <label htmlFor="auth-name">আপনার নাম</label>
-                  <input id="auth-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} required placeholder="যেমন: মোঃ রহিম" />
-                  <label htmlFor="auth-shop">শপের নাম</label>
-                  <input id="auth-shop" name="shopName" autoComplete="organization" value={form.shopName} onChange={set('shopName')} required placeholder="যেমন: রহিম ফ্যাশন" />
+                  <label htmlFor="auth-name">সম্পূর্ণ নাম</label>
+                  <input id="auth-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} required placeholder="যেমন: মোঃ রহিম উদ্দিন" />
                 </>)}
                 <label htmlFor="auth-email">ইমেইল</label>
                 <input id="auth-email" name="email" type="email" autoComplete="username email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
-                <label htmlFor="auth-pass">পাসওয়ার্ড</label>
+                <label htmlFor="auth-pass">{isRegister ? 'নতুন পাসওয়ার্ড তৈরি করুন' : 'পাসওয়ার্ড'}</label>
                 <input id="auth-pass" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={set('password')} required placeholder="কমপক্ষে ৮ অক্ষর" />
+                {isRegister && (<>
+                  <label htmlFor="auth-pass2">পাসওয়ার্ড আবার লিখুন</label>
+                  <input id="auth-pass2" name="confirmPassword" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={set('confirmPassword')} required placeholder="একই পাসওয়ার্ড আবার" />
+                  <label htmlFor="auth-whatsapp">WhatsApp নম্বর</label>
+                  <input id="auth-whatsapp" name="whatsapp" type="tel" autoComplete="tel" inputMode="tel" value={form.whatsapp} onChange={set('whatsapp')} required placeholder="01712345678" />
+                </>)}
                 {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
                 {success && <div className="auth-success" role="status">✅ {success}</div>}
                 {showVerifyAction && (

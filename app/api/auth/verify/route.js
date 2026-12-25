@@ -1,10 +1,20 @@
 import { NextResponse } from 'next/server';
-import { verifyEmailCode } from '@/lib/auth-flow';
+import { verifyEmailCode, verifyLoginOtp } from '@/lib/auth-flow';
+import { createTenantToken, TENANT_COOKIE, sessionCookieOpts, TENANT_MAX_AGE } from '@/lib/auth';
+import {
+  TRUSTED_COOKIE, createTrustedToken, trustedCookieOpts, requestIp,
+} from '@/lib/trusted-device';
 
-// Verify the 6-digit email code. Success activates the account but does
-// NOT log the user in — the UI sends them to the login form next.
+// purpose 'login' = login OTP; default = register email verification.
+// Either success logs the user in AND trusts this device for 30 days.
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
-  const { status, body: out } = await verifyEmailCode(body);
-  return NextResponse.json(out, { status });
+  const fn = body.purpose === 'login' ? verifyLoginOtp : verifyEmailCode;
+  const { status, body: out, user } = await fn(body);
+  const res = NextResponse.json(out, { status });
+  if (user) {
+    res.cookies.set(TENANT_COOKIE, createTenantToken(user.id), sessionCookieOpts(TENANT_MAX_AGE));
+    res.cookies.set(TRUSTED_COOKIE, createTrustedToken(user.id, requestIp(req)), trustedCookieOpts());
+  }
+  return res;
 }

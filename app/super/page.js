@@ -210,6 +210,17 @@ export default function SuperPage() {
         </div>
       </div>
 
+      {data?.otp && !data.otp.enabled && (
+        <div className="banner amber" role="status">
+          ⚠️ ইমেইল OTP এখন বন্ধ আছে — {data.otp.required && !data.otp.resend
+            ? 'REQUIRE_EMAIL_VERIFICATION চালু থাকলেও RESEND_API_KEY নেই, তাই কেউ আটকাবে না; Resend সেটআপ হলেই OTP চালু হবে।'
+            : 'চালু করতে Vercel-এ RESEND_API_KEY বসিয়ে REQUIRE_EMAIL_VERIFICATION=true করুন। ততদিন রেজিস্টার/লগইন OTP ছাড়াই চলবে।'}
+        </div>
+      )}
+      {data?.otp?.enabled && (
+        <div className="banner" role="status">✅ ইমেইল OTP চালু আছে — রেজিস্টারে ও নতুন ডিভাইসে লগইনে কোড লাগবে, একই ডিভাইসে ৩০ দিন লাগবে না।</div>
+      )}
+
       {s && (
         <div className="grid cols3">
           <div className="card"><h2>{s.users}</h2><p className="muted">ইউজার</p></div>

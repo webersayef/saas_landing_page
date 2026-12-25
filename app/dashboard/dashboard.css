@@ -2577,3 +2577,11 @@
 .dash-shell .editor-undo-btn:disabled{opacity:.4;cursor:default}
 
 .dash-shell .courier-api-note{color:#64748b;font-size:14px;margin:0 0 12px}
+
+/* Phase 43 — owner logo in sidebar */
+
+/* Phase 44: red order-limit warning, dashboard corner */
+.dash-shell .order-limit-badge{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:9px;max-width:min(92vw,380px);background:#dc2626;color:#fff;font-weight:700;font-size:14px;line-height:1.35;padding:13px 16px;border-radius:14px;box-shadow:0 12px 32px rgba(220,38,38,.45);text-decoration:none}
+.dash-shell .order-limit-badge:hover{background:#b91c1c;color:#fff}
+.dash-shell .order-limit-dot{flex:none;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7)}
+@media (max-width:640px){.dash-shell .order-limit-badge{right:12px;left:12px;bottom:12px;max-width:none}}

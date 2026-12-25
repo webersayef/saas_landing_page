@@ -16,6 +16,7 @@
 import { NextResponse } from 'next/server';
 import {
   getPageBySlug, listProductsByUser, createOrder, getUserById,
+  listPagesByUser, listOrdersByUser,
   findRecentOrderByPhoneForUser,
   getIncompleteLeadBySessionForUser, findIncompleteLeadByPhoneForUser,
   updateIncompleteLeadForUser,
@@ -32,6 +33,8 @@ import {
   validateCheckoutSubmission,
 } from '@/lib/page-settings';
 import { maybeSendInstantPurchase } from '@/lib/marketing';
+import { getSettings } from '@/lib/settings';
+import { effectivePlan, orderUsage } from '@/lib/packages';
 
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
@@ -45,6 +48,20 @@ export async function POST(req) {
   // exist and which are required — validated HERE, server-side, so
   // a required custom field cannot be skipped from the browser.
   // Pages without settings keep the classic নাম/ফোন/ঠিকানা required.
+  // Phase 44: order-limit hard stop only beyond limit+50 grace.
+  // Page stays up; customer sees an upgrade/contact notice.
+  {
+    const [settings, ownerPages, ownerOrders] = await Promise.all([
+      getSettings(), listPagesByUser(owner.id), listOrdersByUser(owner.id),
+    ]);
+    const plan = effectivePlan(owner, settings.packages, ownerPages.length);
+    if (orderUsage(owner, ownerOrders, plan).blocked) {
+      return NextResponse.json({
+        error: 'দুঃখিত, এই মুহূর্তে নতুন অর্ডার নেওয়া যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন বা সরাসরি যোগাযোগ করুন।',
+        errorCode: 'ORDER_LIMIT',
+      }, { status: 403 });
+    }
+  }
   const pageSettings = getPageSettings(page);
   const submission = validateCheckoutSubmission(pageSettings, body);
   if (!submission.ok) {

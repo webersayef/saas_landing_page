@@ -12,7 +12,9 @@ import path from 'node:path';
 const tmp = path.join(os.tmpdir(), `landing-saas-auth-test-${process.pid}.json`);
 process.env.SAAS_STORE_PATH = tmp;
 process.env.SESSION_SECRET = 'test-secret';
-delete process.env.RESEND_API_KEY;
+process.env.RESEND_API_KEY = 'test-key';
+// Phase 44: OTP needs Resend configured; stub the send (queue still works).
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
 // Phase 15: the suite below pins the verification-ON behaviour; the
 // Phase 15 tests at the end toggle the switch off and restore it.
 process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
@@ -35,13 +37,14 @@ async function lastCodeFor(email) {
 }
 const wrongCodeFor = (real) => (real === '000000' ? '111111' : '000000');
 const goodReg = (email) => ({
-  name: 'টেস্ট ইউজার', shopName: 'টেস্ট শপ', email, password: 'password123',
+  name: 'টেস্ট ইউজার', email, password: 'password123', confirmPassword: 'password123', whatsapp: '01712345678',
 });
 
 test('register validation: bad email, short password, missing fields', async () => {
   assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), email: 'not-an-email' })).status, 400);
   assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), password: 'short' })).status, 400);
-  assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), shopName: '' })).status, 400);
+  assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), whatsapp: '123' })).status, 400);
+  assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), confirmPassword: 'nope12345' })).status, 400);
   assert.equal((await flow.registerWithVerification({ ...goodReg('x@test.dev'), name: ' ' })).status, 400);
   assert.equal(await store.getUserByEmail('x@test.dev'), null);
 });
@@ -64,7 +67,7 @@ test('register creates pending user, code hashed in record + plain in outbox', a
 test('login blocked before verification (403 needsVerification)', async () => {
   const email = nextEmail();
   await flow.registerWithVerification(goodReg(email));
-  const r = await flow.loginWithPassword({ email, password: 'password123' });
+  const r = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
   assert.equal(r.status, 403);
   assert.equal(r.body.needsVerification, true);
   assert.equal(r.user, undefined);
@@ -84,7 +87,7 @@ test('wrong code increments attempts; correct code verifies; login then succeeds
   assert.equal(user.emailVerified, true);
   assert.equal(user.status, 'active');
   assert.equal(user.verifyCodeHash, null);
-  const login = await flow.loginWithPassword({ email, password: 'password123' });
+  const login = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
   assert.equal(login.status, 200);
   assert.equal(login.user.email, email);
 });
@@ -163,13 +166,13 @@ test('login lockout: 5 wrong passwords lock for 10 minutes; success resets', asy
   for (let i = 0; i < 5; i += 1) {
     assert.equal((await flow.loginWithPassword({ email, password: 'wrong-pass' })).status, 401);
   }
-  const locked = await flow.loginWithPassword({ email, password: 'password123' });
+  const locked = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
   assert.equal(locked.status, 403);
   assert.equal(locked.body.locked, true);
   const user = await store.getUserByEmail(email);
   assert.ok(new Date(user.lockUntil).getTime() > Date.now());
   await store.updateUser(user.id, { lockUntil: new Date(Date.now() - 1000).toISOString() });
-  const ok = await flow.loginWithPassword({ email, password: 'password123' });
+  const ok = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
   assert.equal(ok.status, 200);
   const after = await store.getUserByEmail(email);
   assert.equal(after.failedLogins, 0);
@@ -234,7 +237,7 @@ test('Phase 15 OFF: register creates ACTIVE account, returns user (session), no 
       0, 'no verification email queued',
     );
     // And the same credentials log in normally afterwards.
-    const login = await flow.loginWithPassword({ email, password: 'password123' });
+    const login = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
     assert.equal(login.status, 200);
     assert.equal(login.user.email, email);
     // Re-registering the same email is still a 409.
@@ -256,7 +259,7 @@ test('Phase 15 OFF: legacy pending account can log in and is activated', async (
     assert.equal((await flow.registerWithVerification(goodReg(email))).status, 409);
     // Wrong password still rejected while OFF.
     assert.equal((await flow.loginWithPassword({ email, password: 'wrong-pass' })).status, 401);
-    const login = await flow.loginWithPassword({ email, password: 'password123' });
+    const login = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
     assert.equal(login.status, 200);
     assert.ok(login.user);
     const user = await store.getUserByEmail(email);
@@ -269,7 +272,7 @@ test('Phase 15 OFF: legacy pending account can log in and is activated', async (
     process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
   }
   // Activated stays activated even after verification is switched back ON.
-  assert.equal((await flow.loginWithPassword({ email, password: 'password123' })).status, 200);
+  assert.equal((await flow.loginWithPassword({ email, password: 'password123', trusted: true })).status, 200);
 });
 
 test('Phase 15 ON again: register is pending + needsVerification, login gated (old behaviour)', async () => {
@@ -280,7 +283,7 @@ test('Phase 15 ON again: register is pending + needsVerification, login gated (o
   assert.equal(r.body.needsVerification, true);
   assert.equal(r.user, undefined, 'no session user while verification is ON');
   assert.equal((await store.getUserByEmail(email)).status, 'pending');
-  const login = await flow.loginWithPassword({ email, password: 'password123' });
+  const login = await flow.loginWithPassword({ email, password: 'password123', trusted: true });
   assert.equal(login.status, 403);
   assert.equal(login.body.needsVerification, true);
 });

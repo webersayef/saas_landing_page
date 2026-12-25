@@ -52,7 +52,7 @@ test('effective plan: explicit, grandfather, trial, none', () => {
   assert.equal(pkgs.pageLimitState(explicit, 1).allowed, true);
 });
 
-test('counted usage: shipped/delivered/completed/courier, cancel keeps count, 80% warning', () => {
+test('counted usage: shipped/delivered/completed/courier, cancel keeps count, Phase44 warning zone', () => {
   const now = new Date();
   const iso = now.toISOString();
   const user = { modules: { countedOrders: { o4: iso } } };
@@ -67,7 +67,7 @@ test('counted usage: shipped/delivered/completed/courier, cancel keeps count, 80
   const usage = pkgs.orderUsage(user, orders, { orderLimit: 3 }, now);
   assert.equal(usage.used, 3);
   assert.equal(usage.over, true);
-  assert.equal(pkgs.orderUsage(user, orders.slice(0, 4), { orderLimit: 3 }, now).warning, false);
+  assert.equal(pkgs.orderUsage(user, orders.slice(0, 4), { orderLimit: 3 }, now).warning, true); // Phase 44: limit-50 zone
   assert.equal(pkgs.orderUsage(user, orders, { orderLimit: null }, now).unlimited, true);
 });
 
