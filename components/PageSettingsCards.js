@@ -107,14 +107,19 @@ export function AttachCard({
         <div className="field">
           <label>প্রোডাক্ট সংযুক্ত করুন</label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <select id="attach-product-select" defaultValue="" style={{ flex: 1, minWidth: 200 }}>
+            {/* Selecting attaches IMMEDIATELY — owner flow: pick from
+                dropdown then Save. Requiring a second button click
+                silently saved an empty attach list (product never
+                showed on the landing page). */}
+            <select id="attach-product-select" value="" style={{ flex: 1, minWidth: 200 }}
+              onChange={(e) => {
+                if (e.target.value && !attached.includes(e.target.value)) {
+                  onChange([...attached, e.target.value]);
+                }
+              }}>
               <option value="">— প্রোডাক্ট বাছুন —</option>
               {unattached.map((p) => <option key={p.id} value={p.id}>{p.name} — ৳{p.price}</option>)}
             </select>
-            <button type="button" className="edit-btn" onClick={() => {
-              const sel = document.getElementById('attach-product-select');
-              if (sel && sel.value) { onChange([...attached, sel.value]); sel.value = ''; }
-            }}>＋ সংযুক্ত করুন</button>
           </div>
         </div>
       )}
