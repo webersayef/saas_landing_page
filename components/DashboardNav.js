@@ -80,10 +80,9 @@ export default function DashboardNav({
           href: '/dashboard/pages',
           label: 'ল্যান্ডিং পেজসমূহ',
           icon: IconPages,
-          children: [
-            { href: '/dashboard/pages', label: 'সব পেজ', tab: 'pages' },
-            { href: '/dashboard/pages/new', label: 'নতুন পেজ (টেমপ্লেট)' },
-          ],
+          addHref: '/dashboard/pages/new',
+          addLabel: 'নতুন ল্যান্ডিং পেজ যোগ করুন',
+          listLabel: 'সব ল্যান্ডিং পেজ',
         },
         { key: 'site', href: '/', label: 'সাইট দেখুন', icon: IconSite, external: true },
       ],
@@ -123,10 +122,9 @@ export default function DashboardNav({
           href: '/dashboard/products',
           label: 'প্রোডাক্ট',
           icon: IconProducts,
-          children: [
-            { href: '/dashboard/products', label: 'প্রোডাক্ট' },
-            { href: '/dashboard/products/new', label: 'নতুন প্রোডাক্ট যোগ করুন' },
-          ],
+          addHref: '/dashboard/products/new',
+          addLabel: 'নতুন প্রোডাক্ট যোগ করুন',
+          listLabel: 'প্রোডাক্ট',
         },
         { key: 'media', href: '/dashboard/media', label: 'মিডিয়া', icon: IconMedia },
       ],
@@ -201,6 +199,7 @@ export default function DashboardNav({
     for (const section of sections) {
       for (const item of section.items) {
         if (item.children && item.children.some((c) => childActive(item, c))) return item.key;
+        if (item.addHref && (pathname === item.href || pathname.startsWith(item.href + '/'))) return item.key;
       }
     }
     return null;
@@ -297,6 +296,46 @@ export default function DashboardNav({
           {renderBadge(item)}
         </>
       );
+      if (item.addHref) {
+        const open = openKey === item.key;
+        return (
+          <li className={`sb-item${open ? ' open' : ''}${active ? ' has-active' : ''}`} key={item.key}>
+            <div className="sb-link has-sub"
+              onMouseEnter={(e) => showTip(e, item.label)} onMouseLeave={() => setTip(null)}>
+              <Link href={item.href} className="sb-parent" onClick={onNavigate}
+                aria-current={active ? 'page' : undefined}
+                onFocus={(e) => showTip(e, item.label)} onBlur={() => setTip(null)}>
+                {inner}
+              </Link>
+              <button type="button" className="sb-chevron-btn" aria-expanded={open}
+                aria-label={`${item.label} সাবমেনু ${open ? 'বন্ধ করুন' : 'খুলুন'}`}
+                onClick={() => onChevronClick(item)}>
+                <IconChevronRight size={16} className="sb-chevron" />
+              </button>
+            </div>
+            <div className="sb-sub"><div className="sb-sub-inner">
+              <ul className="sb-sub-list">
+                <li>
+                  <Link href={item.href} className={`sb-sub-link${pathname === item.href ? ' active' : ''}`}
+                    aria-current={pathname === item.href ? 'page' : undefined} onClick={onNavigate}>
+                    <span className="sb-sub-txt">{item.listLabel}</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href={item.addHref} className="sb-sub-link sb-sub-add" onClick={onNavigate}
+                    title={item.addLabel} aria-label={item.addLabel}>
+                    <span className="sb-add-btn" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                  </Link>
+                </li>
+              </ul>
+            </div></div>
+          </li>
+        );
+      }
       return (
         <li className="sb-item" key={item.key}>
           {item.external ? (
@@ -393,7 +432,7 @@ export default function DashboardNav({
       )}
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sb-brand">
-          <div className="sb-logo" aria-hidden="true">F</div>
+          <span className="sb-logo">F</span>
           <span className="sb-brand-name">FunnelBD</span>
         </div>
 

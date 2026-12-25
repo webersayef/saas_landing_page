@@ -3114,3 +3114,16 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 
 ## FAQ পেমেন্ট উত্তর (2026-12-25, লোকাল, push হয়নি)
 - `app/page.js` — শুধু "পেমেন্ট কীভাবে করব?" উত্তরে অটো বিকাশ/নগদ/রকেট, প্যাকেজ অটো চালু, TrxID জমা লাগবে না
+
+## Phase 46 — Sidebar + বাটন (2026-12-25, লোকাল, push হয়নি)
+- প্রোডাক্ট/ল্যান্ডিং পেজসমূহ সাবমেনু সরানো; ক্লিকে সরাসরি তালিকা, পাশে ছোট সাদা + বাটন → নতুন প্রোডাক্ট/পেজ
+- টেস্ট ৩১৩/৩১৩ সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- Push batch: components/DashboardNav.js app/dashboard/dashboard.css tests/phase46.test.mjs CHANGED-FILES.md
+
+## Phase 46b — Sidebar + সাবমেনুতে (2026-12-25, লোকাল, push হয়নি)
+- মালিকের সংশোধন: + আইকন মূল আইটেমের পাশে নয়, সাবমেনুর সারিতে (আগে "নতুন প্রোডাক্ট যোগ করুন" লেখা যেখানে ছিল); প্রোডাক্ট/ল্যান্ডিং পেজ ক্লিকে সরাসরি তালিকা, chevron-এ সাবমেনু (তালিকা + শুধু + বাটন)
+- Push batch: components/DashboardNav.js app/dashboard/dashboard.css tests/phase46.test.mjs CHANGED-FILES.md
+
+## Phase 46c — Sidebar + প্রিমিয়াম ডিজাইন (2026-12-25, লোকাল, push হয়নি)
+- সাবমেনুর + বাটন: ব্র্যান্ড গ্রেডিয়েন্ট (#7c3aed→#c026d3) গোল বাটন, সাদা + চিহ্ন, গ্লো শ্যাডো; সারিতে হালকা ড্যাশড বর্ডার + গ্রেডিয়েন্ট টিন্ট পিল; hover-এ বাটন বড় হয় + চিহ্ন ৯০° ঘোরে, reduced-motion সম্মানিত
+- Push batch: app/dashboard/dashboard.css CHANGED-FILES.md

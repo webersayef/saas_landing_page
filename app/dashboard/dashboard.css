@@ -2608,3 +2608,41 @@
 .dash-shell .mfs-copy{margin-left:auto;background:var(--mfs);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
 .dash-shell .mfs-copy:hover{filter:brightness(1.08)}
 @media(max-width:560px){.dash-shell .mfs-cards{gap:8px}.dash-shell .mfs-card{padding:12px 4px}.dash-shell .mfs-number-value{font-size:19px}.dash-shell .mfs-copy{margin-left:0;width:100%}}
+
+/* Sidebar + add button (owner 2026-12-25): + sits in the submenu
+   row below Products/Pages (where the text link was), not beside
+   the main label. Main label click goes straight to the list. */
+.dash-shell .sb-add-btn {
+  flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; margin: 0;
+  border-radius: 50%; color: #fff;
+  background: var(--brand-grad);
+  box-shadow: 0 4px 14px rgba(124,58,237,.38), inset 0 1px 0 rgba(255,255,255,.35);
+  text-decoration: none;
+  transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease;
+}
+.dash-shell .sb-add-btn svg { transition: transform .25s ease; }
+.dash-shell .sb-sub-add:hover .sb-add-btn {
+  transform: translateY(-1px) scale(1.08);
+  box-shadow: 0 8px 22px rgba(192,38,211,.45), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.dash-shell .sb-sub-add:hover .sb-add-btn svg { transform: rotate(90deg); }
+.dash-shell .sb-sub-add:active .sb-add-btn { transform: scale(.96); }
+.dash-shell .sb-sub-add:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 2px; }
+.dash-shell .sb-sub-add::before { display: none; }
+.dash-shell .sb-sub-add {
+  justify-content: center; padding: 8px 10px; margin-top: 2px; margin-bottom: 2px;
+  border: 1.5px dashed rgba(124,58,237,.35); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124,58,237,.05), rgba(192,38,211,.05));
+  transition: border-color .2s ease, background .2s ease;
+}
+.dash-shell .sb-sub-add:hover {
+  border-color: rgba(192,38,211,.55);
+  background: linear-gradient(135deg, rgba(124,58,237,.1), rgba(192,38,211,.1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-shell .sb-add-btn, .dash-shell .sb-add-btn svg { transition: none; }
+  .dash-shell .sb-sub-add:hover .sb-add-btn,
+  .dash-shell .sb-sub-add:hover .sb-add-btn svg { transform: none; }
+}
+.dash-shell.sb-collapsed .sb-add-btn { display: none; }
