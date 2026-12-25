@@ -68,7 +68,6 @@ export default function MfsPay({ numbers, method, onMethod, amount }) {
             {copied ? 'কপি হয়েছে ✓' : 'নম্বর কপি করুন'}
           </button>
         </div>
-        <p className="mfs-note">টাকা পাঠালেই অটো যাচাই হয়ে যাবে — TrxID দেওয়ার দরকার নেই।</p>
       </div>
     </div>
   );

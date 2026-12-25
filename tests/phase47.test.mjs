@@ -8,7 +8,7 @@ test('payment popup: instructions expand, copy, no TrxID', () => {
   assert.match(m, /export function PayPopup/);
   assert.match(m, /Send Money বেছে নিন/);
   assert.match(m, /নম্বর কপি করুন/);
-  assert.match(m, /TrxID দেওয়ার দরকার নেই/);
+  assert.doesNotMatch(m, /TrxID দেওয়ার দরকার নেই/);
   assert.match(m, /কনফার্ম করুন/);
   assert.doesNotMatch(m, /trxId|TrxID জমা/);
 });

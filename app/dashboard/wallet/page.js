@@ -141,9 +141,9 @@ export default function WalletPage() {
       )}
 
       <section className="settings-group" id="packages">
-        <h2>প্যাকেজ কিনুন / আপগ্রেড করুন</h2>
+        <h2>আপনার প্যাকেজ</h2>
         <p className="settings-note">
-          প্যাকেজ বেছে পেমেন্ট করুন — টাকা পাঠালেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
+          যেকোনো প্যাকেজ বেছে নিন — পেমেন্ট করলেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
         </p>
         <PricingPackages packages={data.packages || []} loggedIn compact
           currentPackageId={data.plan?.packageId || ''}

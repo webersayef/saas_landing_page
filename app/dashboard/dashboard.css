@@ -2676,3 +2676,10 @@
 .dash-shell .pay-pop-secure{text-align:center;color:#8a84a3;font-size:13.5px;margin:0}
 @media(max-width:560px){.dash-shell .pay-pop-backdrop{padding:0;place-items:end center}.dash-shell .pay-pop{border-radius:24px 24px 0 0;max-height:94dvh}.dash-shell .pay-pop-head{border-radius:24px 24px 0 0;padding:20px}.dash-shell .pay-pop-body{padding:18px 18px 22px}}
 @media(prefers-reduced-motion:reduce){.dash-shell .pay-pop,.dash-shell .pay-pop-backdrop,.dash-shell .mfs-panel{animation:none}}
+
+/* Phase 48: trial package prompt */
+.dash-shell .pkg-prompt{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#7c3aed,#c026d3);color:#fff;border-radius:18px;padding:20px 22px;margin:0 0 18px;box-shadow:0 12px 32px rgba(124,58,237,.28)}
+.dash-shell .pkg-prompt h2{margin:0 0 4px;font-size:20px}
+.dash-shell .pkg-prompt p{margin:0;opacity:.92;font-size:14px;line-height:1.6}
+.dash-shell .pkg-prompt .cta-btn{background:#fff;color:#7c3aed;white-space:nowrap;font-weight:800}
+@media(max-width:640px){.dash-shell .pkg-prompt{flex-direction:column;align-items:flex-start}}

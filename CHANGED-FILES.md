@@ -3146,3 +3146,10 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - কনফার্ম চাপলেই অটো PipraPay পেমেন্ট পেজ; প্যাকেজের দাম মিললে প্যাকেজ পেমেন্ট, কাস্টম পরিমাণ হলে ওয়ালেট ডিপোজিট
 - টেস্ট ৩১৭/৩১৭ সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - Push batch: components/MfsPay.js components/PricingPackages.js app/dashboard/wallet/page.js app/dashboard/dashboard.css tests/phase45.test.mjs tests/phase47.test.mjs CHANGED-FILES.md
+
+## Phase 48 — OTP email, package menu, product-always-shows (2026-12-25, local)
+- Professional HTML OTP email (brand gradient, big code box, 10-min note); mailer sends html+text. Register/login OTP both.
+- Dashboard menu 'আপনার প্যাকেজ' → wallet#packages (all packages, select → payment popup); trial users get gradient prompt banner on overview.
+- Product bug root cause: page with attached product but no visible checkout section rendered nothing. Storefront now appends checkout section when sellable products exist (ensureCheckoutSection).
+- Removed popup line 'টাকা পাঠালেই অটো যাচাই হয়ে যাবে — TrxID দেওয়ার দরকার নেই।'
+- Tests 320/320, store.json md5 unchanged, no SQL.

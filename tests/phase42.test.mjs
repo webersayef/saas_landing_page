@@ -142,5 +142,5 @@ test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next +
   const superPage = read('app/super/page.js');
   assert.ok(superPage.includes('প্যাকেজ (হোমপেজের বক্সগুলো)'));
   assert.ok(superPage.includes('প্যাকেজ পেমেন্ট'));
-  assert.ok(read('app/dashboard/wallet/page.js').includes('প্যাকেজ কিনুন / আপগ্রেড করুন'));
+  assert.ok(read('app/dashboard/wallet/page.js').includes('আপনার প্যাকেজ'));
 });

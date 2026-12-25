@@ -3,7 +3,8 @@ import { getPageBySlug, listProductsByUser, getUserById } from '@/lib/store';
 import { getSubscriptionStatus } from '@/lib/billing';
 import SectionRenderer from '@/components/SectionRenderer';
 import PageShell from '@/components/PageShell';
-import { visibleSections } from '@/lib/page-sections';
+import { ensureCheckoutSection } from '@/lib/page-sections';
+import { getDesign } from '@/lib/design-library';
 import { getIncompleteSettings } from '@/lib/incomplete';
 import { getProtectionSettings } from '@/lib/order-protection';
 import { orderableProducts, publicProduct } from '@/lib/products';
@@ -68,7 +69,7 @@ export default async function PublicPage({ params }) {
   return (
     <PageShell templateId={page.templateId} shopName={owner.shopName || page.title} design={page.design}>
       <StorefrontTracking owner={owner} page={page} products={orderProducts} />
-      {visibleSections(page.sections).map((section, i) => (
+      {ensureCheckoutSection(page.sections, products.length > 0, (id) => getDesign(id)?.category === 'checkout').map((section, i) => (
         <SectionRenderer key={i} index={i} section={section} page={page} product={product}
           products={orderProducts} capture={capture} delivery={delivery}
           theme={theme} contact={contact} />

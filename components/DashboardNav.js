@@ -160,6 +160,7 @@ export default function DashboardNav({
     {
       label: 'অ্যাকাউন্ট',
       items: [
+        { key: 'package', href: '/dashboard/wallet#packages', label: 'আপনার প্যাকেজ', icon: IconWallet },
         { key: 'wallet', href: '/dashboard/wallet', label: 'ওয়ালেট', icon: IconWallet },
         { key: 'settings', href: '/dashboard/settings', label: 'সেটিংস', icon: IconSettings },
       ],

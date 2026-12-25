@@ -104,6 +104,16 @@ export default async function OverviewPage() {
         <Link className="cta-btn add-btn" href="/dashboard/orders">সব অর্ডার দেখুন</Link>
       </div>
 
+      {plan.trial && (
+        <section className="pkg-prompt">
+          <div>
+            <h2>আপনার প্যাকেজ বেছে নিন</h2>
+            <p>এখন ফ্রি ট্রায়ালে আছেন। প্যাকেজ নিলে পেজ ও অর্ডারের লিমিট বাড়বে — পেমেন্ট করলেই অটো চালু হয়ে যাবে।</p>
+          </div>
+          <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
+        </section>
+      )}
+
       <div className="stats-grid">
         {stats.map(([value, label]) => (
           <div className="stat-card" key={label}>
