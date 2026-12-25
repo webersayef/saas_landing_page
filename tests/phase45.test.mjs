@@ -64,3 +64,9 @@ test('wallet UI: MFS logos, copy, auto button, manual fallback', () => {
   assert.ok(wallet.includes('অটো পেমেন্ট'));
   assert.ok(wallet.includes('TrxID')); // manual fallback stays
 });
+
+test('real MFS logos packed, card brands excluded', async () => {
+  const { MFS_LOGOS } = await import('../lib/mfs-logos-data.js');
+  assert.deepEqual(Object.keys(MFS_LOGOS).sort(), ['Nagad', 'Rocket', 'bKash']);
+  for (const v of Object.values(MFS_LOGOS)) assert.ok(v.startsWith('data:image/webp;base64,'));
+});

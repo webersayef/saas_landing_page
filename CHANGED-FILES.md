@@ -3101,3 +3101,7 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - `app/dashboard/wallet/page.js`, `app/dashboard/dashboard.css`, `app/api/me/[resource]/route.js` (piprapayEnabled)
 - `tests/phase45.test.mjs` — টেস্ট ৩১১/৩১১ সবুজ, build green, SQL লাগবে না
 - চালু করতে: Vercel env PIPRAPAY_ENABLED=true, PIPRAPAY_BASE_URL=https://pay.funnelbd.com, PIPRAPAY_API_KEY=<panel key> + redeploy; ম্যানুয়াল TrxID ফলব্যাক থাকবে
+
+## Phase 45b — আসল MFS লোগো (2026-12-25, লোকাল)
+- মালিকের দেওয়া ছবি থেকে বিকাশ/নগদ/রকেট লোগো crop করে `lib/mfs-logos-data.js`-এ pack (~21KB); Visa/Mastercard/Amex নেওয়া হয়নি (গ্রহণ করা হয় না)
+- `components/MfsPay.js` SVG-র বদলে আসল লোগো img; `dashboard.css` .mfs-logo

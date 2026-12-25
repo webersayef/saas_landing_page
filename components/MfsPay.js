@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { MFS_LOGOS } from '../lib/mfs-logos-data.js';
 
 // Phase 45 — professional MFS payment picker: bKash / Nagad / Rocket
 // cards WITH brand logos; click a card → that method's instruction +
@@ -21,28 +22,8 @@ const METHODS = [
 ];
 
 export function MfsLogo({ id, size = 40 }) {
-  if (id === 'bKash') return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label="bKash logo">
-      <rect width="48" height="48" rx="11" fill="#e2136e" />
-      <path d="M14 34c8 0 18-7 20-18-6 2-9 2-13-1 1 5-1 9-5 11-3 2-2 8-2 8z" fill="#fff" />
-      <circle cx="31" cy="13" r="2.6" fill="#fff" />
-    </svg>
-  );
-  if (id === 'Nagad') return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label="Nagad logo">
-      <rect width="48" height="48" rx="11" fill="#f6921e" />
-      <path d="M15 35V14l18 21V14" stroke="#fff" strokeWidth="5" fill="none"
-        strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label="Rocket logo">
-      <rect width="48" height="48" rx="11" fill="#8c3494" />
-      <path d="M24 8c6 5 8 12 6 20l-6-3-6 3c-2-8 0-15 6-20z" fill="#fff" />
-      <circle cx="24" cy="19" r="3.4" fill="#8c3494" />
-      <path d="M18 32l-3 7 6-3M30 32l3 7-6-3" fill="#fff" />
-    </svg>
-  );
+  return <img className="mfs-logo" src={MFS_LOGOS[id]} alt={`${id} logo`}
+    style={{ height: size }} />;
 }
 
 export default function MfsPay({ numbers, amount, method, onMethod }) {
@@ -65,7 +46,7 @@ export default function MfsPay({ numbers, amount, method, onMethod }) {
             className={`mfs-card${active.id === m.id ? ' on' : ''}`}
             style={{ '--mfs': m.color }}
             onClick={() => onMethod(m.id)}>
-            <MfsLogo id={m.id} />
+            <MfsLogo id={m.id} size={44} />
             <span className="mfs-name">{m.name}</span>
             <span className="mfs-en">{m.en}</span>
           </button>
