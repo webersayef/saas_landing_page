@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 const FAQS = [
   ['আমার কি আলাদা হোস্টিং কিনতে হবে?', 'না। পেজ আমাদের সার্ভারেই চলে — হোস্টিং, সার্ভার বা টেকনিক্যাল সেটআপের ঝামেলা আপনার নেই। আপনি পেজ বানাবেন, অর্ডার নেবেন, বাকিটা আমাদের দায়িত্ব।'],
   ['নিজের ডোমেইন ব্যবহার করা যাবে?', 'যাবে। নিজের কাস্টম ডোমেইন কানেক্ট করতে পারবেন। ডোমেইন না থাকলে ফ্রি সাবডোমেইন দিয়েই শুরু করা যায় — যেমন apnarshop.funnelbd.com।'],
-  ['পেমেন্ট কীভাবে করব?', 'ওয়ালেট মডেলে। বিকাশ/নগদে টাকা পাঠিয়ে TrxID জমা দিলে ওয়ালেটে ব্যালেন্স যোগ হয়, প্রতি মাসে সিস্টেম নিজে থেকে সাবস্ক্রিপশন ফি কেটে মেয়াদ বাড়িয়ে দেয়। চাইলে ২-৩ মাসের টাকা একবারে আগাম জমা রাখতে পারবেন।'],
+  ['পেমেন্ট কীভাবে করব?', 'বিকাশ, নগদ বা রকেটে অটো পেমেন্টে। পছন্দের প্যাকেজ বেছে পেমেন্ট বাটনে ক্লিক করে টাকা পাঠালেই সিস্টেম নিজে থেকে যাচাই করে প্যাকেজ চালু করে দেবে — TrxID জমা দেওয়া বা অনুমোদনের অপেক্ষা করতে হবে না। চাইলে ওয়ালেটে আগাম টাকা জমা রেখেও প্রতি মাসে নিজে থেকে মেয়াদ বাড়াতে পারবেন।'],
   ['টাকা না দিলে কি পেজ বন্ধ হয়ে যাবে?', 'মেয়াদ শেষ হলে আগে সতর্কবার্তা পাবেন, তারপর ৫ দিন গ্রেস পিরিয়ডে পেজ চালুই থাকবে। এরপরও রিচার্জ না হলে পেজ সাময়িক বন্ধ হবে — কিন্তু ডেটা মুছবে না, রিচার্জ করলেই সব আগের মতো চালু হয়ে যাবে। অ্যাড চলা অবস্থায় হুট করে পেজ বন্ধ হওয়ার ভয় নেই।'],
   ['আমি টেকনিক্যাল কিছু বুঝি না, পারব তো?', 'পারবেন। টেমপ্লেট বেছে ছবি আর দাম বসালেই পেজ তৈরি। লেখা বদলাতে চাইলে পেজের উপর ক্লিক করলেই এডিট করা যায় — কোডিং জানার দরকার নেই। আটকে গেলে সাপোর্ট তো আছেই।'],
   ['সাপোর্ট পাব কীভাবে?', 'যেকোনো সমস্যায় SHERA IT-এর সাপোর্টে মেসেজ করুন — সেটআপ থেকে পেজ চালানো পর্যন্ত পাশে আছি।'],
@@ -123,9 +123,9 @@ export default async function Home() {
       <HomeFx />
       <header className="mkt-header">
         <div className="mkt-wrap mkt-header-in">
-          <Link className="mkt-logo" href="/">
+          <Link className="mkt-logo" href="/" aria-label="FunnelBD">
             <span className="mkt-logo-badge">F</span>
-            <span><b>FunnelBD</b><small>SHERA IT-এর তৈরি</small></span>
+            <span><b>FunnelBD</b><small>Crafting Your Sales Funnel</small></span>
           </Link>
           <nav className="mkt-nav">
             <a className="navlink" href="#features">ফিচার</a>
@@ -301,9 +301,9 @@ export default async function Home() {
         <div className="mkt-wrap">
           <div className="mkt-footer-grid">
             <div>
-              <Link className="mkt-logo" href="/">
+              <Link className="mkt-logo" href="/" aria-label="FunnelBD">
                 <span className="mkt-logo-badge">F</span>
-                <span><b>FunnelBD</b><small>SHERA IT-এর তৈরি</small></span>
+            <span><b>FunnelBD</b><small>Crafting Your Sales Funnel</small></span>
               </Link>
               <p className="footer-about">বাংলাদেশের অনলাইন বিক্রেতাদের জন্য ল্যান্ডিং পেজ, অর্ডার আর কুরিয়ার — এক ড্যাশবোর্ডে।</p>
             </div>

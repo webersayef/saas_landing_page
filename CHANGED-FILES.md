@@ -3111,3 +3111,6 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - ম্যানুয়াল TrxID ডিপোজিট/প্যাকেজ জমা UI সম্পূর্ণ সরানো (ব্যাকএন্ড ফলব্যাক hidden আছে); শুধু পরিমাণ + লোগো কার্ড + পেমেন্ট বাটন → অটো যাচাই
 - টেস্ট ৩১২/৩১২ সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - Push batch: components/MfsPay.js app/dashboard/wallet/page.js app/dashboard/dashboard.css tests/phase45.test.mjs CHANGED-FILES.md
+
+## FAQ পেমেন্ট উত্তর (2026-12-25, লোকাল, push হয়নি)
+- `app/page.js` — শুধু "পেমেন্ট কীভাবে করব?" উত্তরে অটো বিকাশ/নগদ/রকেট, প্যাকেজ অটো চালু, TrxID জমা লাগবে না
