@@ -3139,3 +3139,10 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - Return route apex-এ কাজ করবে: Vercel apex→www 308 redirect path+query (pp_id) হুবহু রাখে, route www-তে চলে wallet-এ পাঠায়; session লাগে না। Webhook POST-ও 308-এ method/body থাকে, তবে PipraPay client redirect follow না করলে webhook মিস হতে পারে — return route-ই credit করে (idempotent), তাই টাকা আটকাবে না
 - `tests/phase45.test.mjs` — www→apex return/webhook assertion + mocked create body যাচাই
 - Push batch: lib/piprapay.js tests/phase45.test.mjs CHANGED-FILES.md
+
+## Phase 47 — পেমেন্ট পপআপ (2026-12-25, লোকাল, push হয়নি)
+- রিচার্জ/প্যাকেজ ক্লিকে পপআপ (পেজ সেকশন নয়): পরিমাণ আগে থেকে বসানো (বর্তমান/বেছে নেওয়া প্যাকেজের দাম), কাস্টম পরিমাণ বদলানো যায়, চাইলে প্যাকেজ বদলানো যায়
+- বিকাশ/নগদ/রকেট লোগো কার্ডে ক্লিক করলে নিচে নির্দেশনা খোলে: ধাপে ধাপে Send Money, নম্বর + কপি বাটন, পরিমাণ; TrxID লাগবে না
+- কনফার্ম চাপলেই অটো PipraPay পেমেন্ট পেজ; প্যাকেজের দাম মিললে প্যাকেজ পেমেন্ট, কাস্টম পরিমাণ হলে ওয়ালেট ডিপোজিট
+- টেস্ট ৩১৭/৩১৭ সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- Push batch: components/MfsPay.js components/PricingPackages.js app/dashboard/wallet/page.js app/dashboard/dashboard.css tests/phase45.test.mjs tests/phase47.test.mjs CHANGED-FILES.md

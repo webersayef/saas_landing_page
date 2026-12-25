@@ -14,7 +14,7 @@ const ICONS = {
 };
 
 export default function PricingPackages({
-  packages, loggedIn = false, currentPackageId = '', compact = false,
+  packages, loggedIn = false, currentPackageId = '', compact = false, onSelect = null,
 }) {
   const [tab, setTab] = useState(1);
   const tabsRef = useRef(null);
@@ -94,6 +94,9 @@ export default function PricingPackages({
               </ul>
               {current ? (
                 <span className="pkg-cta pkg-cta-current">এই প্যাকেজটাই চলছে</span>
+              ) : onSelect ? (
+                <button type="button" className="pkg-cta pkg-cta-btn"
+                  onClick={() => onSelect(p.id)}>এই প্যাকেজটা নিতে চাই</button>
               ) : (
                 <Link className="pkg-cta" href={href}>এই প্যাকেজটা নিতে চাই</Link>
               )}

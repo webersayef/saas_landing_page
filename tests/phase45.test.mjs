@@ -97,11 +97,11 @@ test('decision: credit only completed+exact, idempotent otherwise', () => {
 test('wallet UI: MFS logos, auto gateway only', () => {
   const ui = fs.readFileSync(new URL('../components/MfsPay.js', import.meta.url), 'utf8');
   for (const m of ['bKash', 'Nagad', 'Rocket']) assert.ok(ui.includes(m), m);
-  assert.ok(!ui.includes('নম্বর কপি করুন'));
+  assert.ok(ui.includes('নম্বর কপি করুন')); // phase47 popup instructions
   assert.ok(ui.includes('MfsLogo'));
   const wallet = fs.readFileSync(new URL('../app/dashboard/wallet/page.js', import.meta.url), 'utf8');
-  assert.ok(wallet.includes('MfsPay'));
-  assert.ok(wallet.includes('পেমেন্ট করুন'));
+  assert.ok(wallet.includes('PayPopup'));
+  assert.ok(ui.includes('কনফার্ম করুন'));
   assert.ok(!wallet.includes('TrxID')); // auto gateway only in UI
 });
 

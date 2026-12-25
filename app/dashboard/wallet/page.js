@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { SkeletonPage } from '@/components/Skeleton';
 import PricingPackages from '@/components/PricingPackages';
-import MfsPay from '@/components/MfsPay';
+import { PayPopup } from '@/components/MfsPay';
 
 // Wallet / billing (SaaS-only screen, demo skin — PARITY-MAP §3.3 /
 // step B10). Behaviour unchanged: balance, bKash/Nagad deposit
@@ -26,13 +26,11 @@ function statusChip(status) {
 export default function WalletPage() {
   const [data, setData] = useState(null);
   const [loadErr, setLoadErr] = useState('');
-  const [form, setForm] = useState({ method: 'bKash', amount: '' });
-  const [msg, setMsg] = useState('');
-  const [msgOk, setMsgOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [payForm, setPayForm] = useState({ method: 'bKash' });
   const [payMsg, setPayMsg] = useState('');
   const [selectedId, setSelectedId] = useState('');
+  const [popOpen, setPopOpen] = useState(false);
+  const [popAmount, setPopAmount] = useState('');
 
   async function load() {
     try {
@@ -40,6 +38,12 @@ export default function WalletPage() {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'ওয়ালেট লোড করা যায়নি।');
       setData(d);
+      setPopAmount((prev) => {
+        if (prev) return prev;
+        const q = new URLSearchParams(window.location.search);
+        const pkg = (d.packages || []).find((x) => x.id === q.get('package'));
+        return String(pkg?.price || d.plan?.price || 500);
+      });
       setLoadErr('');
     } catch (e) {
       setLoadErr(e.message || 'ওয়ালেট লোড করা যায়নি।');
@@ -49,6 +53,7 @@ export default function WalletPage() {
     load();
     const q = new URLSearchParams(window.location.search);
     if (q.get('package')) setSelectedId(q.get('package'));
+    if (q.get('package')) setPopOpen(true);
   }, []);
 
   async function autoPay(payload) {
@@ -77,6 +82,26 @@ export default function WalletPage() {
   }
 
   const deposits = data.deposits || [];
+  function openPopup(pkgId) {
+    const pkg = (data.packages || []).find((x) => x.id === pkgId);
+    setSelectedId(pkgId || '');
+    setPopAmount(String(pkg?.price || data.plan?.price || 500));
+    setPayMsg('');
+    setPopOpen(true);
+  }
+  function pickPackage(pkgId) {
+    const pkg = (data.packages || []).find((x) => x.id === pkgId);
+    setSelectedId(pkgId || '');
+    if (pkg) setPopAmount(String(pkg.price));
+  }
+  function confirmPay({ amount, packageId }) {
+    const pkg = (data.packages || []).find((x) => x.id === packageId);
+    if (pkg && Number(amount) === Number(pkg.price)) {
+      autoPay({ type: 'package', packageId: pkg.id });
+    } else {
+      autoPay({ type: 'deposit', amount: Number(amount) });
+    }
+  }
   const selected = (data.packages || []).find((x) => x.id === selectedId) || null;
   const numbers = data.paymentNumbers || {};
   const ledger = data.ledger || [];
@@ -95,6 +120,10 @@ export default function WalletPage() {
       <p className="settings-note">
         আগাম টাকা জমা রাখুন — প্রতি মাসে সাবস্ক্রিপশন এখান থেকেই অটো কেটে যাবে।
       </p>
+      <button className="cta-btn add-btn recharge-btn" type="button"
+        onClick={() => openPopup(data.plan?.packageId || '')}>
+        রিচার্জ করুন{data.plan ? ` — ৳${bn(data.plan.price)}` : ''}
+      </button>
 
       {data.plan && (
         <section className="settings-group">
@@ -117,28 +146,8 @@ export default function WalletPage() {
           প্যাকেজ বেছে পেমেন্ট করুন — টাকা পাঠালেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
         </p>
         <PricingPackages packages={data.packages || []} loggedIn compact
-          currentPackageId={data.plan?.packageId || ''} />
-        <div className="field">
-          <label htmlFor="pkg-select">কোন প্যাকেজের পেমেন্ট করছেন?</label>
-          <select id="pkg-select" value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}>
-            <option value="">প্যাকেজ বেছে নিন</option>
-            {(data.packages || []).map((x) => (
-              <option key={x.id} value={x.id}>{x.name} — ৳{bn(x.price)}/মাস</option>
-            ))}
-          </select>
-        </div>
-        {selected && (
-          <div className="pay-box">
-            <MfsPay numbers={numbers} method={payForm.method}
-              onMethod={(m) => setPayForm({ method: m })} />
-            {payMsg && <p className="form-error">{payMsg}</p>}
-            <button className="cta-btn add-btn pay-btn" type="button" disabled={busy}
-              onClick={() => autoPay({ type: 'package', packageId: selected.id })}>
-              পেমেন্ট করুন — ৳{bn(selected.price)}
-            </button>
-          </div>
-        )}
+          currentPackageId={data.plan?.packageId || ''}
+          onSelect={(id) => openPopup(id)} />
         {(data.planPayments || []).length > 0 && (
           <>
             <h3>প্যাকেজ পেমেন্টের অবস্থা</h3>
@@ -154,28 +163,13 @@ export default function WalletPage() {
         )}
       </section>
 
-      <section className="settings-group">
-        <h2>ওয়ালেটে টাকা জমা দিন (বিকাশ/নগদ/রকেট)</h2>
-        <p className="settings-note">
-          পরিমাণ লিখে পেমেন্ট করুন — টাকা পাঠালেই অটো যাচাই হয়ে ব্যালেন্সে যোগ হবে।
-        </p>
-        <div className="pay-box">
-          <div className="field">
-            <label htmlFor="wallet-amount">পরিমাণ (টাকা)</label>
-            <input id="wallet-amount" type="number" min="10" placeholder="যেমন: ৫০০"
-              value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-          </div>
-          <MfsPay numbers={numbers} method={form.method}
-            onMethod={(m) => setForm({ ...form, method: m })} />
-          {msg && <p className={msgOk ? 'save-ok' : 'form-error'}>{msg}</p>}
-          <button className="cta-btn add-btn pay-btn" type="button"
-            disabled={busy || !(Number(form.amount) >= 10)}
-            onClick={() => autoPay({ type: 'deposit', amount: Number(form.amount) })}>
-            পেমেন্ট করুন{Number(form.amount) > 0 ? ` — ৳${bn(form.amount)}` : ''}
-          </button>
-        </div>
-      </section>
+
+      <PayPopup open={popOpen} onClose={() => setPopOpen(false)}
+        title={selected ? 'প্যাকেজের পেমেন্ট' : 'রিচার্জ করুন'}
+        numbers={numbers} packages={data.packages || []}
+        packageId={selectedId} onPackage={pickPackage}
+        amount={popAmount} onAmount={setPopAmount}
+        busy={busy} error={payMsg} onConfirm={confirmPay} />
 
       <h2 className="section-title">ডিপোজিট ইতিহাস</h2>
       {deposits.length === 0 ? (

@@ -2646,3 +2646,33 @@
   .dash-shell .sb-sub-add:hover .sb-add-btn svg { transform: none; }
 }
 .dash-shell.sb-collapsed .sb-add-btn { display: none; }
+
+/* Phase 47 — payment popup */
+.dash-shell .recharge-btn{padding:14px 34px;font-size:17px;border-radius:14px;margin:4px 0 18px}
+.dash-shell .pkg-cta-btn{width:100%;border:0;cursor:pointer;font:inherit}
+.dash-shell .pay-pop-backdrop{position:fixed;inset:0;z-index:200;background:rgba(24,16,48,.55);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;animation:payFade .2s ease}
+.dash-shell .pay-pop{width:min(560px,100%);max-height:92dvh;overflow:auto;background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(40,15,90,.45);animation:payUp .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes payFade{from{opacity:0}}
+@keyframes payUp{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.dash-shell .pay-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:24px 26px 18px;background:linear-gradient(120deg,#7c3aed,#c026d3);color:#fff;border-radius:24px 24px 0 0}
+.dash-shell .pay-pop-head h2{margin:0;font-size:26px}
+.dash-shell .pay-pop-head p{margin:4px 0 0;opacity:.92;font-size:14.5px}
+.dash-shell .pay-pop-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.dash-shell .pay-pop-x:hover{background:rgba(255,255,255,.38)}
+.dash-shell .pay-pop-body{display:grid;gap:16px;padding:22px 26px 26px}
+.dash-shell .pay-pop-amount{display:flex;align-items:center;gap:8px;border:2px solid #e8e4f3;border-radius:14px;padding:4px 16px}
+.dash-shell .pay-pop-amount:focus-within{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.14)}
+.dash-shell .pay-pop-amount span{font-size:24px;font-weight:800;color:#7c3aed}
+.dash-shell .pay-pop-amount input{border:0!important;box-shadow:none!important;font-size:26px;font-weight:800;padding:10px 0;width:100%}
+.dash-shell .mfs-card{position:relative}
+.dash-shell .mfs-check{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--mfs);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;opacity:0;transform:scale(.5);transition:.18s}
+.dash-shell .mfs-card.on .mfs-check{opacity:1;transform:scale(1)}
+.dash-shell .mfs-panel{animation:payFade .25s ease}
+.dash-shell .mfs-amt{margin-left:auto;font-size:22px;font-weight:800;color:var(--mfs)}
+.dash-shell .mfs-steps{list-style:none;padding:0}
+.dash-shell .mfs-steps li{display:flex;align-items:center;gap:11px;padding:5px 0}
+.dash-shell .mfs-step-n{flex:none;width:27px;height:27px;border-radius:50%;background:var(--mfs);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.dash-shell .pay-pop-confirm{padding:17px;font-size:18px;border-radius:16px}
+.dash-shell .pay-pop-secure{text-align:center;color:#8a84a3;font-size:13.5px;margin:0}
+@media(max-width:560px){.dash-shell .pay-pop-backdrop{padding:0;place-items:end center}.dash-shell .pay-pop{border-radius:24px 24px 0 0;max-height:94dvh}.dash-shell .pay-pop-head{border-radius:24px 24px 0 0;padding:20px}.dash-shell .pay-pop-body{padding:18px 18px 22px}}
+@media(prefers-reduced-motion:reduce){.dash-shell .pay-pop,.dash-shell .pay-pop-backdrop,.dash-shell .mfs-panel{animation:none}}
