@@ -1701,3 +1701,126 @@ span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
 @media(max-width:900px){.cta-chip.c3,.cta-chip.c4{display:none}.cta-chip{font-size:12px;padding:7px 12px}}
 @media(max-width:560px){.cta-chip.c1{left:3%;top:4%}.cta-chip.c2{right:3%;top:auto;bottom:4%}.mkt-final{padding:64px 20px}}
 @media(max-width:560px){.mkt-final h2{margin-top:36px}.mkt-final .btn{margin-bottom:30px}}
+
+/* Phase 61 (preview, not live) — clear glass ONLY on the dark
+   three-steps section (owner: feature/package glass removed).
+   Reference-photo look: transparent card, visible blur, bright
+   border + top highlight over a lime gradient glow. Section stays
+   dark in both light and dark mode. */
+.mkt .sec-how{position:relative;overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(520px 360px at 6% 108%,rgba(162,246,2,.5),transparent 62%),
+    radial-gradient(620px 420px at 52% -18%,rgba(101,214,0,.42),transparent 64%),
+    radial-gradient(560px 400px at 96% 112%,rgba(162,246,2,.38),transparent 60%),
+    linear-gradient(150deg,#000a01,#0a2a10 58%,#02140a)}
+/* soft glowing orbs behind the cards so the blur is clearly visible */
+.mkt .sec-how::before,.mkt .sec-how::after{content:"";position:absolute;border-radius:50%;
+  filter:blur(46px);pointer-events:none;z-index:0}
+.mkt .sec-how::before{width:340px;height:340px;left:4%;bottom:-150px;
+  background:radial-gradient(circle,rgba(198,255,77,.85),rgba(162,246,2,.25) 62%,transparent 72%)}
+.mkt .sec-how::after{width:400px;height:400px;right:2%;top:-190px;
+  background:radial-gradient(circle,rgba(162,246,2,.7),rgba(47,158,0,.28) 62%,transparent 72%)}
+.mkt .sec-how>.mkt-wrap{position:relative;z-index:1}
+.mkt .sec-how .step{position:relative;overflow:hidden;border-radius:20px;
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.07) 46%,rgba(162,246,2,.1));
+  border:1px solid rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:0 26px 50px -20px rgba(0,0,0,.8),
+    inset 0 1px 0 rgba(255,255,255,.65),
+    inset 1px 0 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(162,246,2,.22)}
+/* diagonal glass sheen across the top of each card */
+.mkt .sec-how .step::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.08) 34%,transparent 52%)}
+.mkt .sec-how .step>*{position:relative;z-index:1}
+.mkt .sec-how .step:hover{border-color:rgba(255,255,255,.8);
+  box-shadow:0 30px 56px -20px rgba(0,0,0,.85),0 0 0 1px rgba(162,246,2,.35),
+    inset 0 1px 0 rgba(255,255,255,.75)}
+/* fallback where backdrop-filter is unsupported: near-solid dark card */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .mkt .sec-how .step{background:rgba(10,42,16,.94)}}
+
+/* Phase 62 (preview, not live) — step numbers 1/2/3 glass at rest
+   (owner): transparent glass circle + soft shadow; on card hover
+   the number turns colorful lime gradient like before. */
+.mkt .sec-how .step .num{
+  background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.1) 52%,rgba(162,246,2,.14));
+  border:1px solid rgba(255,255,255,.6);
+  -webkit-backdrop-filter:blur(14px) saturate(170%);
+  backdrop-filter:blur(14px) saturate(170%);
+  color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.45);
+  box-shadow:0 10px 22px -8px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.75),
+    inset 0 -8px 14px rgba(255,255,255,.08);
+  transition:background .35s ease,color .35s ease,box-shadow .35s ease,
+    border-color .35s ease,transform .35s ease,text-shadow .35s ease}
+.mkt .sec-how .step:hover .num,.mkt .sec-how .step .num:hover{
+  background:var(--grad);color:#071300;text-shadow:none;
+  border-color:rgba(255,255,255,.85);transform:translateY(-2px) scale(1.06);
+  box-shadow:0 14px 28px -8px rgba(120,220,0,.65),
+    inset 0 1px 0 rgba(255,255,255,.8)}
+@media (prefers-reduced-motion:reduce){
+  .mkt .sec-how .step .num{transition:none}
+  .mkt .sec-how .step:hover .num{transform:none}}
+
+/* Phase 65 (preview, not live) — owner approved the Phase 62 screenshot
+   design exactly. ONLY two fixes, gradient/design unchanged:
+   glass numbers have no border; card border slightly lighter on hover
+   (Phase 61 hover rgba(255,255,255,.8) -> .65). */
+.mkt .sec-how .step .num{border:none}
+.mkt .sec-how .step:hover .num,.mkt .sec-how .step .num:hover{border:none}
+.mkt .sec-how .step:hover{border-color:rgba(255,255,255,.65)}
+
+/* Phase 66 (preview, not live) — owner correction: step numbers
+   1/2/3 have NO border in normal glass state (the inset top
+   highlight arc that read as a border is removed too, soft
+   shadow only); the border appears only on hover, with the
+   colorful lime gradient. */
+.mkt .sec-how .step .num{border:none;
+  box-shadow:0 10px 22px -8px rgba(0,0,0,.55);
+  transition:background .35s ease,color .35s ease,box-shadow .35s ease,
+    border .35s ease,transform .35s ease,text-shadow .35s ease}
+.mkt .sec-how .step:hover .num,.mkt .sec-how .step .num:hover{
+  border:1px solid rgba(255,255,255,.9)}
+@media (prefers-reduced-motion:reduce){
+  .mkt .sec-how .step .num{transition:none}}
+
+/* Phase 66 (preview, not live) — pricing card click-select: the
+   selected box gets the popular highlight (lime gradient border +
+   glow + scale) and its button turns colorful lime like the 2nd/
+   popular box; clicking another box moves both. Dashboard too. */
+.pkg-card{cursor:pointer}
+.pkg-card:focus-visible{outline:2px solid #65d600;outline-offset:3px}
+.pkg-card.sel{border:2px solid transparent;
+  background:linear-gradient(180deg,#fff,#fff) padding-box,linear-gradient(160deg,#c6ff4d,#a2f602,#2f9e00) border-box;
+  box-shadow:0 36px 70px -26px rgba(120,220,0,.65),0 0 44px -6px rgba(162,246,2,.4);
+  transform:scale(1.045);z-index:2}
+.pkg-card.sel:hover{transform:scale(1.045) translateY(-8px)}
+.pkg-card.sel .pkg-cta{background:linear-gradient(120deg,#c6ff4d,#a2f602 45%,#4caf00);
+  color:#071300;border-color:transparent;
+  box-shadow:0 14px 28px -12px rgba(120,220,0,.8)}
+.mkt .pkg-card.sel{background:linear-gradient(180deg,var(--card),var(--card)) padding-box,linear-gradient(160deg,#c6ff4d,#a2f602,#2f9e00) border-box}
+.mkt .pkg-card.sel .pkg-cta{background:var(--grad)}
+.pkg-compact .pkg-card.sel{transform:none}
+@media(max-width:1020px){.pkg-card.sel{transform:none}.pkg-card.sel:hover{transform:translateY(-4px)}}
+
+/* Phase 67 (preview, not live) — owner: step numbers 1/2/3 a bit
+   smaller (44px -> 36px, digit 19px -> 16px). Glass/hover unchanged. */
+.mkt .sec-how .step .num{width:36px;height:36px;font-size:16px;margin-bottom:12px}
+
+/* Phase 68 (preview, not live) — owner: steps section had become
+   full green. Match his approved screenshot gradient balance
+   exactly: black/dark centre and top-left, neon lime #A2F602
+   glow only at the corners (bottom-left strongest, top-right,
+   bottom-right); glass cards/numbers/hover unchanged. */
+.mkt .sec-how{
+  background:
+    radial-gradient(440px 300px at 2% 112%,rgba(162,246,2,.38),transparent 62%),
+    radial-gradient(500px 340px at 98% -16%,rgba(162,246,2,.3),transparent 62%),
+    radial-gradient(460px 320px at 100% 116%,rgba(162,246,2,.26),transparent 60%),
+    linear-gradient(150deg,#000a01,#06240f 58%,#02140a)}
+.mkt .sec-how::before{
+  background:radial-gradient(circle,rgba(162,246,2,.55),rgba(162,246,2,.16) 62%,transparent 72%)}
+.mkt .sec-how::after{
+  background:radial-gradient(circle,rgba(162,246,2,.45),rgba(162,246,2,.13) 62%,transparent 72%)}

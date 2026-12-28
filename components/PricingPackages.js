@@ -19,6 +19,7 @@ export default function PricingPackages({
   packages, loggedIn = false, currentPackageId = '', compact = false, onSelect = null, lang = 'bn',
 }) {
   const [tab, setTab] = useState(1);
+  const [selectedId, setSelectedId] = useState('');
   const tabsRef = useRef(null);
   const [thumb, setThumb] = useState({ left: 5, width: 0 });
 
@@ -61,13 +62,19 @@ export default function PricingPackages({
         {boxes.map((p, i) => {
           const unlimited = p.orderLimit === null;
           const popular = p.popular || i === 1;
+          // Phase 66: clicking any box selects it — highlight + colorful
+          // lime button move to it; default selection is the popular box.
+          const selected = selectedId ? p.id === selectedId : popular;
           const current = currentPackageId && p.id === currentPackageId;
           const payHref = `/dashboard/wallet?package=${encodeURIComponent(p.id)}#packages`;
           const href = loggedIn
             ? payHref
             : `/register?next=${encodeURIComponent(payHref)}`;
           return (
-            <article className={`pkg-card${popular ? ' pop' : ''}`} key={p.id}>
+            <article className={`pkg-card${selected ? ' pop sel' : ''}`} key={p.id}
+              onClick={() => setSelectedId(p.id)} tabIndex={0} role="button"
+              aria-pressed={selected}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(p.id); } }}>
               {popular && <span className="pkg-tag">{isEn ? 'Most popular' : 'সবচেয়ে জনপ্রিয়'}</span>}
               {current && <span className="pkg-tag pkg-tag-current">{isEn ? 'Current package' : 'বর্তমান প্যাকেজ'}</span>}
               <div className="pkg-plan">{isEn ? `${p.pages}-page package` : `${bn(p.pages)}টা পেজ প্যাকেজ`}</div>

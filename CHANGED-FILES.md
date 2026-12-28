@@ -3246,3 +3246,72 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - reduced-motion-এ অ্যানিমেশন বন্ধ (আগের গ্লোবাল নিয়ম)
 - টেস্ট 351/351, build সবুজ; প্রিভিউ screenshots/phase59-cta-preview.png
 - Push batch (মালিকের OK-র পর): components/HomePage.js lib/home-i18n.js app/globals.css CHANGED-FILES.md
+
+## Phase 60 — হোমপেজ গ্লাস ইফেক্ট (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের রেফারেন্স glass gradient (গোলাপি/নীল) — কালার নেওয়া হয়নি, মেইন নিয়ন লাইমই আছে; শুধু কাচের মতো স্বচ্ছ কার্ডের ধারণাটা নেওয়া
+- গ্লাস বসানো ৩ সেকশনে: (১) ফিচার কার্ড (৬টা), (২) তিন ধাপের কার্ড (ডার্ক সেকশন, দুই মোডেই ডার্ক গ্লাস), (৩) প্যাকেজ কার্ড + ট্যাব বার (জনপ্রিয় কার্ডের লাইম গ্রেডিয়েন্ট বর্ডার আগের মতোই)
+- লাইট মোড: লাইম গ্রেডিয়েন্ট ওয়াশের উপর সাদা গ্লাস (backdrop blur 16px + saturate, সাদা বর্ডার, ভিতরে হালকা হাইলাইট); ডার্ক মোড: কালো-সবুজ গ্লোর উপর ডার্ক গ্লাস (স্বচ্ছ সাদা/লাইম আভা, লাইম বর্ডার)
+- backdrop-filter না থাকলে প্রায়-সলিড কার্ড ফলব্যাক (@supports) — লেখা কখনো পড়া যাবে না এমন হবে না
+- টেস্ট 352/352 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, লাইট+ডার্ক): screenshots/phase60-glass-desktop.png, phase60-glass-mobile.png
+- Push batch (মালিকের OK-র পর): app/globals.css tests/phase60.test.mjs CHANGED-FILES.md
+
+## Phase 61 — গ্লাস শুধু ডার্ক তিন-ধাপ সেকশনে (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের সংশোধন: Phase 60-এর ফিচার/প্যাকেজ কার্ডের গ্লাস বাতিল — ওগুলো আগের মতোই; গ্লাস শুধু "শুরু করতে তিনটা ধাপই যথেষ্ট" ডার্ক সেকশনে (দুই মোডেই ডার্ক)
+- স্পষ্ট কাচের লুক: স্বচ্ছ সাদা গ্রেডিয়েন্ট কার্ড, backdrop blur 22px + saturate 180%, উজ্জ্বল সাদা বর্ডার, উপরে হাইলাইট, তির্যক শিন, পেছনে লাইম গ্রেডিয়েন্ট গ্লো-অর্ব যাতে ব্লারটা পরিষ্কার বোঝা যায়
+- backdrop-filter না থাকলে প্রায়-সলিড ডার্ক কার্ড ফলব্যাক
+- টেস্ট 352/352 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite): screenshots/phase61-glass-steps-desktop.png, phase61-glass-steps-mobile.png
+- Push batch (মালিকের OK-র পর): app/globals.css tests/phase61.test.mjs CHANGED-FILES.md (tests/phase60.test.mjs মুছে phase61 হয়েছে)
+
+## Phase 62 — ধাপের সংখ্যা গ্লাস, হোভারে রঙিন (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের নির্দেশ: ১/২/৩ সংখ্যাগুলো শুরুতে কাচের মতো (হালকা শ্যাডোসহ), হোভার করলে বর্তমানের মতো কালারফুল লাইম গ্রেডিয়েন্ট
+- স্বাভাবিক: স্বচ্ছ সাদা গ্রেডিয়েন্ট বৃত্ত, backdrop blur 14px, উজ্জ্বল বর্ডার + উপরে হাইলাইট, সাদা সংখ্যা হালকা টেক্সট-শ্যাডোসহ, নরম ড্রপ শ্যাডো
+- হোভার (কার্ড বা সংখ্যার উপর): লাইম গ্রেডিয়েন্ট (var(--grad)), কালো সংখ্যা, সবুজ গ্লো শ্যাডো, হালকা উঠে বড় হয়; 0.35s smooth transition, reduced-motion-এ অ্যানিমেশন বন্ধ
+- টেস্ট 353/353 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, উপরে স্বাভাবিক নিচে হোভার): screenshots/phase62-glass-num-desktop.png, phase62-glass-num-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61-এর সাথে একসাথে): app/globals.css tests/phase61.test.mjs tests/phase62.test.mjs CHANGED-FILES.md
+
+## Phase 63 — গ্লাস সংখ্যার বর্ডার বাদ, কার্ড বর্ডার হালকা (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের নির্দেশ: কাচের অবস্থায় ১/২/৩ সংখ্যার দুই পাশে বর্ডার নয় (border:none, হোভারেও বর্ডার আসে না); হোভারে রঙিন লাইম গ্রেডিয়েন্ট আগের মতোই
+- কার্ডের বর্ডার সামান্য হালকা: rgba(255,255,255,.55)→.28, হোভারে .8→.45; ভিতরের হাইলাইটও হালকা
+- টেস্ট 354/354 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, উপরে স্বাভাবিক নিচে হোভার): screenshots/phase63-glass-border-desktop.png, phase63-glass-border-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62-এর সাথে একসাথে): app/globals.css tests/phase61.test.mjs tests/phase62.test.mjs tests/phase63.test.mjs CHANGED-FILES.md
+
+## Phase 64 — Phase 62 গ্রেডিয়েন্ট ফেরত, শুধু বর্ডার ফিক্স + হোভার অ্যানিমেশন (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের সংশোধন: Phase 62 প্রিভিউর কালার গ্রেডিয়েন্টই সুন্দর ছিল, Phase 63 প্রিভিউতে সেটা ফ্ল্যাট হয়ে গিয়েছিল — হুবহু ওই ডার্ক কালো-সবুজ + লাইম গ্লো গ্রেডিয়েন্ট আর গ্লাস কার্ড ফিল ফিরিয়ে আনা
+- শুধু ফিক্স: কাচের সংখ্যায় বর্ডার নেই, কার্ড বর্ডার সামান্য হালকা (.55→.40)
+- হোভারে বক্সের সুন্দর অ্যানিমেশন: কার্ড হালকা উঠবে (translateY -8px), লাইম গ্লো শ্যাডো, তির্যক শিন সুইপ; সংখ্যা রঙিন লাইম আগের মতো; reduced-motion-এ বন্ধ
+- টেস্ট 355/355 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, উপরে স্বাভাবিক নিচে হোভার): screenshots/phase64-glass-restore-desktop.png, phase64-glass-restore-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62+63-এর সাথে একসাথে): app/globals.css tests/phase61.test.mjs tests/phase62.test.mjs tests/phase63.test.mjs tests/phase64.test.mjs CHANGED-FILES.md
+
+## Phase 65 — Phase 62 ডিজাইন হুবহু, শুধু দুটো বর্ডার ফিক্স (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিক স্ক্রিনশটের (Phase 62) ডিজাইন/গ্রেডিয়েন্ট হুবহু অনুমোদন করেছেন; Phase 63/64-এর বাড়তি বদল (হালকা কার্ড বর্ডার, হোভার লিফট/শিন) সরিয়ে Phase 61/62 অবস্থায় ফেরত
+- শুধু ফিক্স ১: কাচের অবস্থায় ১/২/৩ সংখ্যার বর্ডার নেই (border:none, হোভারেও বর্ডার আসে না; রঙিন লাইম হোভার আগের মতোই)
+- শুধু ফিক্স ২: কার্ডে হোভার করলে বর্ডার সামান্য হালকা (rgba(255,255,255,.8)→.65); স্বাভাবিক বর্ডার .55 ও গ্রেডিয়েন্ট অপরিবর্তিত
+- প্রিভিউ (Phase 62 ছবি থেকে শুধু ওই দুটো বদল): screenshots/phase65-glass-exact-desktop.png, phase65-glass-exact-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62-এর সাথে একসাথে): app/globals.css tests/phase61.test.mjs tests/phase62.test.mjs tests/phase65.test.mjs CHANGED-FILES.md (phase63/64 টেস্ট বাতিল)
+
+## Phase 66 — সংখ্যার বর্ডার শুধু হোভারে + প্যাকেজ কার্ড ক্লিক-সিলেক্ট (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের সংশোধন: ১/২/৩ সংখ্যা স্বাভাবিক গ্লাস অবস্থায় বর্ডার ছাড়া (inset হাইলাইট আর্কটাও বাদ, শুধু নরম শ্যাডো); বর্ডার আসবে শুধু হোভারে, রঙিন লাইম গ্রেডিয়েন্টের সাথে (1px সাদা বর্ডার)
+- প্যাকেজ কার্ড: যেকোনো বক্সে ক্লিক করলেই সিলেক্ট হবে — হাইলাইট (লাইম গ্রেডিয়েন্ট বর্ডার+গ্লো+স্কেল) আর রঙিন লাইম বাটন ওই বক্সে সরে যাবে (২ নম্বর/জনপ্রিয় বক্সের মতো); ডিফল্ট সিলেকশন জনপ্রিয় বক্স; "সবচেয়ে জনপ্রিয়" ট্যাগ জনপ্রিয় বক্সেই থাকে; কীবোর্ড (Enter/Space) + aria-pressed; হোমপেজ ও ড্যাশবোর্ড দুই জায়গাতেই
+- টেস্ট 356/356 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase66-num-border-desktop.png, phase66-num-border-mobile.png, phase66-pkg-select-desktop.png, phase66-pkg-select-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62+65-এর সাথে একসাথে): app/globals.css components/PricingPackages.js tests/phase61.test.mjs tests/phase62.test.mjs tests/phase65.test.mjs tests/phase66.test.mjs CHANGED-FILES.md
+
+## Phase 67 — ধাপের সংখ্যা ১/২/৩ একটু ছোট (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের নির্দেশ: সংখ্যাগুলো একটু বড় হয়ে গেছে — বৃত্ত 44px→36px, সংখ্যা 19px→16px, margin-bottom 14px→12px; গ্লাস/হোভার/বর্ডার আগের মতোই (স্বাভাবিকে বর্ডার নেই, হোভারে রঙিন+বর্ডার)
+- টেস্ট 357/357 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase67-num-small-desktop.png, phase67-num-small-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62+65+66-এর সাথে একসাথে): app/globals.css components/PricingPackages.js tests/phase61.test.mjs tests/phase62.test.mjs tests/phase65.test.mjs tests/phase66.test.mjs tests/phase67.test.mjs CHANGED-FILES.md
+
+## Phase 68 — ধাপ সেকশনের গ্রেডিয়েন্ট ব্যালান্স স্ক্রিনশটের মতো (2026-12-28, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের সংশোধন: সেকশনটা পুরো সবুজ হয়ে গেছে — অনুমোদিত স্ক্রিনশটের ব্যালান্স হুবহু: মাঝখান ও উপরে-বামে কালো/ডার্ক, নিয়ন লাইম #A2F602 গ্লো শুধু কোণায় (নিচে-বামে সবচেয়ে বেশি .38, উপরে-ডানে .30, নিচে-ডানে .26), বেস #000a01→#06240f→#02140a; গ্লাস কার্ড/ছোট সংখ্যা/হোভার অপরিবর্তিত
+- টেস্ট 358/358 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase68-dark-glow-desktop.png, phase68-dark-glow-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 61+62+65+66+67-এর সাথে একসাথে): app/globals.css components/PricingPackages.js tests/phase61.test.mjs tests/phase62.test.mjs tests/phase65.test.mjs tests/phase66.test.mjs tests/phase67.test.mjs tests/phase68.test.mjs CHANGED-FILES.md
+
+## Phase 61-68 লাইভ (2026-12-28)
+- মালিকের OK: গ্লাস তিন-ধাপ + প্যাকেজ ক্লিক-সিলেক্ট একসাথে লাইভ
