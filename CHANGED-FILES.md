@@ -3239,3 +3239,10 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - CSS failsafe: revealFailsafe animation 2.8s পর নিজে থেকে opacity:1 — observer ব্যর্থ হলেও কনটেন্ট কখনো ফাঁকা থাকবে না
 - টেস্ট 351/351 সবুজ, store.json অপরিবর্তিত, SQL লাগবে না
 - Push batch: components/HomeFx.js app/globals.css tests/phase58.test.mjs CHANGED-FILES.md
+
+## Phase 59 — CTA অ্যানিমেশন + অ্যাবস্ট্রাক্ট ব্যাকগ্রাউন্ড (2026-12-28, লাইভ)
+- শেষ CTA কার্ড: হালকা অ্যাবস্ট্রাক্ট ব্যাকগ্রাউন্ড (রিং, ডট প্যাটার্ন, ভাসমান ব্লব, শাইন সুইপ) লাইম গ্রেডিয়েন্টের উপর
+- চার কোণায় ভাসমান আইকন-চিপ (SVG): নতুন অর্ডার, Pixel·Purchase, কুরিয়ার, পেজ লাইভ — আলাদা ছন্দে float অ্যানিমেশন, বাংলা/EN দুটোতেই; মোবাইলে ২টা চিপ
+- reduced-motion-এ অ্যানিমেশন বন্ধ (আগের গ্লোবাল নিয়ম)
+- টেস্ট 351/351, build সবুজ; প্রিভিউ screenshots/phase59-cta-preview.png
+- Push batch (মালিকের OK-র পর): components/HomePage.js lib/home-i18n.js app/globals.css CHANGED-FILES.md

@@ -1665,3 +1665,39 @@ span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
 .mkt .pkg-cta{background:transparent;color:var(--ink);border-color:var(--line)}
 .mkt .pkg-cta:hover{border-color:#65d600}
 .mkt .pkg-card.pop .pkg-cta{background:var(--grad);color:#071300;border-color:transparent;box-shadow:0 14px 28px -12px rgba(120,220,0,.8)}
+
+/* Phase 59 (preview, not live) — final CTA: light abstract bg +
+   floating order/pixel/courier/page chips, premium motion */
+.mkt-final{background:
+  radial-gradient(560px 300px at 12% -10%,rgba(255,255,255,.55),transparent 60%),
+  radial-gradient(520px 320px at 92% 115%,rgba(20,83,45,.35),transparent 62%),
+  linear-gradient(120deg,#e4ffb0,#a2f602 42%,#6fce00 78%,#3f9e00);
+  padding:72px 30px;border-radius:28px;
+  box-shadow:0 34px 70px -28px rgba(63,158,0,.55),inset 0 1px 0 rgba(255,255,255,.65)}
+.cta-abstract{position:absolute;inset:0;pointer-events:none}
+.cta-ring{position:absolute;border:1.5px solid rgba(7,19,0,.14);border-radius:50%}
+.cta-ring.r1{width:340px;height:340px;left:-120px;top:-170px}
+.cta-ring.r2{width:220px;height:220px;left:-60px;top:-110px;border-color:rgba(255,255,255,.5)}
+.cta-ring.r3{width:300px;height:300px;right:-110px;bottom:-180px}
+.cta-blob{position:absolute;border-radius:50%;filter:blur(38px)}
+.cta-blob.b1{width:260px;height:260px;background:rgba(255,255,255,.5);right:6%;top:-120px;animation:ctaDrift 9s ease-in-out infinite alternate}
+.cta-blob.b2{width:200px;height:200px;background:rgba(20,83,45,.28);left:4%;bottom:-110px;animation:ctaDrift 11s ease-in-out infinite alternate-reverse}
+.cta-dots{position:absolute;width:150px;height:90px;background-image:radial-gradient(rgba(7,19,0,.28) 1.6px,transparent 1.6px);background-size:16px 16px}
+.cta-dots.d1{left:26px;bottom:22px}.cta-dots.d2{right:26px;top:22px}
+.cta-shine{position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.38) 50%,transparent 58%);transform:translateX(-120%);animation:ctaShine 5.5s ease-in-out infinite}
+@keyframes ctaShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes ctaDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(34px,20px) scale(1.12)}}
+.cta-floats{position:absolute;inset:0;pointer-events:none}
+.cta-chip{position:absolute;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.88);color:#123005;
+  font-weight:800;font-size:13.5px;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 16px 34px -12px rgba(20,60,0,.45);backdrop-filter:blur(4px);white-space:nowrap}
+.cta-chip svg{width:19px;height:19px;color:#2f7d00;flex:none}
+.cta-chip.c1{left:4.5%;top:17%;animation:ctaFloat 4.6s ease-in-out infinite}
+.cta-chip.c2{right:4.5%;top:14%;animation:ctaFloat 5.4s ease-in-out .7s infinite}
+.cta-chip.c3{left:6%;bottom:15%;animation:ctaFloat 5s ease-in-out 1.2s infinite}
+.cta-chip.c4{right:6.5%;bottom:18%;animation:ctaFloat 4.2s ease-in-out .4s infinite}
+@keyframes ctaFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-13px) rotate(1.2deg)}}
+.mkt-final h2,.mkt-final p,.mkt-final .btn{position:relative;z-index:1}
+@media(max-width:900px){.cta-chip.c3,.cta-chip.c4{display:none}.cta-chip{font-size:12px;padding:7px 12px}}
+@media(max-width:560px){.cta-chip.c1{left:3%;top:4%}.cta-chip.c2{right:3%;top:auto;bottom:4%}.mkt-final{padding:64px 20px}}
+@media(max-width:560px){.mkt-final h2{margin-top:36px}.mkt-final .btn{margin-bottom:30px}}

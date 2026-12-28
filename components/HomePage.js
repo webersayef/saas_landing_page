@@ -251,7 +251,30 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
             ))}
           </div>
           <div className="mkt-final reveal">
-            <div className="hero-blob b1" /><div className="hero-dots" />
+            <div className="cta-abstract" aria-hidden="true">
+              <i className="cta-ring r1" /><i className="cta-ring r2" /><i className="cta-ring r3" />
+              <i className="cta-blob b1" /><i className="cta-blob b2" />
+              <i className="cta-dots d1" /><i className="cta-dots d2" />
+              <i className="cta-shine" />
+            </div>
+            <div className="cta-floats" aria-hidden="true">
+              <span className="cta-chip c1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h15l-1.5 9h-12z" /><path d="M6 7L5 3H2" /><circle cx="9" cy="20" r="1.6" /><circle cx="18" cy="20" r="1.6" /></svg>
+                {t.final.chips[0]}
+              </span>
+              <span className="cta-chip c2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /></svg>
+                {t.final.chips[1]}
+              </span>
+              <span className="cta-chip c3">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 8h13v9H1zM14 11h4l3 3v3h-7z" /><circle cx="6" cy="19" r="1.8" /><circle cx="17.5" cy="19" r="1.8" /></svg>
+                {t.final.chips[2]}
+              </span>
+              <span className="cta-chip c4">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M7 6.5h.01M10 6.5h.01" /></svg>
+                {t.final.chips[3]}
+              </span>
+            </div>
             <h2>{t.final.h2}</h2>
             <p>{t.final.p}</p>
             <Link className="btn mkt-btn-big" href="/register">{t.final.cta}</Link>
