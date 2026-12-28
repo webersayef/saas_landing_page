@@ -3222,3 +3222,13 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - Supabase লগইন আটকে থাকায় category/brand/slug কলাম লাইভ DB-তে এখনো নেই; তবু noted batch লাইভ যাচ্ছে
 - `lib/store.js`: প্রোডাক্ট সেভে ওই কলাম না থাকলে (PGRST204/42703) অটো রিট্রাই কলাম ছাড়া, slug/category/brand variants JSON-এর reserved `__fb_meta` এন্ট্রিতে সংরক্ষিত; পড়ার সময় বের করে আনা হয়, variants-এ দেখায় না। কলাম পরে যোগ হলে কলামই প্রাধান্য পাবে, SQL তখনও চালানো যাবে (supabase-phase52/53)
 - টেস্ট 347/347 সবুজ (tests/phase56.test.mjs — কলাম-ছাড়া fake PostgREST), store.json অপরিবর্তিত
+
+## Phase 57 — হোমপেজ নিয়ন-লাইম + ডার্ক/লাইট + বাংলা/EN (2026-12-28, লাইভ — ডিফল্ট লাইট)
+- মালিকের নির্দেশ: মেইন কালার লোগোর নিয়ন লাইম (#A2F602) থাকবে, neoncode.co-এর কম্বিনেশন — কালো-সবুজ ব্যাকগ্রাউন্ডে সাদা লেখা + লাইম বক্সে কালো হাইলাইট, লাইম→সবুজ গ্রেডিয়েন্ট বাটন/কার্ড, মাঝে সাদা সেকশন। বেগুনি গ্রেডিয়েন্ট হোমপেজ থেকে বাদ
+- হোমপেজের উপরে ডার্ক/লাইট টগল + বাংলা/EN টগল (ডিফল্ট বাংলা, ডিফল্ট থিম লাইট — মালিক 2026-12-28 ঠিক করেছেন, লাইভ); পছন্দ localStorage-এ থাকে, ?theme=&lang= দিয়েও খোলা যায়
+- পুরো হোমপেজ ইংরেজি অনুবাদ (হিরো, ফিচার, ডেমো মক, টেমপ্লেট, ধাপ, প্যাকেজ, FAQ, ফুটার) — lib/home-i18n.js; প্যাকেজ কার্ডও ভাষা অনুযায়ী (PricingPackages lang prop, ড্যাশবোর্ডে ডিফল্ট বাংলা অপরিবর্তিত)
+- হোমপেজ মার্কআপ components/HomePage.js-এ, app/page.js শুধু লাইভ ডাটা (দাম/প্যাকেজ/ডেমো) দেয় — Super Admin থেকে বদল আগের মতোই সাথে সাথে দেখাবে
+- সেকশন ভ্যারাইটি: লাইটে সাদা→পেল লাইম→ডার্ক ধাপ→সাদা প্যাকেজ; ডার্কে কালো-সবুজ→সাদা ডিজাইন/FAQ→গ্রেডিয়েন্ট প্যাকেজ; শেষ CTA লাইম গ্রেডিয়েন্ট কার্ডে কালো লেখা
+- টেস্ট 350/350 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase57-home-desktop.png, phase57-home-mobile.png (ডার্ক+লাইট composite)
+- Push batch (মালিকের OK-র পর): app/page.js app/globals.css components/HomePage.js components/PricingPackages.js lib/home-i18n.js tests/phase37.test.mjs tests/phase38.test.mjs tests/phase39.test.mjs tests/phase42.test.mjs tests/phase43.test.mjs tests/phase49.test.mjs tests/phase57.test.mjs CHANGED-FILES.md

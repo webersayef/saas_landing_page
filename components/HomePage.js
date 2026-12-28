@@ -1,0 +1,293 @@
+'use client';
+// Phase 57 — homepage in the neon-lime brand system with dark/light
+// and Bangla/English toggles (Bangla default). Copy lives in
+// lib/home-i18n.js; data (prices, packages, demo templates) still
+// comes from the server page so Super Admin edits show immediately.
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import HomeFx from '@/components/HomeFx';
+import PricingPackages from '@/components/PricingPackages';
+import { HOME_COPY } from '@/lib/home-i18n';
+import { demoPreviewHref } from '@/lib/demo-templates';
+
+const bnDigits = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+
+function EditorDemo({ d }) {
+  return (
+    <div className="demo demo-editor" aria-hidden="true">
+      <div className="demo-bar"><i /><i /><i /><span>funnelbd.com/dashboard</span></div>
+      <div className="ed-body">
+        <div className="ed-panel">
+          <b>{d.editSection}</b>
+          <label>{d.headline}</label>
+          <div className="ed-field ed-typing"><span>{d.product}</span></div>
+          <label>{d.price}</label>
+          <div className="ed-field ed-price"><span className="ed-price-a">{d.p1}</span><span className="ed-price-b">{d.p2}</span></div>
+          <div className="ed-swatches"><i className="on" /><i /><i /><i /></div>
+          <div className="ed-publish">Publish</div>
+        </div>
+        <div className="ed-canvas">
+          <div className="ed-page">
+            <div className="ed-hero-img" />
+            <div className="ed-headline">{d.product}</div>
+            <div className="ed-sub">{d.sub}</div>
+            <div className="ed-buy">{d.buy} — <span className="ed-price-a">{d.p1}</span><span className="ed-price-b">{d.p2}</span></div>
+          </div>
+          <svg className="ed-cursor" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#17122b" stroke="#fff" strokeWidth="1.6" /></svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OrderDemo({ d }) {
+  return (
+    <div className="demo demo-order" aria-hidden="true">
+      <div className="od-checkout">
+        <div className="od-band">{d.band}</div>
+        <div className="od-field"><span>{d.name}</span></div>
+        <div className="od-field"><span>{d.addr}</span></div>
+        <div className="od-field"><span>01XXX-XXXXXX</span></div>
+        <div className="od-btn">{d.total}</div>
+      </div>
+      <svg className="od-arrow" viewBox="0 0 60 24"><path d="M2 12h50M42 3l10 9-10 9" fill="none" stroke="#65a30d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <div className="od-dash">
+        <b>{d.today}</b>
+        <div className="od-card od-new">
+          <div><strong>{d.cust1}</strong><small>{d.cust1sub}</small></div>
+          <span className="od-chip new">{d.isNew}</span>
+        </div>
+        <div className="od-card">
+          <div><strong>{d.cust2}</strong><small>{d.cust2sub}</small></div>
+          <span className="od-chip ship">{d.courier}</span>
+        </div>
+        <div className="od-steps">{d.steps.map((s, i) => <i key={s} className={i < 2 ? 'on' : ''}>{s}</i>)}</div>
+      </div>
+    </div>
+  );
+}
+
+function RecoverDemo({ d }) {
+  return (
+    <div className="demo demo-recover" aria-hidden="true">
+      <div className="rc-chat">
+        <div className="rc-head"><span className="rc-ava">{d.customer[0]}</span><div><strong>{d.customer}</strong><small>WhatsApp</small></div></div>
+        <div className="rc-msg rc-in">{d.msgIn}</div>
+        <div className="rc-msg rc-out">{d.msgOut}</div>
+        <div className="rc-tag">{d.tag}</div>
+      </div>
+      <div className="rc-events">
+        <b>{d.pixel}</b>
+        <span className="rc-ev e1">ViewContent</span>
+        <span className="rc-ev e2">AddToCart</span>
+        <span className="rc-ev e3">InitiateCheckout</span>
+        <span className="rc-ev e4 hot">Purchase ✓</span>
+        <small>{d.pixelNote}</small>
+      </div>
+    </div>
+  );
+}
+
+const DEMOS = [EditorDemo, OrderDemo, RecoverDemo];
+
+export default function HomePage({ startPrice, packages, demoTemplates, loggedIn }) {
+  const [theme, setTheme] = useState('light');
+  const [lang, setLang] = useState('bn');
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      const th = q.get('theme') || localStorage.getItem('funnelbd-home-theme');
+      const lg = q.get('lang') || localStorage.getItem('funnelbd-home-lang');
+      if (th === 'dark' || th === 'light') setTheme(th);
+      if (lg === 'bn' || lg === 'en') setLang(lg);
+    } catch { /* private mode — defaults stand */ }
+  }, []);
+  const pickTheme = (th) => { setTheme(th); try { localStorage.setItem('funnelbd-home-theme', th); } catch {} };
+  const pickLang = (lg) => { setLang(lg); try { localStorage.setItem('funnelbd-home-lang', lg); } catch {} };
+  const t = HOME_COPY[lang];
+  const price = lang === 'bn' ? `৳${bnDigits(startPrice)}` : `৳${startPrice}`;
+
+  return (
+    <div className="mkt" data-theme={theme} lang={lang === 'bn' ? 'bn' : 'en'}>
+      <HomeFx />
+      <header className="mkt-header">
+        <div className="mkt-wrap mkt-header-in">
+          <Link className="mkt-logo" href="/" aria-label="FunnelBD">
+            <span className="mkt-logo-badge">F</span>
+            <span><b>Funnel<span className="logo-bd">BD</span></b><small>Crafting Your Sales Funnel</small></span>
+          </Link>
+          <nav className="mkt-nav">
+            <a className="navlink" href="#features">{t.nav.features}</a>
+            <a className="navlink" href="#templates">{t.nav.templates}</a>
+            <a className="navlink" href="#pricing">{t.nav.pricing}</a>
+            <a className="navlink" href="#faq">{t.nav.faq}</a>
+            <span className="mkt-toggles">
+              <span className="mkt-lang" role="group" aria-label="Language">
+                <button type="button" className={lang === 'bn' ? 'on' : ''} onClick={() => pickLang('bn')}>বাংলা</button>
+                <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => pickLang('en')}>EN</button>
+              </span>
+              <button type="button" className="mkt-theme-btn" aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                onClick={() => pickTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+                )}
+              </button>
+            </span>
+            <Link className="mkt-login-btn" href="/login">{t.nav.login}</Link>
+            <Link className="mkt-cta" href="/register">{t.nav.cta}</Link>
+          </nav>
+        </div>
+      </header>
+
+      <section className="mkt-hero">
+        <div className="hero-blob b1" /><div className="hero-blob b2" /><div className="hero-dots" />
+        <div className="mkt-wrap mkt-hero-grid">
+          <div className="hero-copy">
+            <span className="mkt-pill"><i />{t.hero.pill}</span>
+            {lang === 'bn' ? (
+              <h1>{t.hero.h1a} {price} {t.hero.h1b} <span className="grad">{t.hero.h1grad}</span> {t.hero.h1c}</h1>
+            ) : (
+              <h1>Build a <span className="grad">landing page</span> for just {price} — with no domain or hosting cost</h1>
+            )}
+            <p className="sub">{t.hero.sub}</p>
+            <div className="mkt-hero-btns">
+              <Link className="btn mkt-btn-big" href="/register">{t.hero.cta1}</Link>
+              <a className="btn secondary mkt-btn-big" href="#templates">{t.hero.cta2}</a>
+            </div>
+            <div className="mkt-trust">
+              {t.hero.trust.map((x) => <span key={x}>{x}</span>)}
+            </div>
+          </div>
+          <div className="hero-demo">
+            <EditorDemo d={t.demo} />
+            <div className="float-chip fc-order"><b>{t.hero.chips[0][0]}</b><span>{t.hero.chips[0][1]}</span></div>
+            <div className="float-chip fc-pixel"><b>{t.hero.chips[1][0]}</b><span>{t.hero.chips[1][1]}</span></div>
+            <div className="float-chip fc-courier"><b>{t.hero.chips[2][0]}</b><span>{t.hero.chips[2][1]}</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div className="mkt-marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((n) => (
+            <span key={n}>{t.marquee.map((m) => <span key={m}>{m} <i>•</i> </span>)}</span>
+          ))}
+        </div>
+      </div>
+
+      <section className="mkt-section sec-features" id="features">
+        <div className="mkt-wrap">
+          {t.shows.map((s, i) => {
+            const Demo = DEMOS[i];
+            return (
+              <div className={`show-row${i === 1 ? ' flip' : ''} reveal`} key={s.kicker}>
+                <div className="show-copy">
+                  <span className="show-kicker">{s.kicker}</span>
+                  <h2>{s.h2}</h2>
+                  <p>{s.p}</p>
+                  <ul className="tick-list">{s.ticks.map((x) => <li key={x}>{x}</li>)}</ul>
+                </div>
+                <Demo d={t.demo} />
+              </div>
+            );
+          })}
+          <div className="feat-grid reveal">
+            {t.smallFeatures.map(([title, text]) => (
+              <div className="feat" key={title}><h3>{title}</h3><p>{text}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mkt-section tinted sec-templates" id="templates">
+        <div className="mkt-wrap">
+          <h2 className="reveal">{t.templates.h2}</h2>
+          <p className="lead reveal">{t.templates.lead}</p>
+          <div className="tpl-grid">
+            {demoTemplates.map((tpl) => (
+              <div className="tpl reveal" key={tpl.key}>
+                <a className="tpl-prev" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer"
+                  aria-label={`${tpl.name} ${t.templates.preview}`}>
+                  <img src={tpl.photoUrl} alt={`${tpl.name} ${t.templates.design}`} loading="lazy" />
+                </a>
+                <div className="tpl-body">
+                  <h3>{tpl.name}</h3>
+                  <a className="tpl-preview-btn" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer">{t.templates.preview}</a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mkt-section sec-how" id="how">
+        <div className="mkt-wrap">
+          <h2 className="reveal">{t.how.h2}</h2>
+          <div className="steps reveal">
+            {t.how.steps.map(([num, title, text]) => (
+              <div className="step" key={num}><div className="num">{num}</div><h3>{title}</h3><p>{text}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mkt-section tinted sec-pricing" id="pricing">
+        <div className="mkt-wrap">
+          <h2 className="reveal">{t.pricing.h2}</h2>
+          <p className="lead reveal">{t.pricing.lead}</p>
+          <PricingPackages packages={packages} loggedIn={loggedIn} lang={lang} />
+          <p className="price-note">{t.pricing.note}</p>
+        </div>
+      </section>
+
+      <section className="mkt-section sec-faq" id="faq">
+        <div className="mkt-wrap">
+          <h2 className="reveal">{t.faqH2}</h2>
+          <div className="faq reveal">
+            {t.faqs.map(([q, a]) => (
+              <details key={q}><summary>{q}</summary><p>{a}</p></details>
+            ))}
+          </div>
+          <div className="mkt-final reveal">
+            <div className="hero-blob b1" /><div className="hero-dots" />
+            <h2>{t.final.h2}</h2>
+            <p>{t.final.p}</p>
+            <Link className="btn mkt-btn-big" href="/register">{t.final.cta}</Link>
+          </div>
+        </div>
+      </section>
+
+      <footer className="mkt-footer">
+        <div className="mkt-wrap">
+          <div className="mkt-footer-grid">
+            <div>
+              <Link className="mkt-logo" href="/" aria-label="FunnelBD">
+                <span className="mkt-logo-badge">F</span>
+                <span><b>Funnel<span className="logo-bd">BD</span></b><small>Crafting Your Sales Funnel</small></span>
+              </Link>
+              <p className="footer-about">{t.footer.about}</p>
+            </div>
+            <div>
+              <h4>{t.footer.product}</h4>
+              <a href="#features">{t.nav.features}</a>
+              <a href="#templates">{t.nav.templates}</a>
+              <a href="#pricing">{t.nav.pricing}</a>
+            </div>
+            <div>
+              <h4>{t.footer.account}</h4>
+              <Link href="/register">{t.footer.free}</Link>
+              <Link href="/login">{t.nav.login}</Link>
+              <a href="#faq">{t.faqH2}</a>
+            </div>
+          </div>
+          <div className="mkt-footer-bottom">
+            <span>© {new Date().getFullYear()} FunnelBD · SHERA IT</span>
+            <span>{t.footer.bottom}</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

@@ -117,7 +117,7 @@ test('super admin package save + payment numbers round-trip', async () => {
 });
 
 test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next + autofill', () => {
-  const home = read('app/page.js');
+  const home = read('app/page.js') + read('components/HomePage.js') + read('lib/home-i18n.js');
   assert.ok(home.includes('সুপার ফাস্ট ল্যান্ডিং পেজ'));
   assert.ok(home.includes('<PricingPackages'));
   assert.ok(home.includes('loggedIn={!!tenant}'));

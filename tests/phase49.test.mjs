@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=(f)=>fs.readFileSync(f,'utf8');
 test('ONE shared package component+data: homepage & dashboard',()=>{
-  assert.match(read('app/page.js'),/<PricingPackages packages=\{settings\.packages\}/);
+  assert.match(read('app/page.js'),/packages=\{settings\.packages\}/);
+  assert.match(read('components/HomePage.js'),/<PricingPackages packages=\{packages\}/);
   assert.match(read('app/dashboard/wallet/page.js'),/<PricingPackages packages=\{data\.packages/);
   assert.doesNotMatch(read('app/dashboard/wallet/page.js'),/loggedIn compact/);
   // both fed by settings.packages (Super Admin editable, single source)

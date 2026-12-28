@@ -15,7 +15,7 @@ test('phase39 framed template photos + cards, no hover-scroll', () => {
   // Framed photo aspect (1024x2160) + name/preview-button row.
   assert.ok(css.includes('aspect-ratio:1024 / 2160'));
   assert.ok(dash.includes('aspect-ratio: 1024 / 2160'));
-  const home = read('app/page.js');
+  const home = read('app/page.js') + read('components/HomePage.js') + read('lib/home-i18n.js');
   assert.ok(home.includes('className="tpl-preview-btn"'));
   assert.ok(home.includes('প্রিভিউ দেখুন'));
   assert.ok(!home.includes('মাউস রাখলেই'));
