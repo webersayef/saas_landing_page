@@ -1,18 +1,21 @@
 'use client';
-// Full product add/edit form (Phase 9) — mirrors the demo's
-// ProductForm structure: basic fields (title, subtitle, offer +
-// regular price with a live discount %, description, stock,
-// status, sort), a gallery manager (upload / media-library pick /
-// URL, reorder, remove — the FIRST image is the main image) and a
-// variant editor (groups of options with price_delta + SKU).
+// Full product add/edit form (Phase 9; Phase 52 WooCommerce-style
+// two-column layout) — LEFT: title, short description (subtitle),
+// long description, regular + sale price (live discount %), stock,
+// status, sort, variant editor. RIGHT (small column): product
+// image (images[0]), gallery images, category, brand — category/
+// brand stored for the future e-commerce catalogue. Gallery:
+// upload / media-library pick / URL, reorder, remove.
 // `initial` null → create (POST); otherwise edit (PATCH), both via
 // /api/me/products, validated again server-side.
 // Dashboard parity: settings-group panels, field labels, demo
-// gallery/variant classes, full-width cta-btn settings-save.
-import { useRef, useState } from 'react';
+// gallery/variant classes. Phase 55: medium Publish button in a
+// sticky top bar (+ same at form end), no full-width save bar.
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import MediaPicker from '@/components/MediaPicker';
-import { discountPercent } from '@/lib/products';
+import { discountPercent, productSlugify } from '@/lib/products';
+import RichTextEditor from '@/components/RichTextEditor';
 import { BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
@@ -26,8 +29,11 @@ export default function ProductForm({ initial }) {
     initial
       ? {
           name: initial.name || '',
+          slug: initial.slug || '',
           subtitle: initial.subtitle || '',
           description: initial.description || '',
+          category: initial.category || '',
+          brand: initial.brand || '',
           price: initial.price ?? '',
           regularPrice: initial.regularPrice ?? '',
           images: initial.images?.length ? initial.images : (initial.imageUrl ? [initial.imageUrl] : []),
@@ -37,7 +43,7 @@ export default function ProductForm({ initial }) {
           sort: initial.sort || 0,
         }
       : {
-          name: '', subtitle: '', description: '', price: '', regularPrice: '',
+          name: '', slug: '', subtitle: '', description: '', category: '', brand: '', price: '', regularPrice: '',
           images: [], variants: [], stock: '', status: 'active', sort: 0,
         }
   );
@@ -56,6 +62,39 @@ export default function ProductForm({ initial }) {
     setError('');
   };
 
+  /* ── Phase 53: product link (slug) ──
+     Auto-fills from the title's English words while untouched;
+     a Bangla-only title leaves it blank for a hand-typed English
+     slug (never a huge encoded link). Once edited by hand, the
+     title no longer overwrites it. Live availability check. */
+  const [slugTouched, setSlugTouched] = useState(!!initial?.slug);
+  const [slugState, setSlugState] = useState(null); // {slug, available, suggestions}
+  function setName(e) {
+    const name = e.target.value;
+    setValues((prev) => ({
+      ...prev,
+      name,
+      slug: slugTouched ? prev.slug : productSlugify(name),
+    }));
+    setError('');
+  }
+  function setSlug(e) {
+    setSlugTouched(true);
+    setValues((prev) => ({ ...prev, slug: e.target.value }));
+    setError('');
+  }
+  useEffect(() => {
+    const slug = productSlugify(values.slug);
+    if (!slug) { setSlugState(null); return undefined; }
+    const t = setTimeout(async () => {
+      const q = new URLSearchParams({ slug });
+      if (initial?.id) q.set('excludeId', initial.id);
+      const data = await api(`/api/me/product-slug-check?${q}`);
+      if (data && data.slug === slug) setSlugState(data);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [values.slug, initial?.id]);
+
   /* ── gallery ── */
   function setImages(next) {
     setValues((prev) => ({ ...prev, images: next }));
@@ -70,6 +109,12 @@ export default function ProductForm({ initial }) {
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     setImages(next);
+  }
+  function makeMain(index) {
+    if (index <= 0) return;
+    const next = [...images];
+    const [picked] = next.splice(index, 1);
+    setImages([picked, ...next]);
   }
   async function handleFile(e) {
     const files = [...(e.target.files || [])];
@@ -142,8 +187,11 @@ export default function ProductForm({ initial }) {
     const payload = {
       ...(initial ? { id: initial.id } : {}),
       name: values.name,
+      slug: productSlugify(values.slug),
       subtitle: values.subtitle,
       description: values.description,
+      category: values.category,
+      brand: values.brand,
       price: Number(values.price),
       regularPrice: Number(values.regularPrice || 0),
       images,
@@ -165,127 +213,222 @@ export default function ProductForm({ initial }) {
     }
   }
 
+  const publishLabel = saving
+    ? <BusyText>{initial ? 'সেভ হচ্ছে…' : 'Publish হচ্ছে…'}</BusyText>
+    : (initial ? 'Update করুন' : 'Publish করুন');
+
   return (
     <form onSubmit={handleSubmit}>
-      <div className="settings-group">
-        <h2 className="section-title">মূল তথ্য</h2>
-        <div className="field">
-          <label>প্রোডাক্টের টাইটেল *</label>
-          <input value={values.name} onChange={set('name')} required placeholder="যেমন: প্রিমিয়াম হানি নাট" />
-        </div>
-        <div className="field">
-          <label>সাবটাইটেল</label>
-          <input value={values.subtitle} onChange={set('subtitle')} placeholder="যেমন: ১০০% খাঁটি ও প্রাকৃতিক" />
-        </div>
-        <div className="form-grid">
-          <div className="field">
-            <label>অফার দাম (৳) *</label>
-            <input type="number" min="0" step="1" value={values.price} onChange={set('price')} required />
-          </div>
-          <div className="field">
-            <label>রেগুলার দাম (৳)</label>
-            <input type="number" min="0" step="1" value={values.regularPrice} onChange={set('regularPrice')} />
-            {discount > 0 && <span className="chip chip-ok">ছাড়: {discount}%</span>}
-          </div>
-          <div className="field">
-            <label>স্টক (খালি = অসীম)</label>
-            <input type="number" min="0" step="1" value={values.stock} onChange={set('stock')} placeholder="যেমন: 50" />
-          </div>
-          <div className="field">
-            <label>সাজানোর ক্রম</label>
-            <input type="number" step="1" value={values.sort} onChange={set('sort')} />
-          </div>
-        </div>
-        <div className="field">
-          <label>বিবরণ</label>
-          <textarea rows={4} value={values.description} onChange={set('description')}
-            placeholder="প্রোডাক্টের বিস্তারিত বিবরণ লিখুন…" />
-        </div>
-        <div className="field">
-          <label>অবস্থা</label>
-          <select value={values.status} onChange={set('status')}>
-            <option value="active">সক্রিয় (পেজে দেখা যাবে)</option>
-            <option value="hidden">লুকানো (পেজে দেখা যাবে না)</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="settings-group">
-        <h2 className="section-title">ছবির গ্যালারি</h2>
-        <p className="settings-note">প্রথম ছবিটিই মূল ছবি হিসেবে দেখা যাবে। সর্বোচ্চ ১২টি ছবি।</p>
-        {images.length ? (
-          <div className="gallery-list">
-            {images.map((url, i) => (
-              <div key={`${url}-${i}`} className="gallery-item">
-                <img className="thumb-preview" src={url} alt="" />
-                <span className="gallery-url" title={url}>{url}</span>
-                {i === 0 && <span className="chip chip-ok">মূল ছবি</span>}
-                <button type="button" className="edit-btn" disabled={i === 0} onClick={() => moveImage(i, -1)}>↑ আগে</button>
-                <button type="button" className="edit-btn" disabled={i === images.length - 1} onClick={() => moveImage(i, 1)}>↓ পরে</button>
-                <button type="button" className="danger-btn" onClick={() => setImages(images.filter((_, j) => j !== i))}>সরান</button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="muted">এখনো কোনো ছবি যোগ হয়নি।</p>
-        )}
-        <div className="upload-row">
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
-            multiple hidden onChange={handleFile} />
-          <button type="button" className="dash-btn alt" disabled={uploading}
-            onClick={() => fileRef.current && fileRef.current.click()}>
-            {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : 'ছবি আপলোড করুন'}
-          </button>
-          <button type="button" className="dash-btn alt" onClick={() => setPickerOpen(true)}>
-            মিডিয়া থেকে বাছুন
-          </button>
-        </div>
-        <div className="gallery-url-row">
-          <input value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="ছবির লিংক (URL)…" />
-          <button type="button" className="dash-btn alt"
-            onClick={() => { if (urlDraft.trim()) { addImages([urlDraft.trim()]); setUrlDraft(''); } }}>
-            লিংক যোগ করুন
-          </button>
-        </div>
-      </div>
-
-      <div className="settings-group">
-        <h2 className="section-title">ভ্যারিয়েশন (সাইজ / রঙ ইত্যাদি)</h2>
-        <p className="settings-note">
-          প্রতি অপশনে দামের পার্থক্য (price delta) দিতে পারেন — যেমন বড় সাইজে +১০০ টাকা। খালি রাখলে মূল দামই থাকবে।
-        </p>
-        {variants.map((g, gi) => (
-          <div key={gi} className="variant-editor-group">
-            <div className="variant-editor-head">
-              <input value={g.name} placeholder="গ্রুপের নাম (যেমন: সাইজ)"
-                onChange={(e) => setGroupName(gi, e.target.value)} />
-              <button type="button" className="danger-btn"
-                onClick={() => setVariants(variants.filter((_, i) => i !== gi))}>গ্রুপ মুছুন</button>
-            </div>
-            {g.options.map((o, oi) => (
-              <div key={oi} className="variant-option">
-                <input value={o.label} placeholder="অপশন (যেমন: L)"
-                  onChange={(e) => setOption(gi, oi, 'label', e.target.value)} />
-                <input type="number" step="1" value={o.price_delta} placeholder="দামের পার্থক্য (৳)"
-                  onChange={(e) => setOption(gi, oi, 'price_delta', e.target.value)} />
-                <input value={o.sku} placeholder="SKU (ঐচ্ছিক)"
-                  onChange={(e) => setOption(gi, oi, 'sku', e.target.value)} />
-                <button type="button" className="danger-btn" disabled={g.options.length <= 1}
-                  onClick={() => removeOption(gi, oi)}>✕</button>
-              </div>
-            ))}
-            <button type="button" className="edit-btn" onClick={() => addOption(gi)}>+ অপশন যোগ করুন</button>
-          </div>
-        ))}
-        <button type="button" className="dash-btn alt" onClick={addGroup} disabled={variants.length >= 5}>
-          + ভ্যারিয়েশন গ্রুপ যোগ করুন
+      {/* Phase 55: sticky Publish bar — medium button, always in
+          reach at the top while scrolling the long form. */}
+      <div className="pf-publish-bar">
+        <span className="pf-publish-hint">
+          {initial ? 'পরিবর্তন করে Update করুন' : 'সব তথ্য দিয়ে Publish করুন'}
+        </span>
+        {error && <span className="pf-publish-error" role="alert">{error}</span>}
+        <button className="pf-publish-btn" type="submit" disabled={saving}>
+          {publishLabel}
         </button>
       </div>
+      <div className="pf-layout">
+        {/* ── LEFT: main column ── */}
+        <div className="pf-main">
+          <div className="settings-group">
+            <h2 className="section-title">মূল তথ্য</h2>
+            <div className="field">
+              <label>প্রোডাক্টের টাইটেল *</label>
+              <input value={values.name} onChange={setName} required placeholder="যেমন: প্রিমিয়াম হানি নাট" />
+              <div className="pf-slug-row">
+                <span className="pf-slug-label">লিংক:</span>
+                <span className="pf-slug-prefix">/product/</span>
+                <input className="pf-slug-input" value={values.slug} onChange={setSlug}
+                  placeholder="english-link" autoComplete="off" spellCheck={false}
+                  aria-label="প্রোডাক্টের লিংক (slug)" />
+              </div>
+              {slugState && slugState.available && (
+                <span className="chip chip-ok">✓ এই লিংকটা খালি আছে</span>
+              )}
+              {slugState && !slugState.available && slugState.reason === 'taken' && (
+                <span className="pf-slug-taken">
+                  এই লিংকটা অন্য প্রোডাক্টে ব্যবহার হয়েছে।
+                  {slugState.suggestions?.map((sug) => (
+                    <button key={sug} type="button" className="chip pf-slug-sug"
+                      onClick={() => { setSlugTouched(true); setValues((prev) => ({ ...prev, slug: sug })); }}>
+                      {sug}
+                    </button>
+                  ))}
+                </span>
+              )}
+              {!productSlugify(values.slug) && (
+                <span className="muted pf-slug-hint">টাইটেল বাংলায় হলে লিংকটা ইংরেজিতে নিজে লিখে দিন — যেমন: honey-nut</span>
+              )}
+            </div>
+            <div className="field">
+              <label>সংক্ষিপ্ত বিবরণ (Short Description)</label>
+              <RichTextEditor value={values.subtitle} ariaLabel="সংক্ষিপ্ত বিবরণ"
+                placeholder="যেমন: ১০০% খাঁটি ও প্রাকৃতিক"
+                onChange={(html) => setValues((prev) => ({ ...prev, subtitle: html }))} />
+            </div>
+            <div className="field">
+              <label>বিস্তারিত বিবরণ (Long Description)</label>
+              <RichTextEditor tall value={values.description} ariaLabel="বিস্তারিত বিবরণ"
+                placeholder="প্রোডাক্টের বিস্তারিত বিবরণ লিখুন…"
+                onChange={(html) => setValues((prev) => ({ ...prev, description: html }))} />
+            </div>
+          </div>
 
-      {error && <p className="form-error">{error}</p>}
-      <button className="cta-btn settings-save" type="submit" disabled={saving}>
-        {saving ? <BusyText>সেভ হচ্ছে…</BusyText> : (initial ? 'পরিবর্তন সেভ করুন' : 'প্রোডাক্ট যোগ করুন')}
-      </button>
+          <div className="settings-group">
+            <h2 className="section-title">দাম</h2>
+            <div className="form-grid">
+              <div className="field">
+                <label>রেগুলার দাম (৳)</label>
+                <input type="number" min="0" step="1" value={values.regularPrice} onChange={set('regularPrice')} placeholder="যেমন: 650" />
+              </div>
+              <div className="field">
+                <label>অফার / সেল দাম (৳) *</label>
+                <input type="number" min="0" step="1" value={values.price} onChange={set('price')} required placeholder="যেমন: 499" />
+                {discount > 0 && <span className="chip chip-ok">ছাড়: {discount}%</span>}
+              </div>
+              <div className="field">
+                <label>স্টক (খালি = অসীম)</label>
+                <input type="number" min="0" step="1" value={values.stock} onChange={set('stock')} placeholder="যেমন: 50" />
+              </div>
+              <div className="field">
+                <label>সাজানোর ক্রম</label>
+                <input type="number" step="1" value={values.sort} onChange={set('sort')} />
+              </div>
+            </div>
+            <div className="field">
+              <label>অবস্থা</label>
+              <select value={values.status} onChange={set('status')}>
+                <option value="active">সক্রিয় (পেজে দেখা যাবে)</option>
+                <option value="hidden">লুকানো (পেজে দেখা যাবে না)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="settings-group">
+            <h2 className="section-title">ভ্যারিয়েশন (সাইজ / রঙ ইত্যাদি)</h2>
+            <p className="settings-note">
+              প্রতি অপশনে দামের পার্থক্য (price delta) দিতে পারেন — যেমন বড় সাইজে +১০০ টাকা। খালি রাখলে মূল দামই থাকবে।
+            </p>
+            {variants.map((g, gi) => (
+              <div key={gi} className="variant-editor-group">
+                <div className="variant-editor-head">
+                  <input value={g.name} placeholder="গ্রুপের নাম (যেমন: সাইজ)"
+                    onChange={(e) => setGroupName(gi, e.target.value)} />
+                  <button type="button" className="danger-btn"
+                    onClick={() => setVariants(variants.filter((_, i) => i !== gi))}>গ্রুপ মুছুন</button>
+                </div>
+                {g.options.map((o, oi) => (
+                  <div key={oi} className="variant-option">
+                    <input value={o.label} placeholder="অপশন (যেমন: L)"
+                      onChange={(e) => setOption(gi, oi, 'label', e.target.value)} />
+                    <input type="number" step="1" value={o.price_delta} placeholder="দামের পার্থক্য (৳)"
+                      onChange={(e) => setOption(gi, oi, 'price_delta', e.target.value)} />
+                    <input value={o.sku} placeholder="SKU (ঐচ্ছিক)"
+                      onChange={(e) => setOption(gi, oi, 'sku', e.target.value)} />
+                    <button type="button" className="danger-btn" disabled={g.options.length <= 1}
+                      onClick={() => removeOption(gi, oi)}>✕</button>
+                  </div>
+                ))}
+                <button type="button" className="edit-btn" onClick={() => addOption(gi)}>+ অপশন যোগ করুন</button>
+              </div>
+            ))}
+            <button type="button" className="dash-btn alt" onClick={addGroup} disabled={variants.length >= 5}>
+              + ভ্যারিয়েশন গ্রুপ যোগ করুন
+            </button>
+          </div>
+        </div>
+
+        {/* ── RIGHT: small column ── */}
+        <div className="pf-side">
+          <div className="settings-group">
+            <h2 className="section-title">প্রোডাক্টের ছবি</h2>
+            {images[0] ? (
+              <>
+                <img className="pf-main-img" src={images[0]} alt="" />
+                <div className="pf-img-actions">
+                  <button type="button" className="edit-btn" disabled={uploading}
+                    onClick={() => fileRef.current && fileRef.current.click()}>ছবি বদলান / যোগ করুন</button>
+                  <button type="button" className="danger-btn"
+                    onClick={() => setImages(images.slice(1))}>সরান</button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="pf-img-empty" disabled={uploading}
+                onClick={() => fileRef.current && fileRef.current.click()}>
+                {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : '+ প্রোডাক্টের ছবি যোগ করুন'}
+              </button>
+            )}
+          </div>
+
+          <div className="settings-group">
+            <h2 className="section-title">গ্যালারি ছবি</h2>
+            {images.length > 1 ? (
+              <div className="pf-gallery">
+                {images.slice(1).map((url, i) => {
+                  const index = i + 1;
+                  return (
+                    <div key={`${url}-${index}`} className="pf-thumb">
+                      <img src={url} alt="" />
+                      <div className="pf-thumb-actions">
+                        <button type="button" title="মূল ছবি করুন" onClick={() => makeMain(index)}>★</button>
+                        <button type="button" title="আগে" disabled={index === 1} onClick={() => moveImage(index, -1)}>←</button>
+                        <button type="button" title="পরে" disabled={index === images.length - 1} onClick={() => moveImage(index, 1)}>→</button>
+                        <button type="button" title="সরান" onClick={() => setImages(images.filter((_, j) => j !== index))}>✕</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="muted">গ্যালারিতে আর কোনো ছবি নেই।</p>
+            )}
+            <p className="settings-note">সর্বোচ্চ ১২টি ছবি। ★ চাপলে সেটাই মূল ছবি হবে।</p>
+            <div className="upload-row">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple hidden onChange={handleFile} />
+              <button type="button" className="dash-btn alt" disabled={uploading}
+                onClick={() => fileRef.current && fileRef.current.click()}>
+                {uploading ? <BusyText>আপলোড হচ্ছে…</BusyText> : 'ছবি আপলোড করুন'}
+              </button>
+              <button type="button" className="dash-btn alt" onClick={() => setPickerOpen(true)}>
+                মিডিয়া থেকে বাছুন
+              </button>
+            </div>
+            <div className="gallery-url-row">
+              <input value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="ছবির লিংক (URL)…" />
+              <button type="button" className="dash-btn alt"
+                onClick={() => { if (urlDraft.trim()) { addImages([urlDraft.trim()]); setUrlDraft(''); } }}>
+                লিংক যোগ করুন
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-group">
+            <h2 className="section-title">ক্যাটাগরি</h2>
+            <div className="field">
+              <input value={values.category} onChange={set('category')} placeholder="যেমন: ইলেকট্রনিক্স" />
+            </div>
+          </div>
+
+          <div className="settings-group">
+            <h2 className="section-title">ব্র্যান্ড</h2>
+            <div className="field">
+              <input value={values.brand} onChange={set('brand')} placeholder="যেমন: Oraimo" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Same medium Publish button at the end of the form,
+          right-aligned — never a full-width bar. */}
+      <div className="pf-publish-foot">
+        <button className="pf-publish-btn" type="submit" disabled={saving}>
+          {publishLabel}
+        </button>
+      </div>
 
       <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={addImages} />
     </form>

@@ -108,7 +108,6 @@ export default async function OverviewPage() {
         <section className="pkg-prompt">
           <div>
             <h2>আপনার প্লান বেছে নিন</h2>
-            <p>ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে — পেমেন্ট করলেই অটো চালু হয়ে যাবে।</p>
           </div>
           <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
         </section>

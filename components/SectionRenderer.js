@@ -24,6 +24,7 @@ import { fieldStyleObject, fieldStyleAttrs, cleanFieldLink, cleanSectionBg, clea
 import { getPageSettings, applyProductOptions } from '@/lib/page-settings';
 import { codeBoxHasContent } from '@/lib/code-box';
 import { parseVariants, parseImages } from '@/lib/products';
+import { richTextToHtml, stripRichText } from '@/lib/rich-text';
 import { whatsappDigits } from '@/lib/incomplete';
 import {
   IconCart, IconBag, IconPhone, IconChat, IconTruck, IconShieldCheck,
@@ -97,7 +98,7 @@ function SectionBody({ section, page, product, products, capture, delivery, them
           <section className="lp-sec lp-hero">
             {d.badgeText && L('badgeText', <span className="lp-badge" {...fp('badgeText')}>{stripEmoji(d.badgeText)}</span>)}
             {L('headline', <h1 className="lp-h1" {...fp('headline')}>{stripEmoji(d.headline || product?.name || '')}</h1>)}
-            {sub && L('subtext', <p className="lp-sub" {...fp('subtext')}>{sub}</p>)}
+            {stripRichText(sub) ? L('subtext', <p className="lp-sub" {...fp('subtext')} dangerouslySetInnerHTML={{ __html: richTextToHtml(sub) }} />) : null}
             {image && (
               <div className="lp-hero-img" style={d.styles?.imageUrl?.imageWidth || d.styles?.imageUrl?.imageHeight || d.styles?.imageUrl?.imageScale ? { maxWidth: 'none' } : undefined}><img src={image} alt="" {...fp('imageUrl')} /></div>
             )}

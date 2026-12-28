@@ -5,6 +5,7 @@ import { isValidBdPhone, normalizeBdPhone } from '@/lib/order-protection';
 import { isFreeDelivery } from '@/lib/checkout';
 import { cleanPageSettings, productMetaFor, variationDisplay, colorValueForLabel } from '@/lib/page-settings';
 import { pushFunnelEvents } from '@/lib/data-layer';
+import { richTextToHtml, stripRichText } from '@/lib/rich-text';
 import { IconBag, IconPhone, IconChat, IconTruck, IconCheck, IconX, IconShieldCheck, IconCash, IconClock } from './landingIcons';
 
 // Phase 10 checkout — the Next.js landing system's CheckoutForm
@@ -372,7 +373,7 @@ export default function OrderForm({ slug, buttonText, capture, products, deliver
             : <span className="co2-thumb co2-thumb-empty"><IconBag size={26} /></span>}
           <span className="co2-pinfo">
             <strong>{p.name}</strong>
-            {p.subtitle ? <small>{p.subtitle}</small> : null}
+            {stripRichText(p.subtitle) ? <small dangerouslySetInnerHTML={{ __html: richTextToHtml(p.subtitle) }} /> : null}
           </span>
           <span className="co2-price">
             <b>৳{unit}</b>

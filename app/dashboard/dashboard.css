@@ -975,6 +975,46 @@
 }
 .dash-shell .gallery-url-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .dash-shell .gallery-url-row input { flex: 1; min-width: 200px; }
+
+/* Phase 52: product form two-column (WooCommerce-style) */
+.dash-shell .pf-layout {
+  display: grid; gap: 18px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.dash-shell .pf-main, .dash-shell .pf-side { display: grid; gap: 0; min-width: 0; }
+.dash-shell .pf-side { position: sticky; top: 18px; }
+.dash-shell .pf-main-img {
+  width: 100%; aspect-ratio: 1 / 1; object-fit: cover;
+  border-radius: 10px; border: 1px solid var(--d-line); display: block;
+}
+.dash-shell .pf-img-empty {
+  width: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center;
+  border: 1.5px dashed var(--d-line); border-radius: 10px;
+  background: var(--d-bg-soft, #faf9ff); color: var(--d-muted);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 16px;
+}
+.dash-shell .pf-img-empty:hover { border-color: var(--d-accent); color: var(--d-accent); }
+.dash-shell .pf-img-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dash-shell .pf-gallery {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+.dash-shell .pf-thumb { display: grid; gap: 4px; }
+.dash-shell .pf-thumb img {
+  width: 100%; aspect-ratio: 1 / 1; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--d-line); display: block;
+}
+.dash-shell .pf-thumb-actions { display: flex; gap: 2px; }
+.dash-shell .pf-thumb-actions button {
+  flex: 1; padding: 3px 0; font-size: 12px; line-height: 1.4;
+  border: 1px solid var(--d-line); border-radius: 6px;
+  background: var(--d-card); color: var(--d-text); cursor: pointer;
+}
+.dash-shell .pf-thumb-actions button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 900px) {
+  .dash-shell .pf-layout { grid-template-columns: minmax(0, 1fr); }
+  .dash-shell .pf-side { position: static; }
+}
 .dash-shell .variant-editor-group,
 .dash-shell .variant-group {
   border: 1px solid var(--d-line); border-radius: 10px;
@@ -2609,43 +2649,19 @@
 .dash-shell .mfs-copy:hover{filter:brightness(1.08)}
 @media(max-width:560px){.dash-shell .mfs-cards{gap:8px}.dash-shell .mfs-card{padding:12px 4px}.dash-shell .mfs-number-value{font-size:19px}.dash-shell .mfs-copy{margin-left:0;width:100%}}
 
-/* Sidebar + add button (owner 2026-12-25): + sits in the submenu
-   row below Products/Pages (where the text link was), not beside
-   the main label. Main label click goes straight to the list. */
-.dash-shell .sb-add-btn {
-  flex: none; display: grid; place-items: center;
-  width: 32px; height: 32px; margin: 0;
-  border-radius: 50%; color: #fff;
-  background: var(--brand-grad);
-  box-shadow: 0 4px 14px rgba(124,58,237,.38), inset 0 1px 0 rgba(255,255,255,.35);
-  text-decoration: none;
-  transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease;
-}
-.dash-shell .sb-add-btn svg { transition: transform .25s ease; }
-.dash-shell .sb-sub-add:hover .sb-add-btn {
-  transform: translateY(-1px) scale(1.08);
-  box-shadow: 0 8px 22px rgba(192,38,211,.45), inset 0 1px 0 rgba(255,255,255,.4);
-}
-.dash-shell .sb-sub-add:hover .sb-add-btn svg { transform: rotate(90deg); }
-.dash-shell .sb-sub-add:active .sb-add-btn { transform: scale(.96); }
-.dash-shell .sb-sub-add:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 2px; }
-.dash-shell .sb-sub-add::before { display: none; }
-.dash-shell .sb-sub-add {
-  justify-content: center; padding: 8px 10px; margin-top: 2px; margin-bottom: 2px;
-  border: 1.5px dashed rgba(124,58,237,.35); border-radius: 14px;
-  background: linear-gradient(135deg, rgba(124,58,237,.05), rgba(192,38,211,.05));
-  transition: border-color .2s ease, background .2s ease;
-}
-.dash-shell .sb-sub-add:hover {
-  border-color: rgba(192,38,211,.55);
-  background: linear-gradient(135deg, rgba(124,58,237,.1), rgba(192,38,211,.1));
-}
-@media (prefers-reduced-motion: reduce) {
-  .dash-shell .sb-add-btn, .dash-shell .sb-add-btn svg { transition: none; }
-  .dash-shell .sb-sub-add:hover .sb-add-btn,
-  .dash-shell .sb-sub-add:hover .sb-add-btn svg { transform: none; }
-}
-.dash-shell.sb-collapsed .sb-add-btn { display: none; }
+/* Phase 51 — no pages/products submenu; professional main-screen
+   add button (white, quiet border, no gradient circle). */
+.dash-shell .main-add-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#241f3d;border:1.5px solid #ddd8ee;border-radius:12px;padding:10px 18px;font-size:15.5px;font-weight:700;line-height:1.4;text-decoration:none;box-shadow:0 2px 8px rgba(36,31,61,.07);transition:border-color .15s,background .15s,box-shadow .15s}
+.dash-shell .main-add-btn span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f1eefb;color:#5b4a9e;font-size:17px;font-weight:600;line-height:1}
+.dash-shell .main-add-btn:hover{background:#faf9fe;border-color:#b9aede;box-shadow:0 4px 14px rgba(36,31,61,.10)}
+.dash-shell .main-add-btn:focus-visible{outline:2px solid var(--brand-1);outline-offset:2px}
+.dash-shell .pages-empty{display:grid;justify-items:center;gap:16px;text-align:center;background:#fff;border:1.5px dashed #ddd6f3;border-radius:18px;padding:52px 24px;margin-top:6px}
+.dash-shell .pages-empty-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#f4f1fd;color:#6d5bb5}
+.dash-shell .pages-empty h2{margin:0;font-size:21px;color:#241f3d}
+.dash-shell .subscription-btn{display:inline-block;background:#241f3d;color:#fff;border-radius:12px;padding:12px 30px;font-size:16px;font-weight:700;text-decoration:none;box-shadow:0 8px 20px rgba(36,31,61,.22);transition:background .15s,transform .1s}
+.dash-shell .subscription-btn:hover{background:#352d57}
+.dash-shell .subscription-btn:focus-visible{outline:2px solid var(--brand-1);outline-offset:2px}
+@media(max-width:560px){.dash-shell .pages-empty{padding:40px 18px}.dash-shell .pages-empty h2{font-size:19px}.dash-shell .subscription-btn{width:100%}}
 
 /* Phase 47 — payment popup */
 .dash-shell .recharge-btn{padding:14px 34px;font-size:17px;border-radius:14px;margin:4px 0 18px}
@@ -2683,3 +2699,113 @@
 .dash-shell .pkg-prompt p{margin:0;opacity:.92;font-size:14px;line-height:1.6}
 .dash-shell .pkg-prompt .cta-btn{background:#fff;color:#7c3aed;white-space:nowrap;font-weight:800}
 @media(max-width:640px){.dash-shell .pkg-prompt{flex-direction:column;align-items:flex-start}}
+
+/* Phase 53/54: product slug row + minimal description editor */
+.dash-shell .pf-slug-row {
+  display: flex; align-items: center; gap: 4px; margin-top: 6px;
+  font-size: 13px; color: var(--d-muted); flex-wrap: wrap;
+}
+.dash-shell .pf-slug-label { font-weight: 600; color: var(--d-text); }
+.dash-shell .pf-slug-prefix { direction: ltr; }
+.dash-shell .pf-slug-input {
+  direction: ltr; text-align: left; flex: 0 1 260px; min-width: 160px;
+  padding: 5px 9px; font-size: 13px;
+}
+.dash-shell .pf-slug-taken { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: #b91c1c; }
+.dash-shell .pf-slug-sug { cursor: pointer; direction: ltr; border: 1px solid var(--d-line); background: var(--d-card); }
+.dash-shell .pf-slug-hint { display: block; margin-top: 4px; font-size: 12.5px; }
+.dash-shell .rte {
+  position: relative;
+  border: 1px solid var(--d-line); border-radius: 10px;
+  background: var(--d-card);
+}
+/* Phase 54: no permanent toolbar — small white pill floats above the
+   selected text only (bold, size -/+, colour). */
+.dash-shell .rte-pop {
+  position: absolute; z-index: 30; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px;
+  padding: 4px 6px; border-radius: 999px;
+  background: #fff; color: #111827;
+  border: 1px solid var(--d-line);
+  box-shadow: 0 6px 20px rgba(17,24,39,.16);
+  white-space: nowrap;
+}
+.dash-shell .rte-pop-btn {
+  min-width: 34px; height: 32px; padding: 0 7px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: #111827; font-size: 14px; line-height: 1; cursor: pointer;
+}
+.dash-shell .rte-pop-btn:hover { background: #f3f4f6; }
+.dash-shell .rte-pop-bold { font-weight: 800; }
+.dash-shell .rte-pop-sep { width: 1px; height: 18px; background: var(--d-line); margin: 0 2px; }
+.dash-shell .rte-pop-a { border-bottom: 3px solid #7c3aed; padding-bottom: 1px; font-weight: 700; }
+.dash-shell .rte-pop-colors { display: inline-flex; align-items: center; gap: 5px; padding-left: 6px; }
+.dash-shell .rte-pop-dot {
+  width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(0,0,0,.18); padding: 0;
+}
+.dash-shell .rte-pop-picker {
+  width: 24px; height: 24px; padding: 0; border: 1px solid var(--d-line);
+  border-radius: 50%; background: #fff; cursor: pointer;
+}
+.dash-shell .rte-body {
+  min-height: 120px; padding: 12px 14px; font-size: 15px; line-height: 1.7;
+  outline: none; overflow-wrap: anywhere;
+}
+.dash-shell .rte-tall .rte-body { min-height: 300px; }
+.dash-shell .rte-body:focus { box-shadow: inset 0 0 0 2px var(--d-accent); }
+.dash-shell .rte-body:empty::before {
+  content: attr(data-placeholder); color: var(--d-muted); pointer-events: none;
+}
+.dash-shell .rte-body h2 { font-size: 24px; margin: .5em 0 .3em; }
+.dash-shell .rte-body h3 { font-size: 20px; margin: .5em 0 .3em; }
+.dash-shell .rte-body h4 { font-size: 17px; margin: .5em 0 .3em; }
+.dash-shell .rte-body p, .dash-shell .rte-body div { margin: 0 0 .5em; }
+.dash-shell .rte-body ul, .dash-shell .rte-body ol { margin: 0 0 .5em; padding-left: 24px; }
+
+/* Phase 55: product Publish — sticky top bar + medium button.
+   Right column (image/gallery/category/brand) stays as Phase 52;
+   the old full-width save bar is gone. */
+.dash-shell .pf-publish-bar {
+  position: sticky; top: 12px; z-index: 40;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 18px;
+  background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid var(--d-line); border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(23, 23, 43, .08);
+}
+.dash-shell .pf-publish-hint {
+  margin-right: auto; font-size: 14.5px; font-weight: 600;
+  color: var(--d-muted);
+}
+.dash-shell .pf-publish-error {
+  font-size: 14px; font-weight: 600; color: var(--d-danger-text);
+}
+.dash-shell .pf-publish-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 10px 30px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--brand-grad); color: #fff;
+  font: inherit; font-size: 15.5px; font-weight: 700; line-height: 1.4;
+  box-shadow: 0 8px 20px rgba(124, 58, 237, .30);
+  transition: filter .15s, transform .1s, box-shadow .15s;
+}
+.dash-shell .pf-publish-btn:hover { filter: brightness(1.07); }
+@media (hover: hover) {
+  .dash-shell .pf-publish-btn:hover { transform: translateY(-1px); }
+}
+.dash-shell .pf-publish-btn:active { transform: scale(.99); }
+.dash-shell .pf-publish-btn:disabled { opacity: .6; cursor: default; transform: none; }
+.dash-shell .pf-publish-btn:focus-visible {
+  outline: 2px solid var(--d-accent); outline-offset: 2px;
+}
+.dash-shell .pf-publish-foot {
+  display: flex; justify-content: flex-end; margin-top: 18px;
+}
+@media (max-width: 640px) {
+  .dash-shell .pf-publish-bar { top: 8px; padding: 8px 10px; }
+  .dash-shell .pf-publish-hint { font-size: 13.5px; }
+  .dash-shell .pf-publish-btn { padding: 10px 24px; }
+}
+.dash-shell .pf-main .chip, .dash-shell .pf-side .chip { justify-self: start; }

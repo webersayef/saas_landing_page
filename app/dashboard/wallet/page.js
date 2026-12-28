@@ -142,9 +142,6 @@ export default function WalletPage() {
 
       <section className="settings-group" id="packages">
         <h2>আপনার প্যাকেজ</h2>
-        <p className="settings-note">
-          যেকোনো প্যাকেজ বেছে নিন — পেমেন্ট করলেই অটো যাচাই হয়ে প্যাকেজ চালু হয়ে যাবে।
-        </p>
         <PricingPackages packages={data.packages || []} loggedIn
           currentPackageId={data.plan?.packageId || ''}
           onSelect={(id) => openPopup(id)} />

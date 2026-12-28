@@ -3166,3 +3166,59 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - বিদ্যমান: paid subscription ও grandfather (2026-12-22-এর আগের, পেজসহ) অপরিবর্তিত; আগের ট্রায়াল ইউজারদের তৈরি পেজ বন্ধ করা হয়নি, তবে নতুন পেজ বানাতে প্যাকেজ লাগবে; প্রথম পেমেন্টে পুরনো trial paidThrough-এর উপর অতিরিক্ত দিন যোগ হয় না
 - টেস্ট 323/323, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - Push batch: lib/packages.js lib/store.js lib/subscription.js app/page.js app/dashboard/page.js app/dashboard/wallet/page.js app/dashboard/pages/new/page.js app/api/me/[resource]/route.js app/api/payments/piprapay/return/route.js tests/phase42.test.mjs tests/phase44.test.mjs tests/phase49.test.mjs CHANGED-FILES.md
+
+## Phase 49b
+- Removed instruction texts from plan prompt/banner and wallet package section; heading+button only.
+
+## Phase 50 — sidebar create row (2026-12-26, local, NO push)
+- Submenu + buttons restyled like PipraPay '+ Create New': plain white row, + icon left, visible label 'নতুন পেজ' / 'নতুন প্রোডাক্ট', divider above, light hover. Gradient pill/dashed box removed.
+- Tests 327/327, store.json md5 unchanged, no SQL.
+- Push batch (when owner says): components/DashboardNav.js app/dashboard/dashboard.css tests/phase46.test.mjs CHANGED-FILES.md
+
+## Phase 51 — sidebar/pages redesign (2026-12-27, local, NO push — noted batch)
+- ল্যান্ডিং পেজসমূহ + প্রোডাক্ট: ক্লিকে সরাসরি তালিকা, সাবমেনু সম্পূর্ণ নেই (সব/plus কোনোটাই নয়; Phase 50 create-row বাতিল)
+- মূল স্ক্রিনে প্রফেশনাল সাদা '+ নতুন পেজ' / '+ নতুন প্রোডাক্ট' বাটন (গ্রেডিয়েন্ট নয়)
+- সাবস্ক্রিপশন ছাড়া খালি পেজ তালিকা: 'আপনার এই মুহূর্তে কোনো ল্যান্ডিং পেজ নেই' + 'সাবস্ক্রিপশন কিনুন' বাটন → /dashboard/wallet#packages; plan থাকলে খালি অবস্থায় নতুন পেজ বাটন
+- /api/me/pages এখন plan-ও দেয়
+- টেস্ট 328/328 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase51-pages-desktop.png, phase51-pages-mobile.png (composite)
+- Push batch (মালিক বললে, noted batch-এর সাথে): components/DashboardNav.js app/dashboard/pages/page.js app/dashboard/products/page.js app/dashboard/dashboard.css 'app/api/me/[resource]/route.js' tests/phase46.test.mjs tests/phase21.test.mjs CHANGED-FILES.md
+
+## Phase 52 — product form two-column (2026-12-28, local, NO push — noted batch)
+- WooCommerce-style: বামে টাইটেল, সংক্ষিপ্ত বিবরণ (subtitle), বিস্তারিত বিবরণ, রেগুলার দাম, অফার/সেল দাম, স্টক/ক্রম/অবস্থা, ভ্যারিয়েশন; ডানে ছোট কলামে প্রোডাক্টের ছবি (images[0], বদলান/সরান), গ্যালারি ছবি (thumb, ★ মূল করুন, ←/→/✕, আপলোড/মিডিয়া/URL), ক্যাটাগরি, ব্র্যান্ড
+- ক্যাটাগরি/ব্র্যান্ড নতুন ফিল্ড সংরক্ষিত (ভবিষ্যৎ ই-কমার্সের জন্য): lib/products.js clean + publicProduct, lib/store.js row mapping
+- উপরে '+ Add New Product' বাটন (new + edit দুই পেজেই); মোবাইলে এক কলামে stack
+- টেস্ট 333/333 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত
+- ⚠️ SQL লাগবে push-এর আগে: supabase-phase52-product-category-brand.sql (category/brand কলাম); setup SQL-এও যোগ করা
+- প্রিভিউ: screenshots/phase52-product-form-desktop.png, phase52-product-form-mobile.png (composite)
+- Push batch (মালিক বললে, noted batch-এর সাথে): app/dashboard/products/ProductForm.js app/dashboard/products/new/page.js 'app/dashboard/products/[id]/edit/page.js' app/dashboard/dashboard.css lib/products.js lib/store.js supabase-saas-setup.sql supabase-phase52-product-category-brand.sql tests/phase52.test.mjs CHANGED-FILES.md
+
+## Phase 53 — product slug + rich text descriptions (2026-12-28, local, NO push — noted batch)
+- টাইটেলের নিচে WP-স্টাইল লিংক সারি: `লিংক: /product/[slug]` — ইংরেজি টাইটেল থেকে অটো, হাতে বদলানো যায় (বদলালে টাইটেল আর ওভাররাইট করে না); বাংলা টাইটেলে হাবিজাবি লিংক হয় না, ইংরেজিতে লিখতে বলে। লাইভ ইউনিক চেক (`/api/me/product-slug-check`, নিজের দোকানের মধ্যে) — খালি হলে ✓, নেওয়া থাকলে সাজেশন চিপ। সার্ভারেও ক্ল্যাশ রিজেক্ট; ফাঁকা স্লাগে টাইটেলের ইংরেজি অংশ থেকে অটো (শুধু বাংলা হলে `product`, দরকারে `-2`)। ডুপ্লিকেট কপি নিজের অটো স্লাগ পায়।
+- সংক্ষিপ্ত + বিস্তারিত বিবরণে রিচ টেক্সট এডিটর (components/RichTextEditor.js, কোনো নতুন ডিপেন্ডেন্সি নয়): হেডিং/সাধারণ, বোল্ড, ইটালিক, আন্ডারলাইন, কাটা দাগ, লেখার রঙ (সোয়াচ + কালার পিকার), হাইলাইট, অ্যালাইন, বুলেট/সংখ্যা তালিকা, লিংক, ফরম্যাট মোছা, Undo/Redo; পেস্ট প্লেইন টেক্সট। বক্স বড়: সংক্ষিপ্ত min-height 120px, বিস্তারিত 300px।
+- সার্ভারে স্যানিটাইজ (lib/rich-text.js): শুধু ফরম্যাটিং whitelist থাকে — script/onclick/javascript: লিংক কখনো সেভ হয় না। পুরনো প্লেইন বিবরণ আগের মতোই দেখায়। চেকআউট কার্ড + হিরো সাবটেক্সটে ফরম্যাটসহ, প্রোডাক্ট তালিকা/টেমপ্লেট হেডলাইনে প্লেইন টেক্সট।
+- টেস্ট 340/340 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত; লোকাল E2E: slug-check খালি/নেওয়া+সাজেশন, ক্ল্যাশ রিজেক্ট, বাংলা টাইটেলে `product`, ইংরেজিতে অটো স্লাগ, script ছেঁটে সেভ — সব যাচাই।
+- ⚠️ SQL লাগবে push-এর আগে: supabase-phase53-product-slug.sql (slug কলাম; Phase 52-এর SQL-এর সাথে একসাথে চালানো যাবে); setup SQL-এও যোগ করা।
+- প্রিভিউ: screenshots/phase53-product-slug-editor-desktop.png, phase53-product-slug-editor-mobile.png (composite)
+- Push batch (মালিক বললে, noted batch-এর সাথে): app/dashboard/products/ProductForm.js app/dashboard/products/page.js app/dashboard/dashboard.css components/RichTextEditor.js components/OrderForm.js components/SectionRenderer.js lib/products.js lib/rich-text.js lib/store.js lib/templates.js 'app/api/me/[resource]/route.js' supabase-saas-setup.sql supabase-phase53-product-slug.sql tests/phase53.test.mjs CHANGED-FILES.md
+
+## Phase 54 — মিনিমাল ডেসক্রিপশন এডিটর (2026-12-28, লোকাল, push হয়নি — noted batch)
+- মালিকের সংশোধন: রঙিন স্থায়ী টুলবার সম্পূর্ণ বাদ। সংক্ষিপ্ত + বিস্তারিত বিবরণ এখন শুধু পরিষ্কার বড় বক্স; লেখা সিলেক্ট করলেই সিলেকশনের উপরে ছোট সাদা ফ্লোটিং পিল আসে — শুধু **B** (বোল্ড), **A− / A+** (সাইজ কম/বেশি, 12–32px), **A** (রঙ; চাপলে ৬টা ছোট রঙের ডট + নিজের পছন্দের পিকার খোলে)। সিলেকশন ছাড়লেই পিল লুকিয়ে যায়।
+- হেডিং/ইটালিক/আন্ডারলাইন/হাইলাইট/অ্যালাইন/তালিকা/লিংক টুলবার সরানো; আগের সেভ করা ফরম্যাট আগের মতোই দেখায় (স্যানিটাইজার whitelist অপরিবর্তিত, শুধু font-size 10–40px এখন থাকে যাতে সাইজ সেভ হয়)।
+- টেস্ট ৩৪৩/৩৪৩ সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না (Phase 52/53-এর SQL আগের মতোই বাকি)।
+- প্রিভিউ: screenshots/phase54-minimal-editor-desktop.png, phase54-minimal-editor-mobile.png (composite — উপরে পরিষ্কার বক্স, নিচে সিলেক্ট অবস্থায় পিল)
+- Push batch (মালিক বললে, noted batch-এর সাথে): components/RichTextEditor.js app/dashboard/dashboard.css lib/rich-text.js tests/phase53.test.mjs tests/phase54.test.mjs CHANGED-FILES.md
+
+## Phase 55 — প্রোডাক্ট Publish বাটন + পুরো ফর্ম প্রিভিউ (2026-12-28, লোকাল, push হয়নি — noted batch)
+- মালিকের সংশোধন: Phase 54 প্রিভিউতে ডান কলাম দেখা যায়নি (প্রিভিউ কাটা ছিল; কোডে ছবি/গ্যালারি/ক্যাটাগরি/ব্র্যান্ড আগের মতোই আছে) আর Publish বাটন কোথায় বোঝা যাচ্ছিল না
+- ফর্মের উপরে sticky Publish বার (সাদা, হালকা blur/shadow): বামে ছোট নির্দেশনা, ডানে মাঝারি গ্রেডিয়েন্ট **Publish করুন** বাটন (44px, padding 10×30 — খুব বড়ও নয়, ছোটও নয়); স্ক্রল করলেও উপরে আটকে থাকে। এডিটে **Update করুন**
+- ফর্মের শেষেও একই মাঝারি বাটন ডানদিকে; আগের পুরো-চওড়া সেভ বার বাদ। এরর এখন sticky বারেই দেখায়
+- চিপ (লিংক খালি/ছাড় %) আর পুরো চওড়া হয় না — ছোট পিল আকারে থাকে
+- টেস্ট ৩৪৫/৩৪৫ সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, নতুন SQL লাগবে না (Phase 52/53-এর SQL আগের মতোই বাকি)
+- প্রিভিউ (পুরো ফর্ম, আসল dashboard.css দিয়ে): screenshots/phase55-product-publish-desktop.png, phase55-product-publish-mobile.png
+- Push batch (মালিক বললে, noted batch-এর সাথে): app/dashboard/products/ProductForm.js app/dashboard/dashboard.css tests/phase55.test.mjs CHANGED-FILES.md
+
+## Phase 56 — SQL ছাড়াই লাইভ নিরাপদ (2026-12-28)
+- Supabase লগইন আটকে থাকায় category/brand/slug কলাম লাইভ DB-তে এখনো নেই; তবু noted batch লাইভ যাচ্ছে
+- `lib/store.js`: প্রোডাক্ট সেভে ওই কলাম না থাকলে (PGRST204/42703) অটো রিট্রাই কলাম ছাড়া, slug/category/brand variants JSON-এর reserved `__fb_meta` এন্ট্রিতে সংরক্ষিত; পড়ার সময় বের করে আনা হয়, variants-এ দেখায় না। কলাম পরে যোগ হলে কলামই প্রাধান্য পাবে, SQL তখনও চালানো যাবে (supabase-phase52/53)
+- টেস্ট 347/347 সবুজ (tests/phase56.test.mjs — কলাম-ছাড়া fake PostgREST), store.json অপরিবর্তিত

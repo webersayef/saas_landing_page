@@ -273,3 +273,6 @@ alter table saas_orders add column if not exists purchase_error text;
 -- CompletePayment twin). Idempotent; run before Phase 22+23 push.
 alter table saas_orders add column if not exists tiktok_purchase_sent_at timestamptz;
 alter table saas_orders add column if not exists tiktok_purchase_error text;
+alter table saas_products add column if not exists category text not null default '';
+alter table saas_products add column if not exists brand text not null default '';
+alter table saas_products add column if not exists slug text not null default ''; -- Phase 53: English product link name, unique per shop (app-enforced)

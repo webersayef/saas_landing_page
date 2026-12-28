@@ -23,3 +23,10 @@ test('no paid package: page create blocked with plan prompt',()=>{
   assert.doesNotMatch(read('lib/packages.js'),/source.*trial|'trial'/);
   assert.doesNotMatch(read('lib/store.js'),/30 \* 86400000.*paidThrough|paidThrough: new Date\(Date\.now\(\) \+ 30/);
 });
+
+test('plan prompt has no instruction text', () => {
+  for (const f of ['app/dashboard/page.js','app/dashboard/pages/new/page.js','app/dashboard/wallet/page.js']) {
+    const s = fs.readFileSync(f,'utf8');
+    assert.doesNotMatch(s, /পেমেন্ট করলেই অটো|আগে একটি প্যাকেজ নিতে হবে/);
+  }
+});

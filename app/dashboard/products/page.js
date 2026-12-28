@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { discountPercent } from '@/lib/products';
+import { stripRichText } from '@/lib/rich-text';
 import { SkeletonList, BusyText } from '@/components/Skeleton';
 
 async function api(path, opts) {
@@ -80,7 +81,7 @@ export default function ProductsPage() {
 
   /* ── Duplicate ── */
   async function duplicate(p) {
-    const { id, userId, createdAt, ...copy } = p;
+    const { id, userId, createdAt, slug, ...copy } = p; // Phase 53: copy gets its own auto slug
     setBusyId(p.id);
     const data = await api('/api/me/products', {
       method: 'POST',
@@ -120,14 +121,14 @@ export default function ProductsPage() {
 
   const q = query.trim().toLowerCase();
   const visible = q
-    ? products.filter((p) => `${p.name || ''} ${p.subtitle || ''}`.toLowerCase().includes(q))
+    ? products.filter((p) => `${p.name || ''} ${stripRichText(p.subtitle)}`.toLowerCase().includes(q))
     : products;
 
   return (
     <>
       <div className="page-head">
         <h1 className="page-title">প্রোডাক্ট</h1>
-        <Link className="cta-btn add-btn" href="/dashboard/products/new">＋ নতুন প্রোডাক্ট</Link>
+        <Link className="main-add-btn" href="/dashboard/products/new"><span aria-hidden="true">+</span> নতুন প্রোডাক্ট</Link>
       </div>
 
       <div className="admin-stats">
@@ -188,7 +189,7 @@ export default function ProductsPage() {
                             : <span className="prod-thumb" aria-hidden="true" />}
                           <div>
                             <b>{p.name}</b>
-                            {p.subtitle && <div className="muted">{p.subtitle}</div>}
+                            {stripRichText(p.subtitle) && <div className="muted">{stripRichText(p.subtitle)}</div>}
                             {(hasVariants || hasGallery) && (
                               <div className="muted">
                                 {hasVariants && <>{p.variants.length}টি ভ্যারিয়েশন গ্রুপ</>}

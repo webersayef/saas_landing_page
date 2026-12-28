@@ -10,7 +10,7 @@ import {
   listIncompleteLeadsByUser, updateIncompleteLeadForUser, deleteIncompleteLeadForUser,
 } from '@/lib/store';
 import { getIncompleteSettings, effectiveWhatsappTemplate } from '@/lib/incomplete';
-import { cleanProductInput } from '@/lib/products';
+import { cleanProductInput, productSlugify, uniqueProductSlug, productSlugTaken } from '@/lib/products';
 import { cleanDeliveryInput } from '@/lib/checkout';
 import { buildSections, templateDesignDefaults, uniqueSlug, slugify } from '@/lib/templates';
 import { RESERVED_SUBDOMAINS } from '@/lib/subdomain';
@@ -89,7 +89,7 @@ async function getHandler(req, { params }) {
       recentOrders: orders.slice(0, 5),
     });
   }
-  if (resource === 'pages') return J({ pages: await listPagesByUser(user.id) });
+  if (resource === 'pages') return J({ pages: await listPagesByUser(user.id), plan: (await planStateFor(user)).plan });
   if (resource === 'products') return J({ products: await listProductsByUser(user.id) });
   if (resource === 'orders') return J({ orders: await listOrdersByUser(user.id) });
   if (resource === 'incomplete') {
@@ -132,6 +132,24 @@ async function getHandler(req, { params }) {
     );
     return J(result);
   }
+  if (resource === 'product-slug-check') {
+    // Phase 53: live product-link availability while typing —
+    // unique within the seller's own shop, suggestions when taken.
+    const url = new URL(req.url);
+    const slug = productSlugify(url.searchParams.get('slug') || '');
+    const excludeId = url.searchParams.get('excludeId') || null;
+    if (!slug) return J({ slug: '', available: false, reason: 'empty', suggestions: [] });
+    const mine = await listProductsByUser(user.id);
+    if (!productSlugTaken(mine, slug, excludeId)) {
+      return J({ slug, available: true, reason: 'ok', suggestions: [] });
+    }
+    const suggestions = [];
+    for (let i = 2; suggestions.length < 3 && i < 50; i++) {
+      const cand = `${slug}-${i}`;
+      if (!productSlugTaken(mine, cand, excludeId)) suggestions.push(cand);
+    }
+    return J({ slug, available: false, reason: 'taken', suggestions });
+  }
   if (resource === 'my-templates') {
     return J({ templates: listMyTemplates(user).map(publicMyTemplate) });
   }
@@ -156,7 +174,7 @@ async function postHandler(req, { params }) {
         return J({
           error: plan
             ? `আপনার প্যাকেজে সর্বোচ্চ ${String(plan.pages).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}টা পেজ রাখা যাবে — নতুন পেজ বানাতে প্যাকেজ আপগ্রেড করুন।`
-            : 'আপনার প্লান বেছে নিন — ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে।',
+            : 'আপনার প্লান বেছে নিন।',
           code: plan ? 'PAGE_LIMIT' : 'NO_PLAN', upgradeUrl: '/dashboard/wallet#packages',
           plan, pageCount: existing.length,
         }, { status: 403 });
@@ -242,6 +260,14 @@ async function postHandler(req, { params }) {
     // (gallery/variants/stock caps, integer taka) before the store.
     const v = cleanProductInput(body);
     if (!v.ok) return err(v.error);
+    // Phase 53 slug: typed slug must be free in this shop; blank
+    // auto-derives from the title's Latin words ('product' when the
+    // title is Bangla-only) and is suffixed until free.
+    const mine = await listProductsByUser(user.id);
+    if (v.product.slug && productSlugTaken(mine, v.product.slug)) {
+      return err(`"${v.product.slug}" লিংকটা আপনার আরেকটা প্রোডাক্টে ব্যবহার হয়েছে — অন্য লিংক দিন, যেমন: ${uniqueProductSlug(mine, v.product.slug)}`);
+    }
+    if (!v.product.slug) v.product.slug = uniqueProductSlug(mine, v.product.name);
     return J({ product: await createProduct({ userId: user.id, ...v.product }) });
   }
   if (resource === 'marketing-test') {
@@ -337,6 +363,17 @@ async function patchHandler(req, { params }) {
   if (resource === 'products') {
     const v = cleanProductInput(body, { partial: true });
     if (!v.ok) return err(v.error);
+    // Phase 53 slug on edit: blank keeps the existing link (never
+    // wipes it); a changed slug must be free in this shop.
+    if (v.product.slug !== undefined) {
+      if (!v.product.slug) delete v.product.slug;
+      else {
+        const mine = await listProductsByUser(user.id);
+        if (productSlugTaken(mine, v.product.slug, body.id)) {
+          return err(`"${v.product.slug}" লিংকটা আপনার আরেকটা প্রোডাক্টে ব্যবহার হয়েছে — অন্য লিংক দিন, যেমন: ${uniqueProductSlug(mine, v.product.slug, body.id)}`);
+        }
+      }
+    }
     const product = await updateProductForUser(body.id, user.id, v.product);
     return product ? J({ product }) : err('প্রোডাক্ট পাওয়া যায়নি।', 404);
   }

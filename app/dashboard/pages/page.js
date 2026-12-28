@@ -31,6 +31,7 @@ function attachedCount(p) {
 
 export default function PagesPage() {
   const [pages, setPages] = useState([]);
+  const [plan, setPlan] = useState(undefined); // undefined=loading, null=no subscription
   const [loaded, setLoaded] = useState(false);
   const [errMsg, setErrMsg] = useState('');
   // Inline per-row feedback: { [pageId]: { ok: bool, text } }
@@ -40,7 +41,7 @@ export default function PagesPage() {
   async function load() {
     const p = await api('/api/me/pages');
     if (p.error) setErrMsg(p.error);
-    else setPages(p.pages || []);
+    else { setPages(p.pages || []); setPlan(p.plan || null); }
     setLoaded(true);
   }
   useEffect(() => { load(); }, []);
@@ -128,17 +129,24 @@ export default function PagesPage() {
   }
 
   const emptyState = loaded && pages.length === 0 && !errMsg && (
-    <p className="admin-empty">
-      এখনো কোনো পেজ তৈরি হয়নি।{' '}
-      <Link href="/dashboard/pages/new">প্রথম পেজটি তৈরি করুন</Link>
-    </p>
+    <section className="pages-empty" aria-label="ল্যান্ডিং পেজ নেই">
+      <span className="pages-empty-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>
+      </span>
+      <h2>আপনার এই মুহূর্তে কোনো ল্যান্ডিং পেজ নেই</h2>
+      {plan ? (
+        <Link className="main-add-btn" href="/dashboard/pages/new"><span aria-hidden="true">+</span> নতুন পেজ</Link>
+      ) : (
+        <Link className="subscription-btn" href="/dashboard/wallet#packages">সাবস্ক্রিপশন কিনুন</Link>
+      )}
+    </section>
   );
 
   return (
     <>
       <div className="page-head">
         <h1 className="page-title">আমার ল্যান্ডিং পেজ</h1>
-        <Link className="cta-btn add-btn" href="/dashboard/pages/new">＋ নতুন পেজ</Link>
+        {plan && <Link className="main-add-btn" href="/dashboard/pages/new"><span aria-hidden="true">+</span> নতুন পেজ</Link>}
       </div>
 
       {errMsg && <p className="form-error">{errMsg}</p>}

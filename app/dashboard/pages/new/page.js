@@ -174,7 +174,6 @@ export default function NewPagePage() {
       <section className="pkg-prompt" role="alert">
         <div>
           <h2>আপনার প্লান বেছে নিন</h2>
-          <p>ল্যান্ডিং পেজ তৈরি করতে আগে একটি প্যাকেজ নিতে হবে। প্যাকেজ বেছে পেমেন্ট করলেই ড্যাশবোর্ডের সব সুবিধা চালু হয়ে যাবে।</p>
         </div>
         <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
       </section>

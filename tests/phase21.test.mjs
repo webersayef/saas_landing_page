@@ -97,9 +97,11 @@ test('page list actions + settings screen (Phase 29 restructure)', () => {
   const editor = read('app/dashboard/pages/[id]/edit/page.js');
   assert.ok(!editor.includes('DomainCard'), 'editor has no domain card');
   assert.ok(editor.includes("from '@/components/PageDesignCard'"), 'editor keeps design card');
-  // Sidebar submenu: all pages + new page only.
+  // Phase 51: no pages submenu — nav goes straight to the list,
+  // new-page button lives on the main screen.
   const nav = read('components/DashboardNav.js');
-  assert.ok(nav.includes('/dashboard/pages/new'), 'nav new page link');
+  assert.ok(!nav.includes('/dashboard/pages/new'), 'no nav new page link');
+  assert.ok(page.includes('/dashboard/pages/new'), 'main screen new page button');
   assert.ok(!nav.includes('/dashboard/pages?tab=domain'), 'nav domain tab gone');
 });
 

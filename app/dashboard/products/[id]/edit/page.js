@@ -49,6 +49,7 @@ export default function EditProductPage({ params }) {
     <>
       <div className="page-head">
         <h1 className="page-title">প্রোডাক্ট এডিট করুন</h1>
+        <Link className="dash-btn alt" href="/dashboard/products/new">+ Add New Product</Link>
         <Link className="dash-btn alt" href="/dashboard/products">← প্রোডাক্ট তালিকা</Link>
       </div>
       <ProductForm initial={product} />
