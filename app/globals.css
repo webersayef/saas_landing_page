@@ -365,8 +365,11 @@ input:focus, select:focus, textarea:focus {
 @media (max-width:720px) { .mkt-footer-grid { grid-template-columns:1fr 1fr; } }
 
 /* scroll reveal (only when JS adds .fx-on) */
-.mkt.fx-on .reveal { opacity:0; transform:translateY(26px); transition:opacity .7s ease, transform .7s ease; }
-.mkt.fx-on .reveal.in { opacity:1; transform:none; }
+/* failsafe animation: even if the observer never fires (full-page
+   capture, fast jump), content can never stay blank (2026-12-28) */
+.mkt.fx-on .reveal { opacity:0; transform:translateY(26px); transition:opacity .7s ease, transform .7s ease; animation:revealFailsafe .7s ease 2.8s forwards; }
+.mkt.fx-on .reveal.in { opacity:1; transform:none; animation:none; }
+@keyframes revealFailsafe { to { opacity:1; transform:none; } }
 
 /* reduced motion: demos rest in their final readable state */
 @media (prefers-reduced-motion:reduce) {

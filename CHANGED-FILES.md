@@ -3232,3 +3232,10 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - টেস্ট 350/350 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - প্রিভিউ: screenshots/phase57-home-desktop.png, phase57-home-mobile.png (ডার্ক+লাইট composite)
 - Push batch (মালিকের OK-র পর): app/page.js app/globals.css components/HomePage.js components/PricingPackages.js lib/home-i18n.js tests/phase37.test.mjs tests/phase38.test.mjs tests/phase39.test.mjs tests/phase42.test.mjs tests/phase43.test.mjs tests/phase49.test.mjs tests/phase57.test.mjs CHANGED-FILES.md
+
+## Phase 58 — হোমপেজ ফাঁকা গ্যাপ ফিক্স (2026-12-28, লাইভ)
+- মালিকের স্ক্রিনশট: মার্কির পর তিনটা বড় ফিচার সারি (show-row) অদৃশ্য, বিশাল ফাঁকা — scroll-reveal (opacity:0) observer না জ্বলায় আটকে ছিল
+- HomeFx: threshold 0.12→0, rootMargin নিচে +12%, scroll/resize sweep + 600/1800ms timed sweep (ভিউপোর্টে/উপরে যা আছে সব দেখাবে)
+- CSS failsafe: revealFailsafe animation 2.8s পর নিজে থেকে opacity:1 — observer ব্যর্থ হলেও কনটেন্ট কখনো ফাঁকা থাকবে না
+- টেস্ট 351/351 সবুজ, store.json অপরিবর্তিত, SQL লাগবে না
+- Push batch: components/HomeFx.js app/globals.css tests/phase58.test.mjs CHANGED-FILES.md
