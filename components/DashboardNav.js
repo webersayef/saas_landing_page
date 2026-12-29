@@ -2,7 +2,7 @@
 
 // Tenant dashboard sidebar (Phase 17) — implemented from the
 // owner's own supplied code (reference/owner-sidebar-light.html):
-// light theme, purple→magenta brand gradient, 264px expanded ↔
+// light theme, neon lime brand gradient, 264px expanded ↔
 // 76px collapsed icon rail with the circular edge collapse button,
 // section labels, accordion submenus (tree line + dots + staggered
 // item animation), gradient active indicator, soft/solid badges
@@ -69,6 +69,21 @@ export default function DashboardNav({
   const [openKey, setOpenKey] = useState(null);
   const [tip, setTip] = useState(null);
   const [theme, setTheme] = useState(() => cleanDashboardTheme(initialTheme));
+  // Phase 72: two dashboard designs for owner comparison.
+  // Default 'old' (old layout recoloured to lime) goes live first;
+  // ?design=new switches to the new white design (persisted),
+  // ?design=old switches back. Delete the loser after final pick.
+  const [design, setDesign] = useState('old');
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('design');
+      const saved = q === 'new' || q === 'old' ? q : localStorage.getItem('dash-design');
+      if (saved === 'new' || saved === 'old') {
+        setDesign(saved);
+        localStorage.setItem('dash-design', saved);
+      }
+    } catch { /* ignore */ }
+  }, []);
   const scrollRef = useRef(null);
 
   const sections = useMemo(() => [
@@ -373,7 +388,7 @@ export default function DashboardNav({
   const waDigits = String(supportWhatsApp || '').replace(/\D/g, '');
 
   return (
-    <div className={`dash-shell dash-theme-${theme}${collapsed ? ' sb-collapsed' : ''}${isEditor ? ' dash-editor-shell' : ''}`} data-dashboard-theme={theme}>
+    <div className={`dash-shell design-${design} dash-theme-${theme}${collapsed ? ' sb-collapsed' : ''}${isEditor ? ' dash-editor-shell' : ''}`} data-dashboard-theme={theme}>
       <div
         className="sb-overlay"
         aria-hidden="true"

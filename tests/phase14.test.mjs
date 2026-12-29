@@ -42,7 +42,7 @@ test('dashboard CSS is fully scoped under .dash-shell', () => {
   // Phase 17 superseded the demo shell with the owner's own light
   // sidebar (+ dark token swap); scoping is still pinned here.
   for (const needle of ['--sb-w: 264px', '--sb-w-collapsed: 76px',
-    '--sb-bg: #ffffff', '--page-bg: #f7f7fc', '.sb-sub-list',
+    '--sb-bg: #ffffff', '--page-bg: #f7f8f5', '.sb-sub-list',
     '@media (max-width: 900px)']) {
     assert.ok(css.includes(needle), `dashboard.css missing ${needle}`);
   }

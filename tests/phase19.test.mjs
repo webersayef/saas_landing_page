@@ -22,8 +22,8 @@ test('dark theme scopes to sidebar tokens only; content tokens fixed light', () 
   const css = read('app/dashboard/dashboard.css');
   const dark = darkBlock(css);
   // Owner dark sidebar tokens still exact.
-  for (const needle of ['--sb-bg: #0e1120', '--sb-text: #b4b7cf',
-    '--sb-text-strong: #ffffff', '--accent: #a78bfa', '--dot: #3a3e5c']) {
+  for (const needle of ['--sb-bg: #07130a', '--sb-text: #c9d4c0',
+    '--sb-text-strong: #ffffff', '--accent: #a2f602', '--dot: #3d5231']) {
     assert.ok(dark.includes(needle), `dark block missing ${needle}`);
   }
   // Nothing content-facing may swap in dark.
@@ -31,9 +31,9 @@ test('dark theme scopes to sidebar tokens only; content tokens fixed light', () 
     assert.ok(!dark.includes(banned), `dark block must not touch ${banned}`);
   }
   // Content tokens are fixed light values, not derived from sidebar tokens.
-  for (const needle of ['--d-accent: #7c3aed', '--d-ink: #17172b',
-    '--d-text: #3f3f5a', '--d-muted: #6b6b86', '--d-line: #eeeef6',
-    '--d-bg: #f7f7fc', '--d-card: #ffffff', 'color-scheme: light']) {
+  for (const needle of ['--d-accent: #3f8f00', '--d-ink: #101408',
+    '--d-text: #3d4438', '--d-muted: #6d7466', '--d-line: #eef0ea',
+    '--d-bg: #f7f8f5', '--d-card: #ffffff', 'color-scheme: light']) {
     assert.ok(css.includes(needle), `dashboard.css missing ${needle}`);
   }
   for (const banned of ['--d-accent: var(', '--d-ink: var(', '--d-muted: var(',

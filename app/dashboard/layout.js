@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 // Tenant dashboard shell (Phase 17): the owner's own light sidebar
 // (reference/owner-sidebar-light.html) implemented in
 // components/DashboardNav.js — white 264px sidebar collapsing to a
-// 76px icon rail, purple→magenta brand gradient, accordion
+// 76px icon rail, neon lime brand gradient, accordion
 // submenus, badges, tooltips and his mobile overlay behaviour,
 // scoped under .dash-shell. SaaS pieces stay reachable in the
 // sidebar footer: shop name/email, wallet balance/monthly cost,

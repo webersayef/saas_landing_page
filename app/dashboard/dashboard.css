@@ -20,46 +20,46 @@
   --sb-w: 264px;
   --sb-w-collapsed: 76px;
   --sb-bg: #ffffff;
-  --sb-border: #eeeef6;
-  --sb-text: #3f3f5a;
-  --sb-text-strong: #17172b;
-  --sb-muted: #6b6b86;
-  --sb-label: #a0a0b8;
-  --brand-1: #7c3aed;
-  --brand-2: #c026d3;
-  --brand-grad: linear-gradient(135deg, var(--brand-1), var(--brand-2));
-  --accent: #7c3aed;
-  --accent-text: #6d28d9;
-  --accent-soft: rgba(124, 58, 237, .10);
-  --hover-bg: linear-gradient(90deg, rgba(124,58,237,.08), rgba(192,38,211,.035));
-  --active-bg: linear-gradient(90deg, rgba(124,58,237,.14), rgba(192,38,211,.06));
-  --tree-line: #e8e4f4;
-  --dot: #d4d0e6;
+  --sb-border: #eef0ea;
+  --sb-text: #3d4438;
+  --sb-text-strong: #101408;
+  --sb-muted: #6d7466;
+  --sb-label: #9aa392;
+  --brand-1: #a2f602;
+  --brand-2: #4caf00;
+  --brand-grad: linear-gradient(120deg, #c6ff4d, #a2f602 45%, #4caf00);
+  --accent: #3f8f00;
+  --accent-text: #2f6d00;
+  --accent-soft: rgba(162, 246, 2, .16);
+  --hover-bg: #f7f8f4;
+  --active-bg: #ffffff;
+  --tree-line: #e6ecdd;
+  --dot: #ccd6bf;
   --radius: 10px;
   --ease: cubic-bezier(.4, 0, .2, 1);
-  --page-bg: #f7f7fc;
-  --sb-logo-shadow: 0 4px 12px rgba(124,58,237,.30);
-  --sb-collapse-shadow: 0 2px 8px rgba(60, 40, 120, .08);
-  --sb-scrollbar: #e4e1f0;
-  --sb-tip-bg: #26233a;
-  --sb-tip-shadow: 0 6px 18px rgba(40, 20, 90, .25);
-  --sb-mobile-shadow: 0 10px 40px rgba(60, 40, 120, .18);
-  --sb-overlay-bg: rgba(23, 23, 43, .30);
-  --sb-active-dot-shadow: 0 0 0 4px rgba(124,58,237,.16);
+  --page-bg: #f7f8f5;
+  --sb-logo-shadow: 0 6px 16px -6px rgba(101,214,0,.65);
+  --sb-collapse-shadow: 0 4px 14px rgba(16,20,8,.10);
+  --sb-scrollbar: #e2e8da;
+  --sb-tip-bg: #101408;
+  --sb-tip-shadow: 0 6px 18px rgba(16,20,8,.25);
+  --sb-mobile-shadow: 0 10px 40px rgba(16,20,8,.18);
+  --sb-overlay-bg: rgba(16,20,8,.30);
+  --sb-active-dot-shadow: 0 0 0 4px rgba(162,246,2,.25);
 
   /* content tokens — FIXED light values (Phase 19). Never derive
      these from the sidebar/accent tokens: those swap with the menu
      theme and the content area must stay white either way. */
-  --d-accent: #7c3aed;
-  --d-accent-dark: #6d28d9;
-  --d-ink: #17172b;
-  --d-text: #3f3f5a;
-  --d-muted: #6b6b86;
-  --d-line: #eeeef6;
-  --d-line-soft: #f0f0f7;
-  --d-bg-soft: rgba(124, 58, 237, .08);
-  --d-bg: #f7f7fc;
-  --d-dot: #d4d0e6;
+  --d-accent: #3f8f00;
+  --d-accent-dark: #2f6d00;
+  --d-ink: #101408;
+  --d-text: #3d4438;
+  --d-muted: #6d7466;
+  --d-line: #eef0ea;
+  --d-line-soft: #f1f3ec;
+  --d-bg-soft: rgba(162,246,2,.12);
+  --d-bg: #f7f8f5;
+  --d-dot: #ccd6bf;
   --d-card: #ffffff;
   --d-input-bg: #ffffff;
   --d-soft: #f8fafc;
@@ -87,27 +87,27 @@
    no color-scheme:dark, so content, form controls and skeleton
    stay light. */
 .dash-shell.dash-theme-dark {
-  --sb-bg: #0e1120;
+  --sb-bg: #07130a;
   --sb-border: rgba(255, 255, 255, .07);
-  --sb-text: #b4b7cf;
+  --sb-text: #c9d4c0;
   --sb-text-strong: #ffffff;
-  --sb-muted: #8a8ea8;
-  --sb-label: #5f6382;
-  --accent: #a78bfa;
-  --accent-text: #c4b5fd;
-  --accent-soft: rgba(167, 139, 250, .14);
-  --hover-bg: linear-gradient(90deg, rgba(139,92,246,.14), rgba(217,70,239,.05));
-  --active-bg: linear-gradient(90deg, rgba(139,92,246,.26), rgba(217,70,239,.09));
+  --sb-muted: #93a189;
+  --sb-label: #67755e;
+  --accent: #a2f602;
+  --accent-text: #071300;
+  --accent-soft: rgba(162, 246, 2, .14);
+  --hover-bg: rgba(255,255,255,.06);
+  --active-bg: #a2f602;
   --tree-line: rgba(255, 255, 255, .09);
-  --dot: #3a3e5c;
-  --sb-logo-shadow: 0 4px 14px rgba(124,58,237,.45);
+  --dot: #3d5231;
+  --sb-logo-shadow: 0 4px 14px rgba(90,150,0,.45);
   --sb-collapse-shadow: 0 2px 8px rgba(0,0,0,.45);
-  --sb-scrollbar: rgba(255,255,255,.14);
-  --sb-tip-bg: #2a2e4a;
+  --sb-scrollbar: rgba(255,255,255,.16);
+  --sb-tip-bg: #101408;
   --sb-tip-shadow: 0 6px 18px rgba(0,0,0,.5);
   --sb-mobile-shadow: 0 10px 40px rgba(0,0,0,.55);
   --sb-overlay-bg: rgba(0,0,0,.55);
-  --sb-active-dot-shadow: 0 0 0 4px rgba(167,139,250,.22);
+  --sb-active-dot-shadow: 0 0 0 4px rgba(162,246,2,.22);
 }
 .dash-shell a { color: var(--d-accent); }
 .dash-shell .muted { color: var(--d-muted); }
@@ -151,8 +151,8 @@
   z-index: 2;
 }
 .dash-shell .sb-collapse:hover {
-  color: var(--accent); border-color: rgba(124,58,237,.35);
-  box-shadow: 0 2px 10px rgba(124,58,237,.18);
+  color: var(--accent); border-color: rgba(90,150,0,.35);
+  box-shadow: 0 2px 10px rgba(90,150,0,.18);
 }
 .dash-shell .sb-collapse:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 2px; }
 .dash-shell .sb-collapse svg {
@@ -406,10 +406,10 @@
 .dash-shell .theme-option-dark .theme-swatch {
   background: linear-gradient(90deg, #0e1120 0 38%, #f7f7fc 38% 100%);
 }
-.dash-shell .theme-option:hover { border-color: rgba(124,58,237,.45); }
+.dash-shell .theme-option:hover { border-color: rgba(90,150,0,.45); }
 .dash-shell .theme-option.active {
   border-color: var(--brand-1); color: var(--d-accent-dark);
-  box-shadow: 0 8px 22px rgba(124,58,237,.18);
+  box-shadow: 0 8px 22px rgba(90,150,0,.18);
 }
 
 /* ---------- buttons (demo trio + legacy .btn remapped) ---------- */
@@ -420,7 +420,7 @@
   color: #fff; border: 0; text-decoration: none; text-align: center;
   font-weight: 700; font-size: 15.5px; line-height: 1.45;
   padding: 11px 26px; border-radius: 999px;
-  box-shadow: 0 8px 20px rgba(124,58,237,.30);
+  box-shadow: 0 8px 20px rgba(90,150,0,.30);
   transition: filter .15s, transform .1s;
 }
 .dash-shell .cta-btn:hover,
@@ -546,7 +546,7 @@
 .dash-shell .dash-main textarea:focus,
 .dash-shell .dash-main select:focus {
   border-color: var(--d-accent); outline: none;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, .15);
+  box-shadow: 0 0 0 3px rgba(90, 150, 0, .15);
 }
 .dash-shell .dash-main input::placeholder,
 .dash-shell .dash-main textarea::placeholder { color: #a0a0b8; }
@@ -598,7 +598,7 @@
 .dash-shell .admin-stat {
   background: var(--d-card); border: 1.5px solid var(--d-line); border-radius: 16px;
   padding: 13px 20px 11px; min-width: 128px;
-  box-shadow: 0 3px 10px rgba(124,58,237,.06);
+  box-shadow: 0 3px 10px rgba(90,150,0,.06);
   display: flex; flex-direction: column;
 }
 .dash-shell .admin-stat b { font-size: 23px; color: var(--d-accent-dark); line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -660,7 +660,7 @@
   border: 1.5px solid var(--d-line); border-radius: 999px;
   padding: 7px 15px; font-size: 14.5px; font-weight: 600; line-height: 1.5;
   text-decoration: none; font-family: inherit;
-  box-shadow: 0 2px 6px rgba(124,58,237,.06);
+  box-shadow: 0 2px 6px rgba(90,150,0,.06);
   transition: border-color .15s, box-shadow .15s;
 }
 .dash-shell .status-tabs a:hover,
@@ -671,7 +671,7 @@
 .dash-shell .inc-navpills button.on {
   background: var(--brand-grad);
   color: #fff; font-weight: 800; border-color: transparent;
-  box-shadow: 0 5px 14px -4px rgba(124,58,237,.45);
+  box-shadow: 0 5px 14px -4px rgba(90,150,0,.45);
 }
 .dash-shell .pageform-tabs,
 .dash-shell .settings-tabs {
@@ -725,13 +725,13 @@
 .dash-shell .active-badge.on { background: var(--d-success-bg); color: #146c2e; }
 .dash-shell .active-badge.off { background: #f3f4f6; color: #6b7280; }
 .dash-shell .page-tag {
-  display: inline-block; background: #eef2ff; color: #3730a3;
+  display: inline-block; background: #eef2ff; color: #2f6d00;
   border-radius: 999px; padding: 2px 10px;
   font-size: 13px; font-weight: 600; line-height: 1.55; text-decoration: none;
   overflow-wrap: anywhere;
 }
 .dash-shell .home-badge {
-  display: inline-block; background: #e0e7ff; color: #3730a3;
+  display: inline-block; background: #e0e7ff; color: #2f6d00;
   border-radius: 999px; padding: 2px 10px;
   font-size: 12.5px; font-weight: 700; line-height: 1.55; margin-left: 6px;
 }
@@ -990,7 +990,7 @@
 .dash-shell .pf-img-empty {
   width: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center;
   border: 1.5px dashed var(--d-line); border-radius: 10px;
-  background: var(--d-bg-soft, #faf9ff); color: var(--d-muted);
+  background: var(--d-bg-soft, #fbfdf8); color: var(--d-muted);
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 16px;
 }
 .dash-shell .pf-img-empty:hover { border-color: var(--d-accent); color: var(--d-accent); }
@@ -1148,7 +1148,7 @@
 }
 .dash-shell .tpl-pick:hover {
   border-color: var(--d-accent);
-  box-shadow: 0 12px 28px rgba(124,58,237,.16);
+  box-shadow: 0 12px 28px rgba(90,150,0,.16);
 }
 @media (hover: hover) {
   .dash-shell .tpl-pick:hover { transform: translateY(-2px); }
@@ -1156,7 +1156,7 @@
 .dash-shell .tpl-pick.selected {
   border-color: var(--d-accent);
   outline: 2px solid var(--d-accent); outline-offset: -2px;
-  box-shadow: 0 12px 28px rgba(124,58,237,.20);
+  box-shadow: 0 12px 28px rgba(90,150,0,.20);
 }
 .dash-shell .tpl-pick-thumb {
   display: block; width: 100%; height: 300px;
@@ -1412,7 +1412,7 @@
 .dash-shell .settings-group, .dash-shell .card, .dash-shell .dash-panel,
 .dash-shell .blocker-card, .dash-shell .stat-card, .dash-shell .admin-stat,
 .dash-shell .table-wrap, .dash-shell .order-card, .dash-shell .product-row {
-  border-color: #eceaf6; border-radius: 16px;
+  border-color: #eef0ea; border-radius: 16px;
   box-shadow: 0 1px 2px rgba(23,23,43,.04), 0 8px 24px -18px rgba(76,29,149,.25);
 }
 .dash-shell .product-row, .dash-shell .recent-row, .dash-shell .media-cell {
@@ -1421,11 +1421,11 @@
 @media (hover: hover) {
   .dash-shell .product-row:hover, .dash-shell .recent-row:hover {
     transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(23,23,43,.05), 0 14px 28px -18px rgba(124,58,237,.35);
+    box-shadow: 0 2px 4px rgba(23,23,43,.05), 0 14px 28px -18px rgba(90,150,0,.35);
   }
   .dash-shell .media-cell:hover {
-    border-color: rgba(124,58,237,.45);
-    box-shadow: 0 12px 24px -16px rgba(124,58,237,.4);
+    border-color: rgba(90,150,0,.45);
+    box-shadow: 0 12px 24px -16px rgba(90,150,0,.4);
   }
 }
 /* Buttons: consistent primary gradient / secondary outline + focus ring. */
@@ -1435,7 +1435,7 @@
   outline: 2px solid var(--brand-1); outline-offset: 2px;
 }
 .dash-shell .edit-btn, .dash-shell .btn.secondary, .dash-shell .dash-btn.alt {
-  border-color: rgba(124,58,237,.45);
+  border-color: rgba(90,150,0,.45);
 }
 .dash-shell .edit-btn:hover, .dash-shell .btn.secondary:hover, .dash-shell .dash-btn.alt:hover {
   border-color: var(--d-accent);
@@ -1443,23 +1443,23 @@
 /* Table header: faint brand tint + clearer separation. */
 .dash-shell .table-wrap th, .dash-shell .orders-table th,
 .dash-shell .prod-table th, .dash-shell .incomplete-table th {
-  background: linear-gradient(90deg, rgba(124,58,237,.06), rgba(192,38,211,.04));
+  background: linear-gradient(90deg, rgba(90,150,0,.06), rgba(162,246,2,.04));
   border-bottom: 1.5px solid #e6e1f5;
 }
 /* Empty states read as intentional, not broken. */
 .dash-shell .admin-empty {
-  border: 1.5px dashed #ddd6f3; border-radius: 16px;
-  background: rgba(124,58,237,.03); padding: 40px 20px;
+  border: 1.5px dashed #e3ecd8; border-radius: 16px;
+  background: rgba(90,150,0,.03); padding: 40px 20px;
 }
 /* Flow steps + theme option + save bar highlights. */
 .dash-shell .flow-step.current {
   border-color: transparent; color: #fff; background: var(--brand-grad);
-  box-shadow: 0 8px 18px -8px rgba(124,58,237,.55);
+  box-shadow: 0 8px 18px -8px rgba(90,150,0,.55);
 }
 .dash-shell .flow-step.current .flow-step-num { background: rgba(255,255,255,.25); color: #fff; }
-.dash-shell .theme-option.active { background: rgba(124,58,237,.05); }
+.dash-shell .theme-option.active { background: rgba(90,150,0,.05); }
 .dash-shell .editor-savebar {
-  border-color: rgba(124,58,237,.30);
+  border-color: rgba(90,150,0,.30);
   box-shadow: 0 16px 36px -16px rgba(76,29,149,.35);
 }
 .dash-shell .banner { box-shadow: 0 1px 2px rgba(23,23,43,.05); }
@@ -1518,7 +1518,7 @@
   font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
   font-size: 18px; font-weight: 800; color: #fff;
   background: var(--brand-grad);
-  box-shadow: 0 8px 18px -8px rgba(124,58,237,.6);
+  box-shadow: 0 8px 18px -8px rgba(90,150,0,.6);
 }
 .dash-shell .step-done .step-num { background: linear-gradient(135deg, #16a34a, #059669); }
 .dash-shell .step-title { font-size: 19px; font-weight: 800; color: var(--d-ink); margin: 4px 0 2px; }
@@ -1536,8 +1536,8 @@
 }
 .dash-shell .step-empty {
   display: grid; gap: 10px; justify-items: start;
-  border: 1.5px dashed #ddd6f3; border-radius: 14px;
-  background: rgba(124,58,237,.03); padding: 18px;
+  border: 1.5px dashed #e3ecd8; border-radius: 14px;
+  background: rgba(90,150,0,.03); padding: 18px;
 }
 .dash-shell .step-empty p { margin: 0; font-size: 15px; }
 
@@ -1557,8 +1557,8 @@
 }
 @media (hover: hover) {
   .dash-shell .tpl-card:hover {
-    transform: translateY(-4px); border-color: rgba(124,58,237,.5);
-    box-shadow: 0 18px 36px -18px rgba(124,58,237,.45);
+    transform: translateY(-4px); border-color: rgba(90,150,0,.5);
+    box-shadow: 0 18px 36px -18px rgba(90,150,0,.45);
   }
 }
 .dash-shell .tpl-card.selected {
@@ -1566,13 +1566,13 @@
   background:
     linear-gradient(var(--d-card), var(--d-card)) padding-box,
     var(--brand-grad) border-box;
-  box-shadow: 0 18px 38px -16px rgba(192,38,211,.5);
+  box-shadow: 0 18px 38px -16px rgba(162,246,2,.5);
 }
 .dash-shell .tpl-thumb-wrap { position: relative; flex: none; }
 .dash-shell .tpl-thumb {
   /* Phase 39: framed high-res photo (1024x2160), no hover-scroll. */
   position: relative; aspect-ratio: 1024 / 2160; overflow: hidden;
-  background: linear-gradient(160deg, #f3efff, #fdeefc);
+  background: linear-gradient(160deg, #f3efff, #f4fbe9);
   border-bottom: 1px solid var(--d-line);
 }
 .dash-shell .tpl-img {
@@ -1585,7 +1585,7 @@
 .dash-shell .tpl-thumb-fallback {
   position: absolute; inset: 0; display: grid; place-content: center;
   gap: 6px; text-align: center; padding: 20px; color: var(--d-accent-dark);
-  background: linear-gradient(150deg, rgba(124,58,237,.14), rgba(192,38,211,.14));
+  background: linear-gradient(150deg, rgba(90,150,0,.14), rgba(162,246,2,.14));
 }
 .dash-shell .tpl-fallback-mark {
   justify-self: center; width: 46px; height: 46px; border-radius: 13px;
@@ -1605,7 +1605,7 @@
   width: 34px; height: 34px; border-radius: 50%;
   display: grid; place-items: center; color: #fff;
   font-size: 18px; font-weight: 800; background: var(--brand-grad);
-  border: 2.5px solid #fff; box-shadow: 0 8px 18px -6px rgba(192,38,211,.65);
+  border: 2.5px solid #fff; box-shadow: 0 8px 18px -6px rgba(162,246,2,.65);
 }
 .dash-shell .tpl-preview-btn {
   display: inline-flex; align-items: center; gap: 7px; flex: none;
@@ -1618,7 +1618,7 @@
 .dash-shell .tpl-preview-btn:hover, .dash-shell .tpl-preview-btn:active,
 .dash-shell .tpl-preview-btn:focus-visible {
   background: var(--brand-grad); color: #fff; border-color: transparent;
-  box-shadow: 0 8px 18px -8px rgba(192,38,211,.65);
+  box-shadow: 0 8px 18px -8px rgba(162,246,2,.65);
 }
 .dash-shell .tpl-body { padding: 13px 12px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dash-shell .tpl-body h3 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--d-ink); white-space: nowrap; }
@@ -1627,13 +1627,13 @@
   margin: 12px 15px 15px; min-height: 48px; cursor: pointer;
   border-radius: 13px; font: inherit; font-size: 15.5px; font-weight: 800;
   font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
-  border: 1.5px solid rgba(124,58,237,.45); background: #fff; color: var(--d-accent-dark);
+  border: 1.5px solid rgba(90,150,0,.45); background: #fff; color: var(--d-accent-dark);
   transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease);
 }
 .dash-shell .tpl-select-btn:hover { background: var(--d-bg-soft); }
 .dash-shell .tpl-select-btn.on {
   border-color: transparent; color: #fff; background: var(--brand-grad);
-  box-shadow: 0 12px 24px -12px rgba(192,38,211,.65);
+  box-shadow: 0 12px 24px -12px rgba(162,246,2,.65);
 }
 .dash-shell .tpl-select-btn:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 2px; }
 @media (max-width: 640px) {
@@ -1668,7 +1668,7 @@
   }
   .dash-shell .editor-mobile-toggle button.on {
     color: #fff; background: var(--brand-grad);
-    box-shadow: 0 8px 18px -8px rgba(192,38,211,.6);
+    box-shadow: 0 8px 18px -8px rgba(162,246,2,.6);
   }
   .dash-shell .editor-layout.show-edit .editor-pane-preview { display: none; }
   .dash-shell .editor-layout.show-preview .editor-pane { display: none; }
@@ -1681,7 +1681,7 @@
   border: 1.5px solid var(--d-line); border-radius: 10px;
   background: var(--d-soft);
 }
-.dash-shell .drag-handle:hover { border-color: rgba(124,58,237,.5); background: var(--d-bg-soft); }
+.dash-shell .drag-handle:hover { border-color: rgba(90,150,0,.5); background: var(--d-bg-soft); }
 .dash-shell .grip-dots {
   width: 12px; height: 20px;
   background-image: radial-gradient(circle, var(--d-muted) 1.8px, transparent 2px);
@@ -1698,10 +1698,10 @@
   font-family: "Baloo Da 2", "Noto Sans Bengali", sans-serif;
   font-size: 17px; font-weight: 800; color: var(--d-ink);
 }
-.dash-shell .sec-edit-btn { border-color: rgba(124,58,237,.5); color: var(--d-accent-dark); font-weight: 700; }
+.dash-shell .sec-edit-btn { border-color: rgba(90,150,0,.5); color: var(--d-accent-dark); font-weight: 700; }
 .dash-shell .sec-body {
   margin-top: 14px; padding: 16px; border-radius: 14px;
-  background: linear-gradient(180deg, rgba(124,58,237,.045), rgba(192,38,211,.03));
+  background: linear-gradient(180deg, rgba(90,150,0,.045), rgba(162,246,2,.03));
   border: 1px solid #ece7fa;
 }
 .dash-shell .sec-body-hint { margin: 0 0 14px; font-size: 13.5px; color: var(--d-muted); line-height: 1.6; }
@@ -1714,8 +1714,8 @@
 .dash-shell .insert-btn {
   display: flex; align-items: center; justify-content: center; gap: 9px;
   min-height: 48px; border-radius: 14px;
-  border-color: rgba(124,58,237,.4); color: var(--d-accent-dark);
-  background: rgba(124,58,237,.03);
+  border-color: rgba(90,150,0,.4); color: var(--d-accent-dark);
+  background: rgba(90,150,0,.03);
 }
 .dash-shell .insert-btn:hover { background: var(--d-bg-soft); }
 .dash-shell .insert-plus {
@@ -1766,11 +1766,11 @@
   .dash-shell .orders-table, .dash-shell .orders-table tbody,
   .dash-shell .orders-table tr, .dash-shell .orders-table td { display: block; width: 100%; }
   .dash-shell .orders-table tbody tr {
-    background: var(--d-card); border: 1.5px solid #eceaf6; border-radius: 16px;
+    background: var(--d-card); border: 1.5px solid #eef0ea; border-radius: 16px;
     padding: 8px 16px; margin-bottom: 12px;
     box-shadow: 0 1px 2px rgba(23,23,43,.04), 0 10px 24px -20px rgba(76,29,149,.4);
   }
-  .dash-shell .orders-table tbody tr.row-selected { border-color: rgba(124,58,237,.55); }
+  .dash-shell .orders-table tbody tr.row-selected { border-color: rgba(90,150,0,.55); }
   .dash-shell .orders-table td {
     display: flex; align-items: center; gap: 12px;
     padding: 9px 0; border-bottom: 1px solid var(--d-line-soft);
@@ -1820,7 +1820,7 @@
 .dash-shell .lp-tab:hover { color: var(--d-accent); }
 .dash-shell .lp-tab.active {
   background: var(--brand-grad); color: #fff;
-  box-shadow: 0 5px 14px -4px rgba(124,58,237,.45);
+  box-shadow: 0 5px 14px -4px rgba(90,150,0,.45);
 }
 .dash-shell .lp-tab-intro { margin: 0 0 16px; max-width: 760px; }
 .dash-shell .lp-page-picker { max-width: 520px; margin-bottom: 16px; }
@@ -1829,7 +1829,7 @@
 /* Customer link chip + copy button (subdomain / custom domain) */
 .dash-shell .copy-link {
   display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  background: #f5f3ff; border: 1.5px solid #e9e2fd; border-radius: 999px;
+  background: #f4fbe9; border: 1.5px solid #e9e2fd; border-radius: 999px;
   padding: 4px 6px 4px 14px; margin: 2px 6px 2px 0; max-width: 100%;
 }
 .dash-shell .copy-link a {
@@ -1842,7 +1842,7 @@
   background: var(--brand-grad); color: #fff; border: 0; cursor: pointer;
   font-family: inherit; font-size: 13.5px; font-weight: 700;
   padding: 5px 13px; border-radius: 999px; white-space: nowrap;
-  box-shadow: 0 4px 10px -3px rgba(124,58,237,.45);
+  box-shadow: 0 4px 10px -3px rgba(90,150,0,.45);
   transition: transform .12s, box-shadow .12s;
 }
 .dash-shell .copy-link-btn:hover { transform: translateY(-1px); }
@@ -1856,8 +1856,8 @@
 .dash-shell .slug-preview.slug-ok { color: #146c2e; }
 .dash-shell .slug-preview.slug-bad { color: #92400e; }
 .dash-shell .slug-suggest-btn {
-  margin-top: 7px; background: #f5f3ff; color: var(--d-accent-dark);
-  border: 1.5px dashed #c4b5fd; border-radius: 999px; cursor: pointer;
+  margin-top: 7px; background: #f4fbe9; color: var(--d-accent-dark);
+  border: 1.5px dashed #d8ff7a; border-radius: 999px; cursor: pointer;
   font-family: inherit; font-size: 14px; padding: 5px 14px;
 }
 .dash-shell .slug-suggest-btn:hover { border-style: solid; background: #ede9fe; }
@@ -1920,13 +1920,13 @@
 .dash-shell .mkt-mode-card span {
   font-size: 14.5px; line-height: 1.65; color: var(--d-muted);
 }
-.dash-shell .mkt-mode-card:hover { transform: translateY(-1px); border-color: #d8ccfb; }
+.dash-shell .mkt-mode-card:hover { transform: translateY(-1px); border-color: #d9eec0; }
 .dash-shell .mkt-mode-card.selected {
   border-color: transparent;
   background:
     linear-gradient(var(--d-card), var(--d-card)) padding-box,
     var(--brand-grad) border-box;
-  box-shadow: 0 8px 22px -10px rgba(124, 58, 237, .5);
+  box-shadow: 0 8px 22px -10px rgba(90, 150, 0, .5);
 }
 .dash-shell .mkt-mode-card.selected strong {
   background: var(--brand-grad);
@@ -1953,11 +1953,11 @@
   transition: border-color .15s, box-shadow .15s, color .15s, transform .15s;
 }
 .dash-shell .integration-tab:hover {
-  color: var(--d-accent); border-color: #d8ccfb; transform: translateY(-1px);
+  color: var(--d-accent); border-color: #d9eec0; transform: translateY(-1px);
 }
 .dash-shell .integration-tab.active {
   color: #fff; border-color: transparent; background: var(--brand-grad);
-  box-shadow: 0 8px 20px -8px rgba(124, 58, 237, .55);
+  box-shadow: 0 8px 20px -8px rgba(90, 150, 0, .55);
 }
 .dash-shell .integration-tab-label { white-space: nowrap; }
 .dash-shell .tab-state-badge {
@@ -1985,7 +1985,7 @@
 .dash-shell .enable-row.on {
   border-color: transparent;
   background:
-    linear-gradient(#f6f1fe, #f6f1fe) padding-box,
+    linear-gradient(#f4fbe9, #f4fbe9) padding-box,
     var(--brand-grad) border-box;
 }
 .dash-shell .enable-row.disabled { opacity: .55; }
@@ -2072,11 +2072,11 @@
 .dash-shell .lib-head b { font-size: 19px; }
 .dash-shell .lib-head .edit-btn { margin-left: auto; }
 .dash-shell .lib-cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-.dash-shell .lib-cat { border: 1.5px solid var(--d-border, #e5e0f5); background: #faf9ff; border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
-.dash-shell .lib-cat.on { background: linear-gradient(92deg,#7c3aed,#c026d3); color: #fff; border-color: transparent; }
+.dash-shell .lib-cat { border: 1.5px solid var(--d-border, #e6ecdd); background: #fbfdf8; border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.dash-shell .lib-cat.on { background: linear-gradient(92deg,#3f8f00,#65d600); color: #fff; border-color: transparent; }
 .dash-shell .lib-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 14px; }
-.dash-shell .lib-card { border: 1.5px solid var(--d-border, #e5e0f5); background: #fff; border-radius: 14px; padding: 0; overflow: hidden; cursor: pointer; text-align: left; font: inherit; transition: transform .15s, box-shadow .15s, border-color .15s; }
-.dash-shell .lib-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(90,40,180,.18); border-color: #c4b5fd; }
+.dash-shell .lib-card { border: 1.5px solid var(--d-border, #e6ecdd); background: #fff; border-radius: 14px; padding: 0; overflow: hidden; cursor: pointer; text-align: left; font: inherit; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.dash-shell .lib-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(90,40,180,.18); border-color: #d8ff7a; }
 .dash-shell .lib-card img { width: 100%; height: 190px; object-fit: cover; object-position: top; display: block; background: #f4f1ff; }
 .dash-shell .lib-card span { display: block; padding: 10px 12px; font-weight: 600; font-size: 14px; }
 .dash-shell .color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -2115,18 +2115,18 @@
 /* Click-to-edit affordances + selection highlight */
 .dash-shell .live-preview-frame [data-ws-field] { cursor: pointer; }
 .dash-shell .live-preview-frame [data-ws-field]:hover {
-  outline: 1.5px dashed rgba(124, 58, 237, .65); outline-offset: 2px;
+  outline: 1.5px dashed rgba(90, 150, 0, .65); outline-offset: 2px;
 }
 .dash-shell .ws-sec-wrap.ws-sec-selected {
-  outline: 2px solid rgba(124, 58, 237, .55); outline-offset: -2px;
+  outline: 2px solid rgba(90, 150, 0, .55); outline-offset: -2px;
 }
 .dash-shell .live-preview-frame .ws-selected-el {
-  outline: 2px solid #c026d3 !important; outline-offset: 2px;
+  outline: 2px solid #65d600 !important; outline-offset: 2px;
 }
 /* Element panel */
 .dash-shell .element-panel {
-  border: 1.5px solid rgba(124, 58, 237, .45);
-  box-shadow: 0 12px 30px -18px rgba(124, 58, 237, .55);
+  border: 1.5px solid rgba(90, 150, 0, .45);
+  box-shadow: 0 12px 30px -18px rgba(90, 150, 0, .55);
 }
 .dash-shell .element-panel-tabs {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -2142,7 +2142,7 @@
   background: var(--brand-grad); color: #fff;
 }
 .dash-shell .style-size-row { display: flex; align-items: center; gap: 8px; }
-.dash-shell .style-size-row input[type="range"] { flex: 1; accent-color: #7c3aed; }
+.dash-shell .style-size-row input[type="range"] { flex: 1; accent-color: #3f8f00; }
 .dash-shell .style-size-row input[type="number"] { width: 88px; flex: none; }
 .dash-shell .style-align-row { display: flex; gap: 6px; }
 .dash-shell .style-align-row .edit-btn.on {
@@ -2217,15 +2217,15 @@
 .dash-shell .insert-bar-canvas:focus-within { opacity: 1; }
 .dash-shell .insert-bar-canvas::before {
   top: 50%; left: 14px; right: 14px;
-  border-top: 1.5px dashed rgba(124, 58, 237, .45);
+  border-top: 1.5px dashed rgba(90, 150, 0, .45);
 }
 .dash-shell .insert-bar-canvas .insert-icon-btn {
-  width: 32px; height: 32px; background: #fff; color: #7c3aed;
-  border-color: rgba(124, 58, 237, .5);
+  width: 32px; height: 32px; background: #fff; color: #3f8f00;
+  border-color: rgba(90, 150, 0, .5);
   box-shadow: 0 2px 8px rgba(30, 10, 60, .16);
 }
 .dash-shell .insert-bar-canvas .insert-icon-btn:hover {
-  background: #7c3aed; color: #fff; border-color: #7c3aed;
+  background: #3f8f00; color: #fff; border-color: #3f8f00;
 }
 .dash-shell .insert-bar-canvas .insert-picker {
   text-align: left; font-size: 15px;
@@ -2238,7 +2238,7 @@
 .dash-shell .live-preview-canvas { position: relative; }
 .dash-shell .ws-sec-wrap { position: relative; }
 .dash-shell .ws-sec-wrap.ws-sec-dragover {
-  outline: 2px dashed rgba(124, 58, 237, .8); outline-offset: -2px;
+  outline: 2px dashed rgba(90, 150, 0, .8); outline-offset: -2px;
 }
 /* Phase 29d (owner): minimal white toolbar, light shadow —
    no colourful gradient inside the editing panel. */
@@ -2264,7 +2264,7 @@
    the section — same + / folder icons as the bottom add area. */
 .dash-shell .ws-canvas-placeholder {
   margin: 14px 12px; padding: 26px 12px; background: #fff;
-  border: 1.5px dashed rgba(124, 58, 237, .45); border-radius: 14px;
+  border: 1.5px dashed rgba(90, 150, 0, .45); border-radius: 14px;
   font-family: inherit;
 }
 .dash-shell .ws-canvas-placeholder .insert-bar-canvas { opacity: 1; }
@@ -2295,11 +2295,11 @@
 }
 .dash-shell .ws-navigator-item:hover { background: var(--d-soft); }
 .dash-shell .ws-navigator-item.on {
-  background: rgba(124, 58, 237, .09); border-color: rgba(124, 58, 237, .45);
+  background: rgba(90, 150, 0, .09); border-color: rgba(90, 150, 0, .45);
 }
 .dash-shell .ws-navigator-item.off { opacity: .5; }
 .dash-shell .ws-navigator-item.drag-over {
-  border-color: #7c3aed; border-style: dashed;
+  border-color: #3f8f00; border-style: dashed;
 }
 .dash-shell .ws-navigator-grip {
   display: inline-flex; cursor: grab; color: var(--d-muted); padding: 4px 2px;
@@ -2368,10 +2368,10 @@
   font-family: inherit; font-size: 15px; font-weight: 700; color: var(--d-muted);
   transition: all .15s ease;
 }
-.dash-shell .co-subtab:hover { color: var(--d-accent); border-color: #c4b5fd; }
+.dash-shell .co-subtab:hover { color: var(--d-accent); border-color: #d8ff7a; }
 .dash-shell .co-subtab.active {
   background: var(--brand-grad); color: #fff; border-color: transparent;
-  box-shadow: 0 5px 14px -4px rgba(124,58,237,.45);
+  box-shadow: 0 5px 14px -4px rgba(90,150,0,.45);
 }
 .dash-shell .co-subtab-num {
   width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
@@ -2457,7 +2457,7 @@
   background: rgba(15, 23, 42, .82); color: #fff;
   font-size: 13.5px; font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,.25);
 }
-.dash-shell .ws-image-box:hover .ws-image-change { background: #7c3aed; }
+.dash-shell .ws-image-box:hover .ws-image-change { background: #3f8f00; }
 .dash-shell .ws-image-remove { margin-top: 8px; }
 .dash-shell .ws-gallery-box {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
@@ -2484,8 +2484,8 @@
 .dash-shell .ws-gallery-add {
   display: grid; place-items: center; align-content: center; gap: 2px;
   min-height: 92px; padding: 10px 6px; cursor: pointer; font: inherit;
-  border: 1.5px dashed rgba(124, 58, 237, .5); border-radius: 10px;
-  background: #fff; color: #7c3aed; font-size: 13.5px; font-weight: 800;
+  border: 1.5px dashed rgba(90, 150, 0, .5); border-radius: 10px;
+  background: #fff; color: #3f8f00; font-size: 13.5px; font-weight: 800;
 }
 .dash-shell .ws-gallery-add span { font-size: 24px; line-height: 1; }
 
@@ -2612,7 +2612,7 @@
 .dash-shell .my-tpl-box{margin:0 0 14px}
 .dash-shell .my-tpl-list{display:flex;gap:8px;flex-wrap:wrap}
 .dash-shell .my-tpl-chip{display:inline-flex;gap:2px;align-items:center;border:1px solid #e2e8f0;border-radius:999px;padding:4px 6px 4px 12px;background:#fff}
-.dash-shell .my-tpl-chip.on{border-color:#7c3aed;background:#f5f3ff;font-weight:700}
+.dash-shell .my-tpl-chip.on{border-color:#3f8f00;background:#f4fbe9;font-weight:700}
 .dash-shell .my-tpl-chip button{background:none;border:0;cursor:pointer;font:inherit;color:inherit}
 .dash-shell .editor-undo-btn:disabled{opacity:.4;cursor:default}
 
@@ -2633,7 +2633,7 @@
 .dash-shell .mfs-note{margin:10px 2px 0;color:#6b6486;font-size:14.5px;line-height:1.7}
 .dash-shell .mfs-pay{margin:0}
 .dash-shell .mfs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.dash-shell .mfs-card{display:flex;align-items:center;justify-content:center;min-height:88px;padding:14px 12px;background:#fff;border:2px solid #e8e4f3;border-radius:16px;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s;font:inherit}
+.dash-shell .mfs-card{display:flex;align-items:center;justify-content:center;min-height:88px;padding:14px 12px;background:#fff;border:2px solid #e6ecdd;border-radius:16px;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s;font:inherit}
 .dash-shell .mfs-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(60,30,120,.12)}
 .dash-shell .mfs-card.on{border-color:var(--mfs);box-shadow:0 8px 22px rgba(60,30,120,.16)}
 .dash-shell .mfs-logo{width:100%;max-width:170px;object-fit:contain;background:#fff;border-radius:8px}
@@ -2655,7 +2655,7 @@
 .dash-shell .main-add-btn span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f1eefb;color:#5b4a9e;font-size:17px;font-weight:600;line-height:1}
 .dash-shell .main-add-btn:hover{background:#faf9fe;border-color:#b9aede;box-shadow:0 4px 14px rgba(36,31,61,.10)}
 .dash-shell .main-add-btn:focus-visible{outline:2px solid var(--brand-1);outline-offset:2px}
-.dash-shell .pages-empty{display:grid;justify-items:center;gap:16px;text-align:center;background:#fff;border:1.5px dashed #ddd6f3;border-radius:18px;padding:52px 24px;margin-top:6px}
+.dash-shell .pages-empty{display:grid;justify-items:center;gap:16px;text-align:center;background:#fff;border:1.5px dashed #e3ecd8;border-radius:18px;padding:52px 24px;margin-top:6px}
 .dash-shell .pages-empty-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#f4f1fd;color:#6d5bb5}
 .dash-shell .pages-empty h2{margin:0;font-size:21px;color:#241f3d}
 .dash-shell .subscription-btn{display:inline-block;background:#241f3d;color:#fff;border-radius:12px;padding:12px 30px;font-size:16px;font-weight:700;text-decoration:none;box-shadow:0 8px 20px rgba(36,31,61,.22);transition:background .15s,transform .1s}
@@ -2670,15 +2670,15 @@
 .dash-shell .pay-pop{width:min(560px,100%);max-height:92dvh;overflow:auto;background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(40,15,90,.45);animation:payUp .28s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes payFade{from{opacity:0}}
 @keyframes payUp{from{opacity:0;transform:translateY(26px) scale(.97)}}
-.dash-shell .pay-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:24px 26px 18px;background:linear-gradient(120deg,#7c3aed,#c026d3);color:#fff;border-radius:24px 24px 0 0}
+.dash-shell .pay-pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:24px 26px 18px;background:linear-gradient(120deg,#3f8f00,#65d600);color:#fff;border-radius:24px 24px 0 0}
 .dash-shell .pay-pop-head h2{margin:0;font-size:26px}
 .dash-shell .pay-pop-head p{margin:4px 0 0;opacity:.92;font-size:14.5px}
 .dash-shell .pay-pop-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:24px;line-height:1;cursor:pointer}
 .dash-shell .pay-pop-x:hover{background:rgba(255,255,255,.38)}
 .dash-shell .pay-pop-body{display:grid;gap:16px;padding:22px 26px 26px}
-.dash-shell .pay-pop-amount{display:flex;align-items:center;gap:8px;border:2px solid #e8e4f3;border-radius:14px;padding:4px 16px}
-.dash-shell .pay-pop-amount:focus-within{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.14)}
-.dash-shell .pay-pop-amount span{font-size:24px;font-weight:800;color:#7c3aed}
+.dash-shell .pay-pop-amount{display:flex;align-items:center;gap:8px;border:2px solid #e6ecdd;border-radius:14px;padding:4px 16px}
+.dash-shell .pay-pop-amount:focus-within{border-color:#3f8f00;box-shadow:0 0 0 4px rgba(90,150,0,.14)}
+.dash-shell .pay-pop-amount span{font-size:24px;font-weight:800;color:#3f8f00}
 .dash-shell .pay-pop-amount input{border:0!important;box-shadow:none!important;font-size:26px;font-weight:800;padding:10px 0;width:100%}
 .dash-shell .mfs-card{position:relative}
 .dash-shell .mfs-check{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--mfs);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;opacity:0;transform:scale(.5);transition:.18s}
@@ -2694,10 +2694,10 @@
 @media(prefers-reduced-motion:reduce){.dash-shell .pay-pop,.dash-shell .pay-pop-backdrop,.dash-shell .mfs-panel{animation:none}}
 
 /* Phase 48: trial package prompt */
-.dash-shell .pkg-prompt{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#7c3aed,#c026d3);color:#fff;border-radius:18px;padding:20px 22px;margin:0 0 18px;box-shadow:0 12px 32px rgba(124,58,237,.28)}
+.dash-shell .pkg-prompt{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#3f8f00,#65d600);color:#fff;border-radius:18px;padding:20px 22px;margin:0 0 18px;box-shadow:0 12px 32px rgba(90,150,0,.28)}
 .dash-shell .pkg-prompt h2{margin:0 0 4px;font-size:20px}
 .dash-shell .pkg-prompt p{margin:0;opacity:.92;font-size:14px;line-height:1.6}
-.dash-shell .pkg-prompt .cta-btn{background:#fff;color:#7c3aed;white-space:nowrap;font-weight:800}
+.dash-shell .pkg-prompt .cta-btn{background:#fff;color:#3f8f00;white-space:nowrap;font-weight:800}
 @media(max-width:640px){.dash-shell .pkg-prompt{flex-direction:column;align-items:flex-start}}
 
 /* Phase 53/54: product slug row + minimal description editor */
@@ -2738,7 +2738,7 @@
 .dash-shell .rte-pop-btn:hover { background: #f3f4f6; }
 .dash-shell .rte-pop-bold { font-weight: 800; }
 .dash-shell .rte-pop-sep { width: 1px; height: 18px; background: var(--d-line); margin: 0 2px; }
-.dash-shell .rte-pop-a { border-bottom: 3px solid #7c3aed; padding-bottom: 1px; font-weight: 700; }
+.dash-shell .rte-pop-a { border-bottom: 3px solid #3f8f00; padding-bottom: 1px; font-weight: 700; }
 .dash-shell .rte-pop-colors { display: inline-flex; align-items: center; gap: 5px; padding-left: 6px; }
 .dash-shell .rte-pop-dot {
   width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
@@ -2788,7 +2788,7 @@
   border: 0; border-radius: 12px; cursor: pointer;
   background: var(--brand-grad); color: #fff;
   font: inherit; font-size: 15.5px; font-weight: 700; line-height: 1.4;
-  box-shadow: 0 8px 20px rgba(124, 58, 237, .30);
+  box-shadow: 0 8px 20px rgba(90, 150, 0, .30);
   transition: filter .15s, transform .1s, box-shadow .15s;
 }
 .dash-shell .pf-publish-btn:hover { filter: brightness(1.07); }
@@ -2809,3 +2809,324 @@
   .dash-shell .pf-publish-btn { padding: 10px 24px; }
 }
 .dash-shell .pf-main .chip, .dash-shell .pf-side .chip { justify-self: start; }
+
+/* ============================================================
+   Phase 69 — dashboard colour shift to neon lime, PART 1
+   (sidebar + overview preview; owner 2026-12-29).
+   Restrained: white-on-white soft-shadow controls (like his
+   Call-button screenshot); lime only where essential — logo,
+   primary CTA, active marker, chart bars. Lime is never text
+   on white; black text sits on lime.
+   ============================================================ */
+/* sidebar: white panel, active item = white pill + soft shadow */
+.dash-shell .sidebar { box-shadow: 8px 0 32px -24px rgba(16,20,8,.18); }
+.dash-shell .sb-logo, .dash-shell .sb-avatar { color: #071300; }
+.dash-shell .sb-link.active,
+.dash-shell .sb-item.has-active > .sb-link.has-sub {
+  color: var(--sb-text-strong);
+  box-shadow: 0 6px 18px -8px rgba(16,20,8,.22), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell.dash-theme-dark .sb-link.active,
+.dash-shell.dash-theme-dark .sb-item.has-active > .sb-link.has-sub { color: #071300; box-shadow: 0 8px 20px -8px rgba(162,246,2,.55); }
+.dash-shell.dash-theme-dark .sb-link.active .ico,
+.dash-shell.dash-theme-dark .sb-item.has-active > .sb-link.has-sub .ico { color: #071300; }
+.dash-shell .sb-link.active::before,
+.dash-shell .sb-item.has-active > .sb-link.has-sub::before { background: var(--brand-grad); }
+.dash-shell .sb-badge.solid { color: #071300; }
+.dash-shell .sb-collapse { background: #fff; border-color: transparent; box-shadow: 0 6px 18px -6px rgba(16,20,8,.22); color: var(--sb-text); }
+.dash-shell .sb-collapse:hover { color: var(--accent); border-color: transparent; box-shadow: 0 8px 20px -6px rgba(16,20,8,.26); }
+.dash-shell .sb-logout { background: #fff; border-color: transparent; box-shadow: 0 6px 18px -10px rgba(16,20,8,.25); color: var(--sb-text-strong); }
+.dash-shell.dash-theme-dark .sb-logout, .dash-shell.dash-theme-dark .sb-collapse { background: rgba(255,255,255,.08); color: #fff; }
+.dash-shell .sb-sub-link.active { background: #fff; color: var(--sb-text-strong); box-shadow: 0 5px 14px -8px rgba(16,20,8,.22); }
+.dash-shell.dash-theme-dark .sb-sub-link.active { background: rgba(162,246,2,.16); color: #d8ff7a; box-shadow: none; }
+
+/* overview: ink titles/numbers, white cards, soft shadows */
+.dash-shell .page-title, .dash-shell .dash-main > h1,
+.dash-shell .stat-value, .dash-shell .admin-stat:not(.warn) b {
+  background: none; -webkit-text-fill-color: var(--d-ink); color: var(--d-ink);
+}
+.dash-shell .section-title::before { background: var(--brand-grad); }
+.dash-shell .settings-group, .dash-shell .card, .dash-shell .dash-panel,
+.dash-shell .stat-card, .dash-shell .admin-stat {
+  border-color: #eef0ea;
+  box-shadow: 0 1px 2px rgba(16,20,8,.04), 0 12px 28px -22px rgba(16,20,8,.28);
+}
+.dash-shell .dash-bar { background: linear-gradient(180deg,#c6ff4d,#a2f602 55%,#65d600); }
+.dash-shell .dash-bar-count { color: var(--d-ink); }
+.dash-shell .dash-page-row { border-color: #eef0ea; box-shadow: 0 4px 14px -10px rgba(16,20,8,.25); }
+.dash-shell .dash-page-row b { color: var(--d-ink); }
+.dash-shell .recent-row { border-color: #eef0ea; box-shadow: 0 4px 14px -10px rgba(16,20,8,.22); }
+.dash-shell .recent-row:hover { border-color: #eef0ea; box-shadow: 0 10px 24px -14px rgba(16,20,8,.30); }
+.dash-shell .recent-row .cell-total, .dash-shell .cell-total { color: var(--d-ink); }
+
+/* buttons: primary lime (essential), secondary white-on-white */
+.dash-shell .cta-btn, .dash-shell .btn {
+  color: #071300;
+  box-shadow: 0 10px 24px -12px rgba(101,214,0,.75), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.dash-shell .edit-btn, .dash-shell .btn.secondary, .dash-shell .dash-btn.alt,
+.dash-shell .admin-nav-link {
+  background: #fff; color: var(--d-ink); border-color: transparent;
+  box-shadow: 0 6px 18px -8px rgba(16,20,8,.28), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .edit-btn:hover, .dash-shell .btn.secondary:hover,
+.dash-shell .dash-btn.alt:hover, .dash-shell .admin-nav-link:hover {
+  background: #fff; border-color: transparent;
+  box-shadow: 0 10px 24px -10px rgba(16,20,8,.32), inset 0 0 0 1px rgba(16,20,8,.05);
+}
+.dash-shell .status-tabs a, .dash-shell .status-tabs button,
+.dash-shell .inc-navpills button {
+  border-color: transparent; color: var(--d-ink);
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28);
+}
+.dash-shell .status-tabs a.on, .dash-shell .status-tabs button.on,
+.dash-shell .inc-navpills button.on { color: #071300; box-shadow: 0 10px 22px -12px rgba(101,214,0,.8); }
+.dash-shell .pkg-prompt {
+  background: linear-gradient(120deg,#07130a,#0d2a10 60%,#14532d);
+  box-shadow: 0 18px 36px -20px rgba(7,19,10,.65);
+}
+.dash-shell .pkg-prompt .cta-btn { background: var(--brand-grad); color: #071300; }
+.dash-shell .admin-empty { border-color: #dfe6d4; background: #fbfdf8; }
+
+/* ============================================================
+   Phase 70 — dashboard colour shift PART 2: orders / products /
+   pages lists (owner approved Part 1 style 2026-12-29).
+   Same restrained system: white-on-white soft-shadow controls,
+   ink text, lime only where essential (primary/add, active tab,
+   selected row). Status colours softened to a quiet left accent
+   on the status select — no rainbow borders, no purple/blue.
+   ============================================================ */
+.dash-shell {
+  --d-zebra: #f8faf5;
+  --d-hover-row: #fbfdf7;
+  --d-soft: #f7f9f3;
+}
+/* list cards + tables: white, soft shadow, hairline neutral border */
+.dash-shell .table-wrap, .dash-shell .order-card, .dash-shell .product-row {
+  border-color: #eef0ea;
+  box-shadow: 0 1px 2px rgba(16,20,8,.04), 0 12px 28px -22px rgba(16,20,8,.28);
+}
+.dash-shell .product-row:hover {
+  border-color: #eef0ea;
+  box-shadow: 0 2px 4px rgba(16,20,8,.05), 0 16px 32px -22px rgba(16,20,8,.34);
+}
+.dash-shell .table-wrap th, .dash-shell .orders-table th,
+.dash-shell .prod-table th, .dash-shell .incomplete-table th {
+  background: #f7f9f3; color: var(--d-muted);
+}
+.dash-shell .prod-thumb { border-color: #eef0ea; }
+.dash-shell .bulk-bar {
+  background: #fff; border-color: transparent;
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28);
+}
+/* filters/search: white-on-white soft shadow, lime focus ring only */
+.dash-shell .orders-filters input, .dash-shell .orders-filters select,
+.dash-shell .field input[type="search"] {
+  border-color: transparent; background: #fff; color: var(--d-ink);
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .orders-filters input:focus, .dash-shell .orders-filters select:focus {
+  border-color: transparent;
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28), inset 0 0 0 2px rgba(101,214,0,.55);
+}
+/* add-new: white pill, lime plus chip (essential colour only) */
+.dash-shell .main-add-btn {
+  background: #fff; color: var(--d-ink); border-color: transparent;
+  box-shadow: 0 8px 22px -10px rgba(16,20,8,.32), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .main-add-btn span { background: var(--brand-grad); color: #071300; }
+.dash-shell .main-add-btn:hover {
+  background: #fff; border-color: transparent;
+  box-shadow: 0 12px 26px -12px rgba(16,20,8,.36), inset 0 0 0 1px rgba(16,20,8,.05);
+}
+.dash-shell .pages-empty { border-color: #dfe6d4; background: #fbfdf8; }
+.dash-shell .pages-empty-icon { background: rgba(162,246,2,.16); color: var(--d-accent-dark); }
+.dash-shell .pages-empty h2 { color: var(--d-ink); }
+.dash-shell .subscription-btn {
+  background: var(--brand-grad); color: #071300;
+  box-shadow: 0 10px 24px -12px rgba(101,214,0,.75);
+}
+.dash-shell .subscription-btn:hover { background: var(--brand-grad); filter: brightness(1.05); }
+/* danger: white-on-white, red text only (no red border fill) */
+.dash-shell .danger-btn, .dash-shell .btn.danger {
+  background: #fff; color: var(--d-danger-text); border-color: transparent;
+  box-shadow: 0 6px 18px -8px rgba(16,20,8,.28), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .danger-btn:hover, .dash-shell .btn.danger:hover {
+  background: #fff; border-color: transparent;
+  box-shadow: 0 10px 24px -10px rgba(16,20,8,.32), inset 0 0 0 1px rgba(224,36,36,.18);
+}
+/* row action links: ink, lime-dark on hover (no WP blue) */
+.dash-shell .ord-action-link, .dash-shell .prod-action-link { color: var(--d-ink); }
+.dash-shell .ord-action-link:hover, .dash-shell .prod-action-link:hover { color: var(--d-accent-dark); }
+.dash-shell .prod-sep { color: #d8ded0; }
+/* chips/badges: soft tint, no saturated border */
+.dash-shell .chip-warn, .dash-shell .fraud-chip { background: #fdf6e0; border-color: transparent; color: #8a6d1a; }
+.dash-shell .chip-ok { background: rgba(162,246,2,.18); border-color: transparent; color: #2f6d00; }
+.dash-shell .chip-bad, .dash-shell .courier-chip.err { background: #fdecec; border-color: transparent; color: #b91c1c; }
+.dash-shell .courier-chip { background: #f4f6f0; border-color: transparent; color: var(--d-text); }
+.dash-shell .courier-chip.ok, .dash-shell .active-badge.on { background: rgba(162,246,2,.18); color: #2f6d00; border-color: transparent; }
+.dash-shell .active-badge.off { background: #f4f6f0; color: var(--d-muted); }
+.dash-shell .page-tag, .dash-shell .home-badge { background: rgba(162,246,2,.16); color: #2f6d00; }
+.dash-shell .slug-warn { background: #fdf6e0; border-color: transparent; color: #8a6d1a; }
+/* status select: white soft-shadow pill, quiet left accent per status */
+.dash-shell .status-select {
+  border-color: transparent; background: #fff; color: var(--d-ink);
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28), inset 0 0 0 1px rgba(16,20,8,.04);
+  border-left: 4px solid #d8ded0;
+}
+.dash-shell .status-select:focus {
+  border-color: transparent; border-left-color: var(--brand-2);
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28), inset 0 0 0 2px rgba(101,214,0,.55);
+}
+.dash-shell .status-select.st-pending { border-color: transparent; border-left-color: #e5b83b; }
+.dash-shell .status-select.st-on_hold { border-color: transparent; border-left-color: #b9c2ab; }
+.dash-shell .status-select.st-processing { border-color: transparent; border-left-color: #65d600; }
+.dash-shell .status-select.st-shipped { border-color: transparent; border-left-color: #3f8f00; }
+.dash-shell .status-select.st-delivered { border-color: transparent; border-left-color: #2f6d00; }
+.dash-shell .status-select.st-completed { border-color: transparent; border-left-color: #a2f602; background: rgba(162,246,2,.12); }
+.dash-shell .status-select.st-cancelled { border-color: transparent; border-left-color: #e02424; }
+
+/* ============================================================
+   Phase 71 — NEW design PART 3: settings / editor / wallet
+   (owner 2026-12-29). White-on-white soft-shadow controls, but
+   NOT all white: colourful lime where UI sense needs it —
+   active tab/subtab, toggle ON, Publish/Save/Recharge primary,
+   wallet balance + payment popup head, selected MFS card.
+   MFS brand colours (bKash/Nagad/Rocket) stay theirs.
+   ============================================================ */
+/* settings tabs: quiet white, active = lime underline + tint */
+.dash-shell .settings-tabs, .dash-shell .pageform-tabs { border-bottom-color: #eef0ea; }
+.dash-shell .settings-tab, .dash-shell .pageform-tab { color: var(--d-muted); }
+.dash-shell .settings-tab:hover, .dash-shell .pageform-tab:hover { color: var(--d-ink); background: #fff; box-shadow: 0 -6px 18px -12px rgba(16,20,8,.35); }
+.dash-shell .settings-tab.on, .dash-shell .settings-tab.active,
+.dash-shell .pageform-tab.on, .dash-shell .pageform-tab.active {
+  color: var(--d-accent-dark); background: rgba(162,246,2,.14);
+  border-bottom: 3px solid var(--brand-1);
+}
+/* checkout subtabs: white shadow pill, active colourful lime */
+.dash-shell .co-subtab {
+  background: #fff; border-color: transparent; color: var(--d-ink);
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.28), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .co-subtab-num { background: rgba(162,246,2,.18); color: var(--d-accent-dark); }
+.dash-shell .co-subtab.active { background: var(--brand-grad); color: #071300; box-shadow: 0 10px 22px -12px rgba(101,214,0,.8); }
+.dash-shell .co-subtab.active .co-subtab-num { background: rgba(7,19,0,.18); color: #071300; }
+/* toggles: OFF quiet grey-white, ON colourful lime gradient */
+.dash-shell .p10-switch span, .dash-shell .sec-toggle-track { background: #e3e8da; box-shadow: inset 0 1px 3px rgba(16,20,8,.12); }
+.dash-shell .p10-switch input:checked + span,
+.dash-shell .sec-toggle input:checked + .sec-toggle-track { background: var(--brand-grad); box-shadow: 0 6px 16px -8px rgba(101,214,0,.8); }
+.dash-shell .enable-switch.on .enable-knob { background: var(--brand-grad); }
+.dash-shell .enable-switch.on .enable-state { color: var(--d-accent-dark); }
+/* editor: white topbar/panel, Publish colourful, tools white-shadow */
+.dash-shell .editor-topbar { background: #fff; border-bottom-color: #eef0ea; box-shadow: 0 10px 28px -24px rgba(16,20,8,.35); }
+.dash-shell .editor-pane { background: #fff; border-right-color: #eef0ea; }
+.dash-shell .editor-publish-btn, .dash-shell .editor-save-btn, .dash-shell .pf-publish-btn {
+  background: var(--brand-grad); color: #071300;
+  box-shadow: 0 10px 24px -12px rgba(101,214,0,.8), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.dash-shell .editor-back-btn, .dash-shell .editor-preview-btn, .dash-shell .editor-undo-btn,
+.dash-shell .editor-design-btn:not(.on) {
+  background: #fff; color: var(--d-ink); border-color: transparent;
+  box-shadow: 0 6px 18px -10px rgba(16,20,8,.30), inset 0 0 0 1px rgba(16,20,8,.04);
+}
+.dash-shell .editor-design-btn.on { background: var(--brand-grad); color: #071300; }
+.dash-shell .element-panel { border-color: #eef0ea; box-shadow: 0 12px 28px -22px rgba(16,20,8,.30); }
+.dash-shell .element-panel-tabs { background: #f7f9f3; border-color: transparent; box-shadow: inset 0 0 0 1px rgba(16,20,8,.04); }
+.dash-shell .element-panel-tabs button.on { background: var(--brand-grad); color: #071300; box-shadow: 0 8px 18px -10px rgba(101,214,0,.8); }
+.dash-shell .style-align-row .edit-btn.on { background: var(--brand-grad); color: #071300; }
+/* wallet: balance colourful dark-green card, rest white; recharge lime */
+.dash-shell .admin-stat { border-color: #eef0ea; box-shadow: 0 12px 28px -22px rgba(16,20,8,.28); }
+.dash-shell .admin-stat b { color: var(--d-ink); }
+.dash-shell .recharge-btn { background: var(--brand-grad); color: #071300; box-shadow: 0 12px 26px -12px rgba(101,214,0,.85); }
+/* payment popup: dark-green head + lime accents (colourful moment) */
+.dash-shell .pay-pop-head { background: linear-gradient(120deg,#07130a,#0d2a10 60%,#1d4d0f); color: #fff; }
+.dash-shell .pay-pop-head h2 { color: #fff; }
+.dash-shell .pay-pop-amount:focus-within { border-color: var(--brand-1); box-shadow: 0 0 0 4px rgba(162,246,2,.25); }
+.dash-shell .pay-pop-amount span { color: var(--d-accent-dark); }
+.dash-shell .pay-pop-confirm { background: var(--brand-grad); color: #071300; }
+.dash-shell .mfs-card { border-color: transparent; box-shadow: 0 8px 22px -14px rgba(16,20,8,.35), inset 0 0 0 1px rgba(16,20,8,.05); }
+.dash-shell .mfs-card:hover { box-shadow: 0 12px 26px -14px rgba(16,20,8,.38), inset 0 0 0 1px rgba(16,20,8,.05); }
+.dash-shell .mfs-card.on { border-color: var(--mfs); box-shadow: 0 12px 26px -14px rgba(16,20,8,.40); }
+.dash-shell .mfs-panel { border-color: #eef0ea; background: #fbfdf8; }
+.dash-shell .mfs-note, .dash-shell .mfs-en, .dash-shell .mfs-number-label, .dash-shell .pay-pop-secure { color: var(--d-muted); }
+.dash-shell .mfs-name, .dash-shell .mfs-number-value { color: var(--d-ink); }
+.dash-shell .mfs-steps { color: var(--d-text); }
+.dash-shell .mfs-number { border-color: #dfe6d4; }
+
+/* ============================================================
+   Phase 72 — OLD design, recoloured to neon lime theme.
+   Exact old layout/places: gradient where old had gradient
+   (active menu tint, gradient titles/numbers, primary, active
+   tabs), light lime tint where old had light purple tint,
+   saturated status/chip borders as before. Activated by
+   .design-old on .dash-shell (default first live; ?design=new
+   switches to the new white design, persisted). After owner
+   picks a final design, delete the losing variant's CSS.
+   ============================================================ */
+.dash-shell.design-old {
+  --hover-bg: linear-gradient(90deg, rgba(101,214,0,.10), rgba(162,246,2,.05));
+  --active-bg: linear-gradient(90deg, rgba(101,214,0,.20), rgba(162,246,2,.08));
+  --d-bg-soft: rgba(101,214,0,.10);
+}
+.dash-shell.design-old.dash-theme-dark {
+  --hover-bg: linear-gradient(90deg, rgba(162,246,2,.14), rgba(101,214,0,.05));
+  --active-bg: linear-gradient(90deg, rgba(162,246,2,.28), rgba(101,214,0,.10));
+}
+.dash-shell.design-old .sb-link.active,
+.dash-shell.design-old .sb-item.has-active > .sb-link.has-sub {
+  background: var(--active-bg); color: var(--sb-text-strong);
+  box-shadow: none;
+}
+.dash-shell.design-old.dash-theme-dark .sb-link.active,
+.dash-shell.design-old.dash-theme-dark .sb-item.has-active > .sb-link.has-sub { color: #fff; box-shadow: none; }
+.dash-shell.design-old .sb-sub-link.active { background: var(--active-bg); box-shadow: none; }
+.dash-shell.design-old .page-title, .dash-shell.design-old .dash-main > h1,
+.dash-shell.design-old .stat-value, .dash-shell.design-old .admin-stat:not(.warn) b {
+  background: linear-gradient(120deg,#2f6d00,#65d600 60%,#a2f602);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.dash-shell.design-old .edit-btn, .dash-shell.design-old .btn.secondary,
+.dash-shell.design-old .dash-btn.alt, .dash-shell.design-old .admin-nav-link {
+  background: rgba(162,246,2,.12); color: var(--d-accent-dark);
+  border-color: rgba(101,214,0,.35); box-shadow: none;
+}
+.dash-shell.design-old .status-tabs a, .dash-shell.design-old .status-tabs button,
+.dash-shell.design-old .inc-navpills button {
+  border-color: var(--d-line); box-shadow: 0 2px 6px rgba(90,150,0,.08);
+}
+.dash-shell.design-old .main-add-btn {
+  background: #f4fbe9; color: var(--d-ink); border-color: #cdeeb0; box-shadow: 0 2px 8px rgba(90,150,0,.10);
+}
+.dash-shell.design-old .main-add-btn span { background: rgba(162,246,2,.25); color: var(--d-accent-dark); }
+.dash-shell.design-old .pages-empty { border-color: #cdeeb0; background: rgba(162,246,2,.05); }
+.dash-shell.design-old .pages-empty-icon { background: rgba(162,246,2,.20); color: var(--d-accent-dark); }
+.dash-shell.design-old .subscription-btn { background: #07130a; color: #d8ff7a; box-shadow: 0 8px 20px rgba(7,19,10,.28); }
+.dash-shell.design-old .danger-btn, .dash-shell.design-old .btn.danger {
+  background: #fff; color: var(--d-danger-text); border-color: #f3b8b8; box-shadow: none;
+}
+.dash-shell.design-old .chip-warn, .dash-shell.design-old .fraud-chip { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.dash-shell.design-old .chip-ok { background: #e9fbd2; border-color: #65d600; color: #2f6d00; }
+.dash-shell.design-old .chip-bad, .dash-shell.design-old .courier-chip.err { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+.dash-shell.design-old .courier-chip { border-color: var(--d-line); }
+.dash-shell.design-old .status-select {
+  border-color: var(--d-line); border-left-width: 1.5px; box-shadow: none; background: #fff;
+}
+.dash-shell.design-old .status-select.st-pending { border-color: #f59e0b; }
+.dash-shell.design-old .status-select.st-on_hold { border-color: #a2f602; }
+.dash-shell.design-old .status-select.st-processing { border-color: #65d600; }
+.dash-shell.design-old .status-select.st-shipped { border-color: #3f8f00; }
+.dash-shell.design-old .status-select.st-delivered { border-color: #2f6d00; }
+.dash-shell.design-old .status-select.st-completed { border-color: #65d600; background: #f4fbe9; }
+.dash-shell.design-old .status-select.st-cancelled { border-color: #e02424; }
+.dash-shell.design-old .settings-tab.on, .dash-shell.design-old .settings-tab.active {
+  background: rgba(162,246,2,.16); border-bottom-color: var(--d-accent);
+}
+.dash-shell.design-old .co-subtab { border-color: var(--d-line); box-shadow: none; background: #fff; }
+.dash-shell.design-old .co-subtab.active { background: var(--brand-grad); color: #071300; }
+.dash-shell.design-old .element-panel { border-color: rgba(101,214,0,.45); box-shadow: 0 12px 30px -18px rgba(90,150,0,.55); }
+.dash-shell.design-old .pkg-prompt { background: linear-gradient(120deg,#3f8f00,#65d600); }
+.dash-shell.design-old .pkg-prompt .cta-btn { background: #fff; color: var(--d-accent-dark); }
+.dash-shell.design-old .pay-pop-head { background: linear-gradient(120deg,#3f8f00,#a2f602); color: #071300; }
+.dash-shell.design-old .pay-pop-head h2 { color: #071300; }

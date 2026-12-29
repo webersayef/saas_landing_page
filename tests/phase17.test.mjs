@@ -21,11 +21,11 @@ test('dashboard sidebar carries the owner light tokens + exact dark tokens', () 
   const css = read('app/dashboard/dashboard.css');
   for (const needle of [
     '--sb-w: 264px', '--sb-w-collapsed: 76px',
-    '--sb-bg: #ffffff', '--sb-border: #eeeef6', '--sb-text: #3f3f5a',
-    '--brand-1: #7c3aed', '--brand-2: #c026d3', '--page-bg: #f7f7fc',
+    '--sb-bg: #ffffff', '--sb-border: #eef0ea', '--sb-text: #3d4438',
+    '--brand-1: #a2f602', '--brand-2: #4caf00', '--page-bg: #f7f8f5',
     // dark: exact owner-supplied values
-    '--sb-bg: #0e1120', '--sb-text: #b4b7cf', '--sb-label: #5f6382',
-    '--accent: #a78bfa', '--accent-text: #c4b5fd', '--dot: #3a3e5c',
+    '--sb-bg: #07130a', '--sb-text: #c9d4c0', '--sb-label: #67755e',
+    '--accent: #a2f602', '--accent-text: #071300', '--dot: #3d5231',
     '.dash-shell.sb-collapsed', '.sb-collapse', '.sb-sub-list',
     '.sb-badge.solid', '.sb-tip', '.sb-overlay',
     '@media (max-width: 900px)', 'prefers-reduced-motion',
