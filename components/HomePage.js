@@ -100,7 +100,9 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
     if (!menuOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prevOverflow; };
   }, [menuOpen]);
   useEffect(() => {
     try {
@@ -153,22 +155,32 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
             </button>
           </nav>
         </div>
-        <div className={`mkt-mobile-menu${menuOpen ? ' open' : ''}`} id="mkt-mobile-menu" hidden={!menuOpen}>
-          <div className="mkt-wrap">
-            <div className="mkt-mobile-auth">
-              <Link className="mkt-mobile-register" href="/register" onClick={() => setMenuOpen(false)}>{t.nav.register}</Link>
-              <Link className="mkt-mobile-login" href="/login" onClick={() => setMenuOpen(false)}>{t.nav.login}</Link>
-            </div>
-            <nav className="mkt-mobile-links" aria-label={t.nav.menu}>
-              <a href="#features" onClick={() => setMenuOpen(false)}>{t.nav.features}<span aria-hidden="true">›</span></a>
-              <a href="#templates" onClick={() => setMenuOpen(false)}>{t.nav.designs}<span aria-hidden="true">›</span></a>
-              <a href="#pricing" onClick={() => setMenuOpen(false)}>{t.nav.packages}<span aria-hidden="true">›</span></a>
-              <a href="#how" onClick={() => setMenuOpen(false)}>{t.nav.how}<span aria-hidden="true">›</span></a>
-              <a href="#faq" onClick={() => setMenuOpen(false)}>{t.nav.faq}<span aria-hidden="true">›</span></a>
-            </nav>
-          </div>
-        </div>
       </header>
+      {/* Phase 83: drawer lives OUTSIDE the glass header — the header's
+          backdrop-filter would trap a fixed child inside the header box.
+          No `hidden` toggle either: that killed the open transition and
+          made the menu feel stuck/laggy; transform-only slide instead. */}
+      <div className={`mkt-menu-scrim${menuOpen ? ' open' : ''}`} aria-hidden="true" onClick={() => setMenuOpen(false)} />
+      <div className={`mkt-mobile-menu${menuOpen ? ' open' : ''}`} id="mkt-mobile-menu" aria-hidden={!menuOpen}>
+        <div className="mkt-mobile-head">
+          <span className="mkt-logo-badge" aria-hidden="true">F</span>
+          <b>Funnel<span className="logo-bd">BD</span></b>
+          <button type="button" className="mkt-mobile-close" aria-label={t.nav.close} onClick={() => setMenuOpen(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <div className="mkt-mobile-auth">
+          <Link className="mkt-mobile-register" href="/register" onClick={() => setMenuOpen(false)}>{t.nav.register}</Link>
+          <Link className="mkt-mobile-login" href="/login" onClick={() => setMenuOpen(false)}>{t.nav.loginMenu}</Link>
+        </div>
+        <nav className="mkt-mobile-links" aria-label={t.nav.menu}>
+          <a href="#features" onClick={() => setMenuOpen(false)}><span className="mkt-mobile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.7 4.6L18 9l-4.3 1.4L12 15l-1.7-4.6L6 9l4.3-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span className="mkt-mobile-label">{t.nav.features}</span><span className="mkt-mobile-chev" aria-hidden="true">›</span></a>
+          <a href="#templates" onClick={() => setMenuOpen(false)}><span className="mkt-mobile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></svg></span><span className="mkt-mobile-label">{t.nav.designs}</span><span className="mkt-mobile-chev" aria-hidden="true">›</span></a>
+          <a href="#pricing" onClick={() => setMenuOpen(false)}><span className="mkt-mobile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20.6 13.4L13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span><span className="mkt-mobile-label">{t.nav.packages}</span><span className="mkt-mobile-chev" aria-hidden="true">›</span></a>
+          <a href="#how" onClick={() => setMenuOpen(false)}><span className="mkt-mobile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg></span><span className="mkt-mobile-label">{t.nav.how}</span><span className="mkt-mobile-chev" aria-hidden="true">›</span></a>
+          <a href="#faq" onClick={() => setMenuOpen(false)}><span className="mkt-mobile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg></span><span className="mkt-mobile-label">{t.nav.faq}</span><span className="mkt-mobile-chev" aria-hidden="true">›</span></a>
+        </nav>
+      </div>
 
       <section className="mkt-hero">
         <div className="hero-blob b1" /><div className="hero-blob b2" /><div className="hero-dots" />

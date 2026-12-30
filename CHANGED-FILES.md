@@ -3438,3 +3438,27 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - লাইভ: টেমপ্লেট "প্রিভিউ"/"ইম্পোর্ট করুন" বাটন padding+সুন্দর ডিজাইন, FAQ শুধু অ্যারো, গ্লাস স্টিকি হেডার, মোবাইল হ্যামবার্গার মেনু, ফুটার গোল গ্লাস সোশ্যাল (Facebook/WhatsApp/Instagram)
 - টেস্ট 393/393 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - Push batch: components/HomePage.js app/globals.css lib/home-i18n.js tests/phase39.test.mjs tests/phase79.test.mjs tests/phase80.test.mjs CHANGED-FILES.md
+
+## Phase 82 — ফুটার মোবাইল কলাম + সোশ্যাল হোভার কপি (2026-12-31, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের ফোন-স্ক্রিনশট: মোবাইলে প্রোডাক্ট কলাম ব্র্যান্ডের পাশে ছিল, অ্যাকাউন্ট নিচে পুরো জায়গা — এখন ব্র্যান্ড সেকশন উপরে পুরো জায়গা (grid-column:1/-1), তার নিচে প্রোডাক্ট ও অ্যাকাউন্ট পাশাপাশি দুই কলামে
+- সোশ্যাল হোভার: মালিকের কোড আবার পড়ে আসল কারণ — আগের rotate(35deg) কেন্দ্র থেকে ঘুরছিল বলে গোল আইকনে কিছুই দেখা যাচ্ছিল না; কোডে transform-origin:bottom, তাই এখন origin 50% 100% — হোভার/টাচে পেছনের গ্রেডিয়েন্ট কপি ঘুরে পাশে বেরিয়ে আসে (overflow:visible), গ্লাসে rgba(156,156,156,.466) + blur(4px) কোডের মতোই; গোলই থাকলো
+- গ্লাস এখন পুরো 52px (কোডের svgContainer-এর মতো), আগের lift বাদ
+- টেস্ট 395/395 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase82-footer.png (composite) + ইন্টার‌্যাক্টিভ ~/workspace/your_files/funnelbd-footer-social-preview.html (খুলে হোভার/টাচ)
+- Push batch (মালিকের OK-র পর): app/globals.css tests/phase82.test.mjs CHANGED-FILES.md
+
+## Phase 83 — সোশ্যাল reflect উপরে + ৮০% গ্লাস মেনু ড্রয়ার (2026-12-31, লোকাল প্রিভিউ, push হয়নি)
+- মালিক: আগের (Phase 80) উপরের দিকে reflect-টাই সুন্দর, সামান্য আরেকটু বেশি — Phase 82-এর ডানদিকে swing বাতিল; এখন hover/touch-এ গ্রেডিয়েন্ট কপি translateY(-8px) rotate(16deg) scale(1.05), গ্লাস translateY(-4px) scale(1.04)। ফুটার কলাম (ব্র্যান্ড পুরো জায়গা, প্রোডাক্ট|অ্যাকাউন্ট পাশাপাশি) Phase 82 অনুযায়ীই থাকলো
+- মোবাইল মেনু এখন ড্রয়ার: প্রস্থ 80vw (সর্বোচ্চ 340px), উচ্চতা পুরো 100dvh, ব্যাকগ্রাউন্ড হেডারের মতো কাচ (rgba(255,255,255,.66) + blur 20px saturate 165%, ডার্কে কালো-সবুজ কাচ), ডানদিক থেকে স্লাইড; বাইরে টাচ করলে বন্ধ (scrim), ভিতরে লোগো + × বন্ধ বাটন, রেজিস্টার+লগইন পাশাপাশি (মালিকের সংশোধন: লেখা "রেজিস্টার করুন"/"লগইন করুন", উপর-নিচ নয়)
+- আটকে-আটকে খোলা (lag) ফিক্স: `hidden` toggle সরানো (ওটাই transition মেরে দিচ্ছিল), ড্রয়ার হেডারের বাইরে (হেডারের backdrop-filter fixed child-কে আটকে রাখতো), প্রতি-কার্ড backdrop blur বাদ (শুধু ড্রয়ারে blur), transform-only অ্যানিমেশন + will-change; খোলা অবস্থায় পেছনের স্ক্রল বন্ধ
+- হ্যামবার্গার আইকন সামান্য ছোট: 44px→38px, দাগ 20px→17px, উপরে-নিচে হালকা margin
+- মেনু আইটেম সুন্দর: প্রতিটায় লাইম আইকন চিপ (SVG) + লেবেল + ›, গ্লাস কার্ড
+- টেস্ট 400/400 সবুজ (phase83 নতুন ৫টা; phase80/82 টেস্ট slice সীমাবদ্ধ), build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase83-menu.png (composite) + ইন্টার‌্যাক্টিভ ~/workspace/your_files/funnelbd-menu-preview.html (খুলে মেনু/আইকনে টাচ)
+- Push batch (মালিকের OK-র পর, Phase 82সহ একসাথে): components/HomePage.js app/globals.css lib/home-i18n.js tests/phase80.test.mjs tests/phase82.test.mjs tests/phase83.test.mjs CHANGED-FILES.md
+
+## Phase 84 — ফুটার ট্যাগলাইন এক লাইনে (2026-12-31, লাইভ)
+- মালিক: "Crafting Your Sales Funnel" লেখাটা দুই লাইনে চলে এসেছে, এক লাইনে আনতে হবে, তারপর লাইভ
+- `.mkt-logo small{white-space:nowrap}` — ট্যাগলাইন আর দুই লাইনে ভাঙবে না
+- ≤430px-এ হেডারের ট্যাগলাইন জায়গার জন্য লুকানোই থাকলো, কিন্তু ফুটারে পুরো জায়গা আছে বলে ফুটারের ট্যাগলাইন মোবাইলেও দেখা যাবে এক লাইনে (11px, nowrap)
+- Push batch (Phase 82+83সহ একসাথে): components/HomePage.js app/globals.css lib/home-i18n.js tests/phase80.test.mjs tests/phase82.test.mjs tests/phase83.test.mjs tests/phase84.test.mjs CHANGED-FILES.md

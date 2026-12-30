@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const css = fs.readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
 const home = fs.readFileSync(new URL('../components/HomePage.js', import.meta.url), 'utf8');
 const i18n = fs.readFileSync(new URL('../lib/home-i18n.js', import.meta.url), 'utf8');
-const p80 = css.slice(css.indexOf('Phase 80'));
+const p80 = css.slice(css.indexOf('Phase 80'), css.indexOf('Phase 82'));
 
 test('mobile hamburger replaces CTA, desktop unchanged', () => {
   assert.ok(home.includes('mkt-menu-btn'));
@@ -25,7 +25,7 @@ test('menu opens register/login first, then section links', () => {
   for (const href of ['#features', '#templates', '#pricing', '#how', '#faq']) {
     assert.ok(home.includes(`href="${href}" onClick={() => setMenuOpen(false)}`), href);
   }
-  assert.ok(i18n.includes("register: 'অ্যাকাউন্ট রেজিস্টার করুন'"));
+  assert.ok(i18n.includes("register: 'রেজিস্টার করুন'"));
   assert.ok(i18n.includes("designs: 'ডিজাইন দেখুন'"));
   assert.ok(i18n.includes("packages: 'প্যাকেজ দেখুন'"));
   assert.ok(home.includes("e.key === 'Escape'"));
