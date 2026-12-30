@@ -44,7 +44,7 @@ export default function SettingsPage() {
   const [siteTitle, setSiteTitle] = useState('');
   const [faviconUrl, setFaviconUrl] = useState('');
   const [faviconPickerOpen, setFaviconPickerOpen] = useState(false);
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState('dark');
   const [language, setLanguage] = useState('bn');
   const [inc, setInc] = useState(null);
   const [telegramTokenSet, setTelegramTokenSet] = useState(false);
@@ -218,21 +218,21 @@ export default function SettingsPage() {
           <section className="settings-group">
             <h2 className="section-title">মেনু থিম</h2>
             <p className="settings-note">
-              হালকা মেনুই ডিফল্ট। ডার্ক বাছলে শুধু বামপাশের মেনু প্যানেলটাই ডার্ক হবে —
-              বাকি স্ক্রিন আগের মতোই সাদা থাকবে। পছন্দটি আপনার অ্যাকাউন্টে সেভ থাকবে।
+              কালো মেনুই ডিফল্ট। সাদা বাছলে শুধু বামপাশের মেনু প্যানেলটাই সাদা হবে —
+              বাকি স্ক্রিন আগের মতোই থাকবে। পছন্দটি আপনার অ্যাকাউন্টে সেভ থাকবে।
             </p>
             <div className="theme-toggle" role="group" aria-label="মেনু থিম">
-              <button type="button" disabled={saving}
-                className={`theme-option theme-option-light${theme === 'light' ? ' active' : ''}`}
-                aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')}>
-                <span className="theme-swatch" aria-hidden="true" />
-                হালকা
-              </button>
               <button type="button" disabled={saving}
                 className={`theme-option theme-option-dark${theme === 'dark' ? ' active' : ''}`}
                 aria-pressed={theme === 'dark'} onClick={() => chooseTheme('dark')}>
                 <span className="theme-swatch" aria-hidden="true" />
-                ডার্ক
+                কালো
+              </button>
+              <button type="button" disabled={saving}
+                className={`theme-option theme-option-light${theme === 'light' ? ' active' : ''}`}
+                aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')}>
+                <span className="theme-swatch" aria-hidden="true" />
+                সাদা
               </button>
             </div>
             <SaveFeedback okMsg={okMsg} errMsg={errMsg} />

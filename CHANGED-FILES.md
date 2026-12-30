@@ -3350,3 +3350,12 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - ফিক্স dashboard.css-এ `.dash-shell` স্কোপে override, হোমপেজ অপরিবর্তিত: নতুন ডিজাইনে সাদা কার্ড/ট্যাব নরম শ্যাডো, কালো দাম, লাইম শুধু সিলেক্ট/জনপ্রিয়/ট্যাগ/হট সারিতে (কালো লেখা); design-old-এ দাম লাইম গ্রেডিয়েন্ট, হালকা লাইম বর্ডার/টিন্ট CTA — পুরনো জায়গায় কালারফুল
 - টেস্ট 368/368 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - Push batch: app/dashboard/dashboard.css tests/phase73.test.mjs CHANGED-FILES.md
+
+## Phase 74 — নতুন সাদা ড্যাশবোর্ড ডিজাইন ডিফল্ট (2026-12-30, লাইভ)
+- মালিকের নির্দেশ: ড্যাশবোর্ডের অন্য (নতুন সাদা) version-টা এবার activate করে দেখবেন
+- DashboardNav-এ design default `old` → `new`; আগের ডিজাইন (লাইম রঙে পুরনো লেআউট) দেখতে `?design=old`, ফিরতে `?design=new`
+- localStorage key `dash-design` → `dash-design-v2`, যাতে পুরনো ডিফল্টের সময় সেভ হয়ে থাকা `old` পছন্দ নতুন ডিফল্টকে আটকে না রাখে; `?design=old/new` পছন্দ নতুন key-তে সেভ থাকে
+- বাম সাইডবার দুই ডিজাইনেই ডিফল্ট কালো (dark token #07130a, কনটেন্ট সাদাই থাকে); সেটিংস → মেনু থিম থেকে সাদা বাছা যাবে, পছন্দ অ্যাকাউন্টে সেভ থাকে (modules.dashboard.theme)
+- themeVersion 2: সাদা-ডিফল্ট আমলে সেভ হয়ে থাকা পুরনো পছন্দ একবার উপেক্ষা করা হয় যাতে সবার কাছেই কালো ডিফল্ট সত্যিই চালু হয়; এরপর সেটিংসে সাদা/কালো যেটাই বাছা হবে themeVersion 2-সহ সেভ হয়ে সেটাই থাকবে
+- CSS/লেআউট অপরিবর্তিত, SQL লাগবে না; final পছন্দের পর হারানো variant মুছে minimize আগের পরিকল্পনামতোই
+- Push batch: components/DashboardNav.js lib/dashboard-theme.js app/api/me/[resource]/route.js app/dashboard/settings/page.js lib/i18n.js tests/phase17.test.mjs tests/phase19.test.mjs tests/phase71.test.mjs CHANGED-FILES.md

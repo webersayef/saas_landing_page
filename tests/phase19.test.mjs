@@ -60,10 +60,12 @@ test('skeleton/loading stays light in dark menu theme', () => {
 test('settings toggle wording: menu theme, content stays white', () => {
   const settings = read('app/dashboard/settings/page.js');
   assert.ok(settings.includes('মেনু থিম'), 'toggle must say menu theme');
-  assert.ok(settings.includes('শুধু বামপাশের মেনু প্যানেলটাই ডার্ক হবে'),
-    'note must scope dark to the menu panel');
-  assert.ok(settings.includes('বাকি স্ক্রিন আগের মতোই সাদা থাকবে'),
-    'note must promise white content');
+  assert.ok(settings.includes('কালো মেনুই ডিফল্ট'),
+    'note must state the black menu default');
+  assert.ok(settings.includes('শুধু বামপাশের মেনু প্যানেলটাই সাদা হবে'),
+    'note must scope the white switch to the menu panel');
+  assert.ok(settings.includes('বাকি স্ক্রিন আগের মতোই থাকবে'),
+    'note must promise unchanged content');
   assert.ok(!settings.includes('পুরো ড্যাশবোর্ড কালো'), 'old whole-dashboard wording remains');
 });
 

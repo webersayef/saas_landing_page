@@ -49,7 +49,7 @@ export default function DashboardNav({
   monthlyPrice = 0,
   supportPhone = '',
   supportWhatsApp = '',
-  initialTheme = 'light',
+  initialTheme = 'dark',
   children,
 }) {
   const pathname = usePathname() || '';
@@ -69,18 +69,21 @@ export default function DashboardNav({
   const [openKey, setOpenKey] = useState(null);
   const [tip, setTip] = useState(null);
   const [theme, setTheme] = useState(() => cleanDashboardTheme(initialTheme));
-  // Phase 72: two dashboard designs for owner comparison.
-  // Default 'old' (old layout recoloured to lime) goes live first;
-  // ?design=new switches to the new white design (persisted),
-  // ?design=old switches back. Delete the loser after final pick.
-  const [design, setDesign] = useState('old');
+  // Phase 72/74: two dashboard designs for owner comparison.
+  // Default is now 'new' (the white design); ?design=old switches
+  // to the old layout recoloured to lime (persisted), and
+  // ?design=new switches back. The v2 storage key intentionally
+  // ignores any 'old' choice saved while old was the default, so
+  // activating the new design really is the default for everyone.
+  // Delete the loser after the owner's final pick.
+  const [design, setDesign] = useState('new');
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get('design');
-      const saved = q === 'new' || q === 'old' ? q : localStorage.getItem('dash-design');
+      const saved = q === 'new' || q === 'old' ? q : localStorage.getItem('dash-design-v2');
       if (saved === 'new' || saved === 'old') {
         setDesign(saved);
-        localStorage.setItem('dash-design', saved);
+        localStorage.setItem('dash-design-v2', saved);
       }
     } catch { /* ignore */ }
   }, []);

@@ -16,8 +16,9 @@ test('old variant: gradient places lime gradient, light places light lime', () =
   assert.match(p71, /\.design-old \.sb-link\.active/);
   assert.match(p71, /\.design-old \.status-select\.st-on_hold \{ border-color: #a2f602; \}/);
 });
-test('design switch defaults old, ?design=new persisted', () => {
-  assert.match(nav, /useState\('old'\)/);
-  assert.match(nav, /dash-design/);
+test('design switch defaults new, ?design=old persisted', () => {
+  assert.match(nav, /useState\('new'\)/);
+  assert.match(nav, /dash-design-v2/);
+  assert.doesNotMatch(nav, /localStorage\.(?:getItem|setItem)\('dash-design'\)/);
   assert.match(nav, /design-\$\{design\}/);
 });

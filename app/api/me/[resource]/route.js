@@ -21,7 +21,7 @@ import { getEffectivePricing, getSettings, listPlanPayments } from '@/lib/settin
 import { effectivePlan, pageLimitState } from '@/lib/packages';
 import { planStateFor, submitPlanPayment, maybeMarkCountedForStatus } from '@/lib/subscription';
 import { piprapayConfig } from '@/lib/piprapay';
-import { cleanDashboardTheme } from '@/lib/dashboard-theme';
+import { cleanDashboardTheme, DASHBOARD_THEME_VERSION } from '@/lib/dashboard-theme';
 import { cleanDashboardLanguage } from '@/lib/i18n';
 import { cleanPageDesign } from '@/lib/page-design';
 import { getSiteSettings, cleanSiteSettings } from '@/lib/site-settings';
@@ -499,12 +499,17 @@ async function patchHandler(req, { params }) {
       }
       const dash = body.modules.dashboard;
       if (dash && typeof dash === 'object' && ('theme' in dash || 'language' in dash)) {
-        // Phase 17/24: dashboard menu-theme + language preferences,
-        // stored on the user record so they follow the account
-        // (light menu + Bangla = defaults). Partial: saving one
-        // never wipes the other.
+        // Phase 17/24/74: dashboard menu-theme + language
+        // preferences, stored on the user record so they follow
+        // the account (black menu + Bangla = defaults). Partial:
+        // saving one never wipes the other. A theme pick stamps
+        // the current themeVersion so it sticks (see
+        // lib/dashboard-theme.js).
         mods.dashboard = { ...(mods.dashboard || {}) };
-        if ('theme' in dash) mods.dashboard.theme = cleanDashboardTheme(dash.theme);
+        if ('theme' in dash) {
+          mods.dashboard.theme = cleanDashboardTheme(dash.theme);
+          mods.dashboard.themeVersion = DASHBOARD_THEME_VERSION;
+        }
         if ('language' in dash) mods.dashboard.language = cleanDashboardLanguage(dash.language);
       }
       const site = body.modules.site;

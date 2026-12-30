@@ -60,17 +60,25 @@ test('sidebar menu structure: sections, accordion, badges, collapse persistence'
   }
 });
 
-test('dashboard theme preference: light default, dark stored per user', () => {
-  assert.equal(cleanDashboardTheme(undefined), 'light');
+test('dashboard theme preference: black default, white switch stored per user', () => {
+  assert.equal(cleanDashboardTheme(undefined), 'dark');
   assert.equal(cleanDashboardTheme('dark'), 'dark');
-  assert.equal(cleanDashboardTheme('blue'), 'light');
-  assert.equal(getDashboardTheme(null), 'light');
-  assert.equal(getDashboardTheme({ modules: { dashboard: { theme: 'dark' } } }), 'dark');
+  assert.equal(cleanDashboardTheme('light'), 'light');
+  assert.equal(cleanDashboardTheme('blue'), 'dark');
+  assert.equal(getDashboardTheme(null), 'dark');
+  // A pre-Phase-74 saved theme (white-default era) is ignored once
+  // so the black default really activates for everyone.
+  assert.equal(getDashboardTheme({ modules: { dashboard: { theme: 'light' } } }), 'dark');
+  // A choice made after the switch (themeVersion 2) sticks.
+  assert.equal(getDashboardTheme({ modules: { dashboard: { theme: 'light', themeVersion: 2 } } }), 'light');
+  assert.equal(getDashboardTheme({ modules: { dashboard: { theme: 'dark', themeVersion: 2 } } }), 'dark');
   const api = read('app/api/me/[resource]/route.js');
   assert.ok(api.includes('cleanDashboardTheme(dash.theme)'), 'settings API must persist theme');
+  assert.ok(api.includes('mods.dashboard.themeVersion = DASHBOARD_THEME_VERSION'),
+    'settings API must stamp themeVersion so the pick sticks');
   const settings = read('app/dashboard/settings/page.js');
-  assert.ok(settings.includes('মেনু থিম') && settings.includes('হালকা')
-    && settings.includes('ডার্ক'), 'settings theme toggle missing');
+  assert.ok(settings.includes('মেনু থিম') && settings.includes('কালো')
+    && settings.includes('সাদা'), 'settings theme toggle missing');
   const layout = read('app/dashboard/layout.js');
   assert.ok(layout.includes('getDashboardTheme(user)'), 'layout must apply saved theme (no flash)');
 });
