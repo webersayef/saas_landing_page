@@ -26,7 +26,7 @@ test('default packages: 3 tabs × 4 boxes, owner prices', () => {
   const list = pkgs.effectivePackages(null);
   assert.equal(list.length, 12);
   const byId = Object.fromEntries(list.map((p) => [p.id, p]));
-  assert.deepEqual([byId['p1-500'].orderLimit, byId['p1-500'].price], [500, 299]);
+  assert.deepEqual([byId['p1-500'].orderLimit, byId['p1-500'].price], [500, pkgs.TEMP_TEST_PACKAGE_PRICE || 299]); // Phase 75 temp ৳20
   assert.deepEqual([byId['p1-700'].orderLimit, byId['p1-700'].price], [700, 399]);
   assert.deepEqual([byId['p1-unlimited'].orderLimit, byId['p1-unlimited'].price], [null, 999]);
   assert.deepEqual([byId['p2-1000'].price, byId['p2-1500'].price, byId['p2-2000'].price], [499, 649, 799]);
@@ -107,7 +107,7 @@ test('super admin package save + payment numbers round-trip', async () => {
   const list = pkgs.effectivePackages(null).map((p) =>
     (p.id === 'p1-500' ? { ...p, price: 319 } : p));
   assert.equal((await settings.savePackages(list)).ok, true);
-  assert.equal((await settings.getSettings()).packages.find((p) => p.id === 'p1-500').price, 319);
+  assert.equal((await settings.getSettings()).packages.find((p) => p.id === 'p1-500').price, pkgs.TEMP_TEST_PACKAGE_PRICE || 319); // temp override wins
   assert.equal((await settings.savePaymentNumbers({ bKash: '01711111111', Nagad: '', Rocket: '01822222222' })).ok, true);
   const s = await settings.getSettings();
   assert.equal(s.paymentNumbers.bKash, '01711111111');

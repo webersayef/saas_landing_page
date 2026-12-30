@@ -19,7 +19,8 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
   const router = useRouter();
   const isRegister = mode === 'register';
   const start = startPrice != null ? startPrice : priceForPageCount(1);
-  const [view, setView] = useState('auth'); // auth | verify | login-otp
+  const [view, setView] = useState('auth'); // auth | verify | login-otp | forgot | reset
+  const [resetForm, setResetForm] = useState({ password: '', confirmPassword: '' });
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', whatsapp: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -119,6 +120,22 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
     router.refresh();
   }
 
+  async function forgot(e) {
+    e.preventDefault(); setError(''); setSuccess(''); setBusy(true);
+    const res = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: form.email }) });
+    const data = await res.json().catch(() => ({})); setBusy(false);
+    if (!res.ok) { setError(data.error || 'কিছু ভুল হয়েছে।'); if (data.retryAfter) setCooldown(data.retryAfter); return; }
+    setVerifyEmail(form.email); setCode(''); setCooldown(60); setView('reset');
+    setSuccess('ওই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট কোড পাঠানো হয়েছে — ইনবক্স চেক করুন।');
+  }
+  async function resetPw(e) {
+    e.preventDefault(); setError(''); setSuccess(''); setBusy(true);
+    const res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: verifyEmail, code, ...resetForm }) });
+    const data = await res.json().catch(() => ({})); setBusy(false);
+    if (!res.ok) return setError(data.error || 'কিছু ভুল হয়েছে।');
+    setView('auth'); setSuccess('পাসওয়ার্ড বদলে গেছে — নতুন পাসওয়ার্ড দিয়ে লগইন করুন।');
+  }
+
   return (
     <div className="auth-shell">
       <aside className="auth-brand">
@@ -137,7 +154,43 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
 
       <main className="auth-main">
         <div className="auth-card">
-          {(view === 'verify' || view === 'login-otp') ? (
+          {view === 'forgot' ? (
+            <>
+              <h1>পাসওয়ার্ড ভুলে গেছেন?</h1>
+              <p className="sub">আপনার অ্যাকাউন্টের ইমেইল দিন — ৬ সংখ্যার রিসেট কোড পাঠানো হবে।</p>
+              <form onSubmit={forgot}>
+                <label htmlFor="auth-forgot-email">ইমেইল</label>
+                <input id="auth-forgot-email" type="email" autoComplete="username email" value={form.email} onChange={set('email')} required placeholder="you@example.com" />
+                {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
+                <button className="btn" type="submit" disabled={busy}>রিসেট কোড পাঠান</button>
+              </form>
+              <p style={{ textAlign: 'center', margin: '14px 0 0' }}>
+                <button type="button" className="auth-link-btn" onClick={() => { setView('auth'); setError(''); }}>← লগইনে ফিরুন</button>
+              </p>
+            </>
+          ) : view === 'reset' ? (
+            <>
+              <h1>নতুন পাসওয়ার্ড দিন</h1>
+              <p className="sub"><b>{verifyEmail}</b> — ইমেইলে পাঠানো কোড আর নতুন পাসওয়ার্ড দিন। কোডের মেয়াদ ১০ মিনিট।</p>
+              <form onSubmit={resetPw}>
+                <label htmlFor="auth-reset-code">রিসেট কোড</label>
+                <input id="auth-reset-code" className="auth-code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required placeholder="______" />
+                <label htmlFor="auth-reset-pass">নতুন পাসওয়ার্ড</label>
+                <input id="auth-reset-pass" type="password" autoComplete="new-password" value={resetForm.password} onChange={(e) => setResetForm({ ...resetForm, password: e.target.value })} required placeholder="কমপক্ষে ৮ অক্ষর" />
+                <label htmlFor="auth-reset-pass2">পাসওয়ার্ড আবার লিখুন</label>
+                <input id="auth-reset-pass2" type="password" autoComplete="new-password" value={resetForm.confirmPassword} onChange={(e) => setResetForm({ ...resetForm, confirmPassword: e.target.value })} required placeholder="একই পাসওয়ার্ড আবার" />
+                {error && <div className="auth-error" role="alert">⚠️ {error}</div>}
+                {success && <div className="auth-success" role="status">✅ {success}</div>}
+                <button className="btn" type="submit" disabled={busy}>পাসওয়ার্ড বদলান</button>
+              </form>
+              <p className="muted" style={{ marginTop: 16, textAlign: 'center' }}>
+                কোড পাননি?{' '}
+                <button type="button" className="auth-link-btn" disabled={cooldown > 0} onClick={forgot}>
+                  {cooldown > 0 ? `আবার কোড পাঠান (${cooldown} সে.)` : 'আবার কোড পাঠান'}
+                </button>
+              </p>
+            </>
+          ) : (view === 'verify' || view === 'login-otp') ? (
             <>
               <h1>{view === 'login-otp' ? 'লগইন কোড দিন' : 'ইমেইল ভেরিফাই করুন'}</h1>
               <p className="sub">
@@ -212,6 +265,13 @@ export default function AuthForm({ mode, startPrice, registrationClosed = false,
                   <p style={{ textAlign: 'center', margin: '12px 0 0' }}>
                     <button type="button" className="auth-link-btn" onClick={() => resend(true)}>
                       ভেরিফাই কোড পাঠান
+                    </button>
+                  </p>
+                )}
+                {!isRegister && (
+                  <p style={{ textAlign: 'right', margin: '8px 0 0' }}>
+                    <button type="button" className="auth-link-btn" onClick={() => { setView('forgot'); setError(''); setSuccess(''); }}>
+                      পাসওয়ার্ড ভুলে গেছেন?
                     </button>
                   </p>
                 )}

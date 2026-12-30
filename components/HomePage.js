@@ -90,7 +90,9 @@ function RecoverDemo({ d }) {
 
 const DEMOS = [EditorDemo, OrderDemo, RecoverDemo];
 
-export default function HomePage({ startPrice, packages, demoTemplates, loggedIn }) {
+export default function HomePage({ startPrice, packages, demoTemplates, loggedIn, supportWhatsApp = '' }) {
+  const waDigits = String(supportWhatsApp || '').replace(/\D/g, '');
+  const waHref = waDigits ? `https://wa.me/${waDigits.startsWith('880') ? waDigits : `880${waDigits.replace(/^0/, '')}`}?text=${encodeURIComponent('আসসালামু আলাইকুম, FunnelBD সম্পর্কে জানতে চাই।')}` : '';
   const [theme, setTheme] = useState('light');
   const [lang, setLang] = useState('bn');
   useEffect(() => {
@@ -303,6 +305,10 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
               <Link href="/register">{t.footer.free}</Link>
               <Link href="/login">{t.nav.login}</Link>
               <a href="#faq">{t.faqH2}</a>
+              <Link href="/terms">শর্তাবলী</Link>
+              <Link href="/privacy">গোপনীয়তা নীতি</Link>
+              <Link href="/refund">রিফান্ড নীতি</Link>
+              {waHref && <a href={waHref} target="_blank" rel="noreferrer">WhatsApp সাপোর্ট</a>}
             </div>
           </div>
           <div className="mkt-footer-bottom">
@@ -311,6 +317,12 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
           </div>
         </div>
       </footer>
+      {waHref && (
+        <a className="mkt-wa-float" href={waHref} target="_blank" rel="noreferrer" aria-label="WhatsApp সাপোর্ট">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>
+          <span>সাপোর্ট</span>
+        </a>
+      )}
     </div>
   );
 }

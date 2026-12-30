@@ -22,6 +22,7 @@ export default async function Home() {
       packages={settings.packages}
       demoTemplates={demoTemplates}
       loggedIn={!!tenant}
+      supportWhatsApp={settings.supportWhatsApp}
     />
   );
 }

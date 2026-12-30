@@ -92,6 +92,7 @@ export async function GET() {
       demoTemplates: settings.demoTemplates,
       packages: settings.packages,
       paymentNumbers: settings.paymentNumbers,
+      legalPages: settings.legalPages,
     } : null,
     // Phase 40: demo orders + importable template options for the
     // demo-template manager (settings permission).

@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Shera IT ল্যান্ডিং SaaS',
+  title: 'FunnelBD — সুপার ফাস্ট ল্যান্ডিং পেজ',
   description: 'এক ক্লিকে ল্যান্ডিং পেজ, অর্ডার ম্যানেজমেন্ট, পিক্সেল ও কুরিয়ার — মাসিক সাবস্ক্রিপশনে।',
   manifest: '/manifest.webmanifest',
   icons: {
@@ -14,7 +14,7 @@ export const metadata = {
   },
 };
 
-export const viewport = { themeColor: '#6d28d9' };
+export const viewport = { themeColor: '#a2f602' };
 
 export default function RootLayout({ children }) {
   return (

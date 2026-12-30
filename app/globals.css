@@ -1824,3 +1824,8 @@ span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
   background:radial-gradient(circle,rgba(162,246,2,.55),rgba(162,246,2,.16) 62%,transparent 72%)}
 .mkt .sec-how::after{
   background:radial-gradient(circle,rgba(162,246,2,.45),rgba(162,246,2,.13) 62%,transparent 72%)}
+
+/* Phase 75: WhatsApp support float */
+.mkt-wa-float{position:fixed;right:18px;bottom:18px;z-index:60;display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;padding:12px 18px;border-radius:999px;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.mkt-wa-float:hover{filter:brightness(1.06)}
+@media(max-width:720px){.mkt-wa-float{right:14px;bottom:14px;padding:11px 15px}}

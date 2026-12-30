@@ -27,6 +27,8 @@ export default function SuperPage() {
   const [pkgMsg, setPkgMsg] = useState('');
   const [payNumbers, setPayNumbers] = useState({ bKash: '', Nagad: '', Rocket: '' });
   const [demoMsg, setDemoMsg] = useState('');
+  const [legalForm, setLegalForm] = useState(null);
+  const [legalMsg, setLegalMsg] = useState('');
 
   const me = data?.me;
   const can = (p) => !!me?.permissions?.includes(p);
@@ -52,6 +54,7 @@ export default function SuperPage() {
         announcement: d.settings.announcement || '',
         registrationOpen: d.settings.registrationOpen !== false,
       });
+      setLegalForm(d.settings.legalPages || null);
     }
   }
   useEffect(() => { load(); }, []);
@@ -102,6 +105,13 @@ export default function SuperPage() {
     load();
   }
 
+  async function saveLegal() {
+    setLegalMsg('');
+    const d = await action({ action: 'saveSettings', settings: { legalPages: legalForm } });
+    if (d.error) return setLegalMsg(d.error);
+    setLegalMsg('পেজগুলো সেভ হয়েছে — সাইটে এখন নতুন লেখাই দেখাবে।');
+    load();
+  }
   async function runBilling() {
     const d = await action({ action: 'runBilling' });
     if (d.error) return setMsg(d.error);
@@ -302,7 +312,7 @@ export default function SuperPage() {
             <label>সাপোর্ট ফোন নম্বর (ইউজার ড্যাশবোর্ডে দেখাবে)</label>
             <input value={settingsForm.supportPhone} placeholder="যেমন: 01700000000"
               onChange={(e) => setSettingsForm({ ...settingsForm, supportPhone: e.target.value })} />
-            <label>সাপোর্ট WhatsApp নম্বর</label>
+            <label>সাপোর্ট WhatsApp নম্বর (হোমপেজের সাপোর্ট বাটনেও এটাই যাবে)</label>
             <input value={settingsForm.supportWhatsApp} placeholder="যেমন: 8801700000000"
               onChange={(e) => setSettingsForm({ ...settingsForm, supportWhatsApp: e.target.value })} />
             <label>ঘোষণা (সব ইউজারের ড্যাশবোর্ডের উপরে দেখাবে — খালি রাখলে দেখাবে না)</label>
@@ -321,6 +331,23 @@ export default function SuperPage() {
         </div>
       )}
 
+
+      {can('settings') && legalForm && (
+        <div className="card">
+          <h3>Terms / Privacy / Refund পেজ</h3>
+          <p className="muted">প্রতিটা পেজের শিরোনাম ও লেখা এখান থেকে বদলান — সেভ করলেই সাইটে বদলে যাবে। ফাঁকা লাইন দিলে নতুন প্যারা হবে।</p>
+          {[['terms', 'শর্তাবলী', '/terms'], ['privacy', 'গোপনীয়তা নীতি', '/privacy'], ['refund', 'রিফান্ড নীতি', '/refund']].map(([k, label, href]) => (
+            <div key={k} style={{ borderTop: '1px solid #eee', padding: '14px 0' }}>
+              <label>{label} — শিরোনাম (<a href={href} target="_blank" rel="noreferrer">{href}</a>)</label>
+              <input value={legalForm[k]?.title || ''} onChange={(e) => setLegalForm({ ...legalForm, [k]: { ...legalForm[k], title: e.target.value } })} />
+              <label>{label} — লেখা</label>
+              <textarea rows={10} value={legalForm[k]?.body || ''} onChange={(e) => setLegalForm({ ...legalForm, [k]: { ...legalForm[k], body: e.target.value } })} />
+            </div>
+          ))}
+          {legalMsg && <p className={legalMsg.includes('সেভ হয়েছে') ? 'ok' : 'error'}>{legalMsg}</p>}
+          <p><button className="btn" type="button" onClick={saveLegal}>পেজগুলো সেভ করুন</button></p>
+        </div>
+      )}
 
       {can('settings') && demoList && (
         <div className="card">

@@ -3359,3 +3359,13 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - themeVersion 2: সাদা-ডিফল্ট আমলে সেভ হয়ে থাকা পুরনো পছন্দ একবার উপেক্ষা করা হয় যাতে সবার কাছেই কালো ডিফল্ট সত্যিই চালু হয়; এরপর সেটিংসে সাদা/কালো যেটাই বাছা হবে themeVersion 2-সহ সেভ হয়ে সেটাই থাকবে
 - CSS/লেআউট অপরিবর্তিত, SQL লাগবে না; final পছন্দের পর হারানো variant মুছে minimize আগের পরিকল্পনামতোই
 - Push batch: components/DashboardNav.js lib/dashboard-theme.js app/api/me/[resource]/route.js app/dashboard/settings/page.js lib/i18n.js tests/phase17.test.mjs tests/phase19.test.mjs tests/phase71.test.mjs CHANGED-FILES.md
+
+## Phase 75 — বাকি কাজ সম্পূর্ণ + টেস্ট প্যাকেজ ৳২০ (2026-12-30, লাইভ)
+- মালিকের নির্দেশ: পেমেন্ট প্রুফ ছাড়া অডিটের বাকি সব সম্পূর্ণ; একটা প্যাকেজের দাম অল্প (৳২০) করে দিতে হবে যাতে তিনি কিনে পেমেন্ট টেস্ট করতে পারেন
+- পাসওয়ার্ড ভুলে গেছেন: লগইনে লিংক → ইমেইলে ৬ সংখ্যার রিসেট কোড (hash, ১০ মিনিট, ৫ চেষ্টা, ৬০ সে. কুলডাউন, modules.passwordReset, SQL নেই) → নতুন পাসওয়ার্ড; অজানা ইমেইলেও একই ok (প্রোবিং বন্ধ)
+- Terms/Privacy/Refund পেজ (/terms /privacy /refund) বাংলা ডিফল্ট লেখাসহ; Super Admin → "Terms / Privacy / Refund পেজ" কার্ডে প্রতিটা পেজের শিরোনাম+লেখা এডিট (settings.legalPages, SQL নেই); হোমপেজ ফুটারে লিংক
+- WhatsApp সাপোর্ট: হোমপেজে ভাসমান সাপোর্ট বাটন + ফুটার লিংক; নম্বর Super Admin সিস্টেম সেটিংসের supportWhatsApp (ডিফল্ট 01741783703)
+- হোমপেজ টাইটেল FunnelBD, themeColor লাইম
+- TEMP TEST PRICE: p1-500 প্যাকেজ ৳২০ (lib/packages.js TEMP_TEST_PACKAGE_PRICE=20, হোমপেজ/ড্যাশবোর্ড/পেমেন্ট সব জায়গায়)। টেস্ট শেষে null করলেই ৳২৯৯ ফিরবে। সতর্কতা: ৳২০-তে কেনা প্যাকেজের snapshot-এ ৳২০ থেকে যাবে
+- টেস্ট 372/372 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: screenshots/phase75-preview.png
