@@ -34,7 +34,7 @@ export default function PageDesignCard({ design, onChange }) {
       <div className="field">
         <label>থিম কালার (পুরো পেজের রং)</label>
         <div className="color-row">
-          <input type="color" value={design.themeColor || '#7c3aed'}
+          <input type="color" value={design.themeColor || '#a2f602'}
             onChange={(e) => set({ themeColor: e.target.value })} />
           <span>{design.themeColor ? design.themeColor : 'ডিজাইনের আসল রং'}</span>
           {design.themeColor && (

@@ -138,7 +138,7 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
               </button>
             </span>
             <Link className="mkt-login-btn" href="/login">{t.nav.login}</Link>
-            <Link className="mkt-cta" href="/register">{t.nav.cta}</Link>
+            <Link className="mkt-cta" href="/register"><span className="cta-full">{t.nav.cta}</span><span className="cta-short">{lang === 'bn' ? 'শুরু করুন' : 'Start'}</span></Link>
           </nav>
         </div>
       </header>
@@ -149,14 +149,15 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
           <div className="hero-copy">
             <span className="mkt-pill"><i />{t.hero.pill}</span>
             {lang === 'bn' ? (
-              <h1>{t.hero.h1a} {price} {t.hero.h1b} <span className="grad">{t.hero.h1grad}</span> {t.hero.h1c}</h1>
+              <h1>{t.hero.h1a} <span className="hero-price">{price}</span> {t.hero.h1b} <span className="grad">{t.hero.h1grad}</span> <span className="hero-h1c">{t.hero.h1c}</span></h1>
             ) : (
-              <h1>Build a <span className="grad">landing page</span> for just {price} — with no domain or hosting cost</h1>
+              <h1>Build a <span className="grad">landing page</span> for just <span className="hero-price">{price}</span> — with no domain or hosting cost</h1>
             )}
             <p className="sub">{t.hero.sub}</p>
             <div className="mkt-hero-btns">
               <Link className="btn mkt-btn-big" href="/register">{t.hero.cta1}</Link>
               <a className="btn secondary mkt-btn-big" href="#templates">{t.hero.cta2}</a>
+              <a className="btn dark mkt-btn-big" href="#pricing">{t.hero.cta3}</a>
             </div>
             <div className="mkt-trust">
               {t.hero.trust.map((x) => <span key={x}>{x}</span>)}
@@ -205,18 +206,23 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
 
       <section className="mkt-section tinted sec-templates" id="templates">
         <div className="mkt-wrap">
-          <h2 className="reveal">{t.templates.h2}</h2>
+          <h2 className="reveal tpl-h2"><span className="tpl-h2-brand">{t.templates.h2a}</span> <span className="tpl-h2-rest">{t.templates.h2b}</span></h2>
           <p className="lead reveal">{t.templates.lead}</p>
           <div className="tpl-grid">
-            {demoTemplates.map((tpl) => (
+            {demoTemplates.map((tpl, tplIdx) => (
               <div className="tpl reveal" key={tpl.key}>
                 <a className="tpl-prev" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer"
                   aria-label={`${tpl.name} ${t.templates.preview}`}>
-                  <img src={tpl.photoUrl} alt={`${tpl.name} ${t.templates.design}`} loading="lazy" />
+                  <img src={tpl.photoUrl} alt={`${tpl.name} ${t.templates.design}`}
+                    loading={tplIdx < 2 ? 'eager' : 'lazy'} decoding="async"
+                    onError={(e) => { const el = e.currentTarget; if (!el.dataset.fbk) { el.dataset.fbk = '1'; el.src = `/api/img/template-thumbs/${tpl.templateId}.jpg?v=4`; } }} />
                 </a>
                 <div className="tpl-body">
                   <h3>{tpl.name}</h3>
-                  <a className="tpl-preview-btn" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer">{t.templates.preview}</a>
+                  <span className="tpl-actions">
+                    <a className="tpl-preview-btn" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer">{t.templates.preview}</a>
+                    <Link className="tpl-import-btn" href={loggedIn ? '/dashboard/pages/new' : '/register'}>{lang === 'bn' ? 'ইম্পোর্ট করুন' : 'Import'}</Link>
+                  </span>
                 </div>
               </div>
             ))}
@@ -248,8 +254,17 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
         <div className="mkt-wrap">
           <h2 className="reveal">{t.faqH2}</h2>
           <div className="faq reveal">
-            {t.faqs.map(([q, a]) => (
-              <details key={q}><summary>{q}</summary><p>{a}</p></details>
+            {t.faqs.map(([q, a], i) => (
+              <details key={q}>
+                <summary>
+                  <span className="faq-num">{lang === 'bn' ? bnDigits(i + 1) : i + 1}</span>
+                  <span className="faq-q">{q}</span>
+                  <span className="faq-chev" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                  </span>
+                </summary>
+                <p>{a}</p>
+              </details>
             ))}
           </div>
           <div className="mkt-final reveal">

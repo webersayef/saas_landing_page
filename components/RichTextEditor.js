@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { richTextToHtml } from '@/lib/rich-text';
 
 // Small, quiet palette — shown only after tapping the colour button.
-const COLORS = ['#111827', '#7c3aed', '#dc2626', '#16a34a', '#2563eb', '#6b7280'];
+const COLORS = ['#111827', '#65d600', '#dc2626', '#16a34a', '#2563eb', '#6b7280'];
 const MIN_SIZE = 12;
 const MAX_SIZE = 32;
 

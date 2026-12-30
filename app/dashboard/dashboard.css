@@ -822,7 +822,7 @@
 }
 .dash-shell .status-select:focus { border-color: var(--d-accent); outline: none; }
 .dash-shell .status-select.st-pending { border-color: #f59e0b; }
-.dash-shell .status-select.st-on_hold { border-color: #8b5cf6; }
+.dash-shell .status-select.st-on_hold { border-color: #a2f602; }
 .dash-shell .status-select.st-processing { border-color: #3b82f6; }
 .dash-shell .status-select.st-shipped { border-color: #06b6d4; }
 .dash-shell .status-select.st-delivered { border-color: #16a34a; }
@@ -3172,3 +3172,15 @@
 .dash-shell.design-old .pkg-cta { background:rgba(162,246,2,.10); color:var(--d-accent-dark); border-color:rgba(101,214,0,.40); box-shadow:none; }
 .dash-shell.design-old .pkg-cta:hover { border-color:#65d600; }
 .dash-shell.design-old .pkg-card.pop .pkg-cta, .dash-shell.design-old .pkg-card.sel .pkg-cta { background:var(--brand-grad); color:#071300; border-color:transparent; box-shadow:0 14px 28px -12px rgba(120,220,0,.8); }
+
+/* Phase 76 — package hover/touch colorful in dashboard too (both
+   designs), not only on click-select. */
+.dash-shell .pkg-card:hover, .dash-shell .pkg-card:active {
+  border:2px solid transparent;
+  background:linear-gradient(180deg,#fff,#fff) padding-box, linear-gradient(160deg,#c6ff4d,#a2f602,#2f9e00) border-box;
+  box-shadow:0 30px 60px -28px rgba(120,220,0,.65), 0 0 0 6px rgba(162,246,2,.10), 0 0 40px -8px rgba(162,246,2,.45);
+}
+.dash-shell .pkg-card:hover .pkg-cta, .dash-shell .pkg-card:active .pkg-cta {
+  background:var(--brand-grad); color:#071300; border-color:transparent;
+  box-shadow:0 14px 28px -12px rgba(120,220,0,.8);
+}

@@ -30,7 +30,7 @@ test('demo templates: fallback six, owner list wins, hidden filtered', () => {
   assert.equal(visibleDemoTemplates(custom).length, 1);
   assert.equal(demoPreviewHref(custom[1]), '/preview/tpl-attar');
   assert.equal(cleanDemoTemplates([{ templateId: 'tpl-honey', photoUrl: 'javascript:alert(1)' }])[0].photoUrl,
-    '/api/img/template-thumbs/tpl-honey.jpg?v=4');
+    '/api/img/template-thumbs/tpl-honey.jpg?v=5');
 });
 
 test('demo orders: flagged, pruned after 24h, capped', () => {

@@ -66,7 +66,7 @@ export default function PricingPackages({
           // lime button move to it; default selection is the popular box.
           const selected = selectedId ? p.id === selectedId : popular;
           const current = currentPackageId && p.id === currentPackageId;
-          const payHref = `/dashboard/wallet?package=${encodeURIComponent(p.id)}#packages`;
+          const payHref = `/dashboard/package?package=${encodeURIComponent(p.id)}`;
           const href = loggedIn
             ? payHref
             : `/register?next=${encodeURIComponent(payHref)}`;

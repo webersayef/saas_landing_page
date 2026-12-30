@@ -27,6 +27,6 @@ test('main screen professional add buttons, not gradient', () => {
 test('empty pages without subscription prompts subscription purchase', () => {
   assert.ok(pages.includes('আপনার এই মুহূর্তে কোনো ল্যান্ডিং পেজ নেই'));
   assert.ok(pages.includes('সাবস্ক্রিপশন কিনুন'));
-  assert.ok(pages.includes('href="/dashboard/wallet#packages"'));
+  assert.ok(pages.includes('href="/dashboard/package"'));
   assert.ok(pages.includes('setPlan(p.plan || null)'));
 });

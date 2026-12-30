@@ -5,16 +5,16 @@ const read=(f)=>fs.readFileSync(f,'utf8');
 test('ONE shared package component+data: homepage & dashboard',()=>{
   assert.match(read('app/page.js'),/packages=\{settings\.packages\}/);
   assert.match(read('components/HomePage.js'),/<PricingPackages packages=\{packages\}/);
-  assert.match(read('app/dashboard/wallet/page.js'),/<PricingPackages packages=\{data\.packages/);
-  assert.doesNotMatch(read('app/dashboard/wallet/page.js'),/loggedIn compact/);
+  assert.match(read('components/WalletPackage.js'),/<PricingPackages packages=\{data\.packages/);
+  assert.doesNotMatch(read('components/WalletPackage.js'),/loggedIn compact/);
   // both fed by settings.packages (Super Admin editable, single source)
   assert.match(read('lib/subscription.js'),/packages: settings\.packages/);
 });
 test('homepage select -> register+OTP -> payment popup -> dashboard',()=>{
   const c=read('components/PricingPackages.js');
-  assert.match(c,/\/register\?next=/); assert.match(c,/dashboard\/wallet\?package=/);
+  assert.match(c,/\/register\?next=/); assert.match(c,/dashboard\/package\?package=/);
   assert.match(read('components/AuthForm.js'),/safeNext\(q\.get\('next'\)\)/);
-  assert.match(read('app/dashboard/wallet/page.js'),/setPopOpen\(true\)/);
+  assert.match(read('components/WalletPackage.js'),/setPopOpen\(true\)/);
   assert.match(read('app/api/payments/piprapay/return/route.js'),/\/dashboard\?payment=success/);
 });
 test('no paid package: page create blocked with plan prompt',()=>{
@@ -26,7 +26,7 @@ test('no paid package: page create blocked with plan prompt',()=>{
 });
 
 test('plan prompt has no instruction text', () => {
-  for (const f of ['app/dashboard/page.js','app/dashboard/pages/new/page.js','app/dashboard/wallet/page.js']) {
+  for (const f of ['app/dashboard/page.js','app/dashboard/pages/new/page.js','components/WalletPackage.js']) {
     const s = fs.readFileSync(f,'utf8');
     assert.doesNotMatch(s, /পেমেন্ট করলেই অটো|আগে একটি প্যাকেজ নিতে হবে/);
   }

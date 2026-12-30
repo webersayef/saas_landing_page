@@ -124,7 +124,7 @@ test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next +
   const comp = read('components/PricingPackages.js');
   assert.ok(comp.includes('এই প্যাকেজটা নিতে চাই'));
   assert.ok(comp.includes('/register?next='));
-  assert.ok(comp.includes('/dashboard/wallet?package='));
+  assert.ok(comp.includes('/dashboard/package?package='));
   const route = read('app/api/me/[resource]/route.js');
   assert.ok(route.includes("PAGE_LIMIT") && route.includes("NO_PLAN"));
   assert.ok(route.includes('maybeMarkCountedForStatus'));
@@ -141,5 +141,5 @@ test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next +
   const superPage = read('app/super/page.js');
   assert.ok(superPage.includes('প্যাকেজ (হোমপেজের বক্সগুলো)'));
   assert.ok(superPage.includes('প্যাকেজ পেমেন্ট'));
-  assert.ok(read('app/dashboard/wallet/page.js').includes('আপনার প্যাকেজ'));
+  assert.ok(read('components/WalletPackage.js').includes('আপনার প্যাকেজ'));
 });

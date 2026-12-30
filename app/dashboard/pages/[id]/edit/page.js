@@ -521,7 +521,7 @@ function SectionColorControls({ section, design, onBgChange, onColorChange }) {
       <div className="field">
         <label>সেকশনের প্রধান কালার</label>
         <div className="color-row">
-          <input type="color" value={mainColor || design?.accent || '#7c3aed'}
+          <input type="color" value={mainColor || design?.accent || '#a2f602'}
             onChange={(e) => onColorChange(e.target.value)} />
           <span>{mainColor || (section.type === 'design' ? 'পেজের থিম কালার' : 'ডিফল্ট')}</span>
           {mainColor && (

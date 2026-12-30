@@ -3369,3 +3369,37 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - TEMP TEST PRICE: p1-500 প্যাকেজ ৳২০ (lib/packages.js TEMP_TEST_PACKAGE_PRICE=20, হোমপেজ/ড্যাশবোর্ড/পেমেন্ট সব জায়গায়)। টেস্ট শেষে null করলেই ৳২৯৯ ফিরবে। সতর্কতা: ৳২০-তে কেনা প্যাকেজের snapshot-এ ৳২০ থেকে যাবে
 - টেস্ট 372/372 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
 - প্রিভিউ: screenshots/phase75-preview.png
+
+## Phase 76 — মালিকের ফোন-চেক ফিক্স + FAQ অ্যাকর্ডিয়ন (2026-12-30, লোকাল প্রিভিউ, push হয়নি)
+- হিরো হেডলাইন: দাম কালো পিলে লাইম লেখা + শাইন, "ল্যান্ডিং পেজ বানান" লাইম বক্স, শেষ লাইনে লাইম আন্ডারলাইন — বেশি eye-catching
+- মোবাইল হেডার: লোগো/ভাষা/থিম/CTA সব ফিট, CTA মোবাইলে ছোট "শুরু করুন" — আর কাটবে না
+- হিরো বাটন ৩টা এক লাইনে: ফ্রি অ্যাকাউন্ট খুলুন + ডিজাইনগুলো দেখুন + নতুন প্যাকেজগুলো দেখুন (কালো বাটন, #pricing)
+- "রেডি ডিজাইন" থিম গ্রেডিয়েন্ট রঙে, বাকি লেখা কালো; টেমপ্লেট কার্ডে প্রিভিউ + ইম্পোর্ট দুই বাটন সুন্দর করে
+- টেমপ্লেট ছবি: স্ক্রিনশটে নেট ছিল না (লাইভে 200 যাচাই), তবু ছবি এখন স্ট্যাটিক /template-thumbs/*.jpg?v=5 (CDN), পুরনো stored /api/img URL অটো-rewrite, onError fallback, প্রথম ২টা eager
+- প্যাকেজ কার্ড hover/touch (:active)-এই কালারফুল (হাইলাইট+লাইম বাটন), শুধু ক্লিকে নয় — হোমপেজ + ড্যাশবোর্ড দুই জায়গাতেই
+- FAQ নতুন ডিজাইন: নম্বর-বৃত্ত অ্যাকর্ডিয়ন, খুললে নম্বর লাইম গ্রেডিয়েন্ট + কালো chevron বৃত্ত, নিয়ন লাইম (গোলাপি নয়)
+- লগইন/রেজিস্টার ফর্ম থিম রঙে (কালো-সবুজ ব্র্যান্ড প্যানেল, লাইম বাটন কালো লেখা); OTP ইমেইলও লাইম/কালো
+- SEO: metadataBase, canonical, keywords, OG ছবি (public/brand/og.png কালো+লাইম), Twitter card, JSON-LD, /sitemap.xml, /robots.txt; নতুন কালো+নিয়ন লাইম ফেভিকন/আইকন (public/brand + icons, logo-data repack, ?v=2 cache-bust), manifest theme কালো
+- ওয়ালেট আলাদা: শুধু ব্যালেন্স + রিচার্জ + ডিপোজিট/লেনদেন ইতিহাস, প্যাকেজ নেই। নতুন /dashboard/package: বর্তমান সাবস্ক্রিপশন + সব প্যাকেজ; সব পুরনো wallet#packages লিংক ও প্যাকেজ CTA এখানে যায়
+- পুরনো পার্পল sweep: globals বেস + auth + ইমেইল + ড্যাশবোর্ড on_hold + এডিটর ডিফল্ট রঙ — ব্র্যান্ড সারফেসে #7c3aed/#c026d3/#6d28d9 নেই (কাস্টমার টেমপ্লেটের নিজের accent ও কালার-প্যালেটের বেগুনি অপশন অপরিবর্তিত)
+- টেস্ট 378/378 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, আসল টেমপ্লেট ছবিসহ): screenshots/phase76-desktop.png, phase76-mobile.png
+- Push batch (মালিকের OK-র পর): app/globals.css app/dashboard/dashboard.css app/layout.js app/sitemap.js app/robots.js app/dashboard/wallet/page.js app/dashboard/package/page.js app/dashboard/page.js app/dashboard/layout.js app/dashboard/pages/page.js app/dashboard/pages/new/page.js app/super/page.js app/api/me/[resource]/route.js app/dashboard/pages/[id]/edit/page.js components/HomePage.js components/PricingPackages.js components/WalletPackage.js components/DashboardNav.js components/PageDesignCard.js components/RichTextEditor.js lib/home-i18n.js lib/demo-templates.js lib/email-templates.js lib/logo-data.js public/brand/favicon.png public/brand/apple-icon.png public/brand/icon-192.png public/brand/icon.png public/brand/og.png public/icons/icon-192.png public/icons/icon-512.png public/manifest.webmanifest scripts/pack-logo.mjs tests/phase38.test.mjs tests/phase40.test.mjs tests/phase42.test.mjs tests/phase43.test.mjs tests/phase45.test.mjs tests/phase46.test.mjs tests/phase47.test.mjs tests/phase49.test.mjs tests/phase76.test.mjs CHANGED-FILES.md
+
+## Phase 77 — হিরো সংশোধন (2026-12-30, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের সংশোধন Phase 76 প্রিভিউতে: ৳২৯৯-এর পেছনে কোনো ব্যাকগ্রাউন্ড নয় (কালো পিল/শাইন/রোটেশন বাদ, দুই মোডেই সাধারণ লেখা); "ল্যান্ডিং পেজ বানান"-এর ব্যাকগ্রাউন্ড অনেক হালকা লাইম টিন্ট (#efffC6→#dcf7a8, ডিপ গ্রেডিয়েন্ট নয়, ডার্কে হালকা স্বচ্ছ লাইম)
+- হিরোর ৩ বাটন একই মিনিমাল স্টাইল: সাদা, হালকা বর্ডার, নরম শ্যাডো, কালো লেখা (ডার্কে স্বচ্ছ সাদা-বর্ডার); শুধু hover/touch(:active)/focus-এ ওই বাটনটাই লাইম গ্রেডিয়েন্ট কালারফুল
+- টেস্ট 381/381 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, স্বাভাবিক + হোভার দুই অবস্থা): screenshots/phase77-hero-desktop.png, phase77-hero-mobile.png
+- Push batch (Phase 76-এর সাথে, মালিকের OK-র পর): app/globals.css tests/phase77.test.mjs CHANGED-FILES.md (+ Phase 76 batch)
+
+## Phase 78 — হিরো বাটন প্রিমিয়াম ইফেক্ট (2026-12-30, লোকাল প্রিভিউ, push হয়নি)
+- মালিক: বাটন খুবই নরমাল, সাধারণ অথচ gorgeous ইফেক্ট চাই
+- ৩ বাটনই মিনিমাল সাদা বেস (সাদা→হালকা লাইম টিন্ট), তার উপর animated নিয়ন-লাইম গ্রেডিয়েন্ট বর্ডার (7s ধীরে রঙ সরে), নরম লেয়ারড শ্যাডো + উপরে হাইলাইট, নিচে হালকা লাইম গ্লো লাইন
+- শাইন সুইপ: প্রতি বাটনে পর্যায়ক্রমে আলোর ঝলক সরে যায় (4.8s, ১.৬s করে stagger — একসাথে তিনটায় নয়)
+- hover/touch/focus: শুধু ওই বাটনটাই লাইম গ্রেডিয়েন্ট কালারফুল, হালকা উপরে ওঠে (translateY -3px + scale 1.02, spring easing), গ্লো শ্যাডো বাড়ে; press-এ সামান্য চাপে
+- ডার্ক মোড: কাচের মতো স্বচ্ছ বেস + লাইম গ্রেডিয়েন্ট বর্ডার, hover একই কালারফুল; reduced-motion-এ সব অ্যানিমেশন বন্ধ
+- টেস্ট 384/384 সবুজ (phase68 টেস্টের slice Phase 75 পর্যন্ত সীমাবদ্ধ করা হয়েছে — আগের EOF পর্যন্ত slice পরের ফেজের রঙে ভাঙছিল), build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, স্বাভাবিক + হোভার): screenshots/phase78-hero-btn-desktop.png, phase78-hero-btn-mobile.png
+- Push batch (Phase 76+77-এর সাথে, মালিকের OK-র পর): app/globals.css tests/phase68.test.mjs tests/phase78.test.mjs CHANGED-FILES.md (+ Phase 76 batch)
+- Phase 78 লাইভ ফিক্স: হিরো বাটনের লেখার দুই পাশে স্পষ্ট gap — ডেস্কটপ padding 14px 28px, মোবাইল 13px 8px + font 12.5px (আগে মোবাইলে মাত্র 4px ছিল; প্রিভিউ composite-এও কাটা দেখাচ্ছিল)

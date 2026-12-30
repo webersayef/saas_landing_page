@@ -15,8 +15,8 @@ test('phase43 favicon/app icon only, text logo kept', () => {
   const nav = fs.readFileSync('components/DashboardNav.js', 'utf8');
   assert.ok(!nav.includes('/api/img/brand/') && nav.includes('sb-brand-name'), 'dashboard text logo');
   const layout = fs.readFileSync('app/layout.js', 'utf8');
-  assert.ok(layout.includes('/api/img/brand/favicon.png'));
-  assert.ok(layout.includes('/api/img/brand/apple-icon.png'));
+  assert.ok(layout.includes('/api/img/brand/favicon.png?v=2'));
+  assert.ok(layout.includes('/api/img/brand/apple-icon.png?v=2'));
   const manifest = fs.readFileSync('public/manifest.webmanifest', 'utf8');
   assert.ok(manifest.includes('/api/img/brand/icon-192.png'));
 });

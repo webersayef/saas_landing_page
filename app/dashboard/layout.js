@@ -71,7 +71,7 @@ export default async function DashboardLayout({ children }) {
         {settings.announcement && <div className="banner amber">{settings.announcement}</div>}
         <SubscriptionBanner user={user} monthlyPrice={monthlyPrice} />
         {(usage.warning || usage.blocked) && (
-          <a href="/dashboard/wallet#packages" className="order-limit-badge" role="alert">
+          <a href="/dashboard/package" className="order-limit-badge" role="alert">
             <span className="order-limit-dot" aria-hidden="true" />
             {usage.blocked
               ? 'অর্ডার লিমিট শেষ — নতুন অর্ডার বন্ধ, আপগ্রেড করুন'

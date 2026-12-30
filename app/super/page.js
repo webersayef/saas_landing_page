@@ -147,7 +147,7 @@ export default function SuperPage() {
     if (!opt) return;
     setDemoList((list) => [...(list || []), {
       key: `${opt.id}-${Date.now().toString(36)}`, templateId: opt.id,
-      name: 'ল্যান্ডিং পেজ', photoUrl: `/api/img/template-thumbs/${opt.id}.jpg?v=4`,
+      name: 'ল্যান্ডিং পেজ', photoUrl: `/template-thumbs/${opt.id}.jpg?v=5`,
       previewUrl: '', visible: true, sort: (list || []).length + 1,
     }]);
   }

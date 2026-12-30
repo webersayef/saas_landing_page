@@ -59,7 +59,7 @@ function TemplateThumb({ template }) {
     <div className="tpl-thumb">
       {state !== 'error' ? (
         <img
-          src={template.photoUrl || `/api/img/template-thumbs/${template.id}.jpg?v=4`}
+          src={template.photoUrl || `/template-thumbs/${template.id}.jpg?v=5`}
           alt={`${template.name} টেমপ্লেটের স্ক্রিনশট`}
           loading="eager"
           fetchPriority="high"
@@ -96,7 +96,7 @@ export default function NewPagePage() {
   }, []);
   const cards = demoCards || pickerTemplates.map((t) => ({
     key: t.id, templateId: t.id, name: t.name, isNew: t.isNew,
-    photoUrl: `/api/img/template-thumbs/${t.id}.jpg?v=4`,
+    photoUrl: `/template-thumbs/${t.id}.jpg?v=5`,
     previewHref: `/preview/${t.id}`,
   }));
   const [selectedId, setSelectedId] = useState(pickerTemplates[0]?.id || 'tpl-honey');
@@ -175,7 +175,7 @@ export default function NewPagePage() {
         <div>
           <h2>আপনার প্লান বেছে নিন</h2>
         </div>
-        <Link className="cta-btn" href="/dashboard/wallet#packages">প্যাকেজ দেখুন</Link>
+        <Link className="cta-btn" href="/dashboard/package">প্যাকেজ দেখুন</Link>
       </section>
     );
   }

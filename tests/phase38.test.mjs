@@ -37,5 +37,5 @@ test('phase38 cards: clean thumbs cache-busted (framed photo phase39)', () => {
   const home = read('app/page.js') + read('components/HomePage.js') + read('lib/home-i18n.js');
   const picker = read('app/dashboard/pages/new/page.js');
   assert.ok(home.includes('tpl.photoUrl'), 'homepage card photo from demo list (phase40)');
-  assert.ok(picker.includes('/api/img/template-thumbs/${template.id}.jpg?v=4'));
+  assert.ok(picker.includes('/template-thumbs/${template.id}.jpg?v=5'));
 });

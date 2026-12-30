@@ -14,7 +14,7 @@ test('payment popup: instructions expand, copy, no TrxID', () => {
 });
 
 test('wallet: recharge + package open popup, amount prefilled', () => {
-  const w = read('app/dashboard/wallet/page.js');
+  const w = read('components/WalletPackage.js');
   assert.match(w, /রিচার্জ করুন/);
   assert.match(w, /openPopup\(data\.plan\?\.packageId/);
   assert.match(w, /onSelect=\{\(id\) => openPopup\(id\)\}/);
