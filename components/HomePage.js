@@ -95,6 +95,13 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
   const waHref = waDigits ? `https://wa.me/${waDigits.startsWith('880') ? waDigits : `880${waDigits.replace(/^0/, '')}`}?text=${encodeURIComponent('আসসালামু আলাইকুম, FunnelBD সম্পর্কে জানতে চাই।')}` : '';
   const [theme, setTheme] = useState('light');
   const [lang, setLang] = useState('bn');
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
   useEffect(() => {
     try {
       const q = new URLSearchParams(location.search);
@@ -139,7 +146,27 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
             </span>
             <Link className="mkt-login-btn" href="/login">{t.nav.login}</Link>
             <Link className="mkt-cta" href="/register"><span className="cta-full">{t.nav.cta}</span><span className="cta-short">{lang === 'bn' ? 'শুরু করুন' : 'Start'}</span></Link>
+            <button type="button" className={`mkt-menu-btn${menuOpen ? ' open' : ''}`}
+              aria-label={menuOpen ? t.nav.close : t.nav.menu} aria-expanded={menuOpen} aria-controls="mkt-mobile-menu"
+              onClick={() => setMenuOpen((v) => !v)}>
+              <span /><span /><span />
+            </button>
           </nav>
+        </div>
+        <div className={`mkt-mobile-menu${menuOpen ? ' open' : ''}`} id="mkt-mobile-menu" hidden={!menuOpen}>
+          <div className="mkt-wrap">
+            <div className="mkt-mobile-auth">
+              <Link className="mkt-mobile-register" href="/register" onClick={() => setMenuOpen(false)}>{t.nav.register}</Link>
+              <Link className="mkt-mobile-login" href="/login" onClick={() => setMenuOpen(false)}>{t.nav.login}</Link>
+            </div>
+            <nav className="mkt-mobile-links" aria-label={t.nav.menu}>
+              <a href="#features" onClick={() => setMenuOpen(false)}>{t.nav.features}<span aria-hidden="true">›</span></a>
+              <a href="#templates" onClick={() => setMenuOpen(false)}>{t.nav.designs}<span aria-hidden="true">›</span></a>
+              <a href="#pricing" onClick={() => setMenuOpen(false)}>{t.nav.packages}<span aria-hidden="true">›</span></a>
+              <a href="#how" onClick={() => setMenuOpen(false)}>{t.nav.how}<span aria-hidden="true">›</span></a>
+              <a href="#faq" onClick={() => setMenuOpen(false)}>{t.nav.faq}<span aria-hidden="true">›</span></a>
+            </nav>
+          </div>
         </div>
       </header>
 
@@ -220,8 +247,14 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
                 <div className="tpl-body">
                   <h3>{tpl.name}</h3>
                   <span className="tpl-actions">
-                    <a className="tpl-preview-btn" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer">{t.templates.preview}</a>
-                    <Link className="tpl-import-btn" href={loggedIn ? '/dashboard/pages/new' : '/register'}>{lang === 'bn' ? 'ইম্পোর্ট করুন' : 'Import'}</Link>
+                    <a className="tpl-preview-btn" href={demoPreviewHref(tpl)} target="_blank" rel="noreferrer">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      {t.templates.preview}
+                    </a>
+                    <Link className="tpl-import-btn" href={loggedIn ? '/dashboard/pages/new' : '/register'}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                      {lang === 'bn' ? 'ইম্পোর্ট করুন' : 'Import'}
+                    </Link>
                   </span>
                 </div>
               </div>
@@ -308,6 +341,28 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
                 <span><b>Funnel<span className="logo-bd">BD</span></b><small>Crafting Your Sales Funnel</small></span>
               </Link>
               <p className="footer-about">{t.footer.about}</p>
+              <div className="footer-socials">
+                <a className="footer-social fb" href="https://www.facebook.com/funnelbdofficial" target="_blank" rel="noreferrer" aria-label="Facebook">
+                  <span className="social-bg" aria-hidden="true" />
+                  <span className="social-glass">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.6-.1-1.4-.2-2.2-.2-2.2 0-3.7 1.3-3.7 3.8V11H8v3h2.5v7h3Z"/></svg>
+                  </span>
+                </a>
+                {waHref && (
+                  <a className="footer-social wa" href={waHref} target="_blank" rel="noreferrer" aria-label="WhatsApp">
+                    <span className="social-bg" aria-hidden="true" />
+                    <span className="social-glass">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>
+                    </span>
+                  </a>
+                )}
+                <a className="footer-social ig" href="#" aria-label="Instagram">
+                  <span className="social-bg" aria-hidden="true" />
+                  <span className="social-glass">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                </a>
+              </div>
             </div>
             <div>
               <h4>{t.footer.product}</h4>

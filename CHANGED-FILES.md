@@ -3403,3 +3403,38 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - প্রিভিউ (composite, স্বাভাবিক + হোভার): screenshots/phase78-hero-btn-desktop.png, phase78-hero-btn-mobile.png
 - Push batch (Phase 76+77-এর সাথে, মালিকের OK-র পর): app/globals.css tests/phase68.test.mjs tests/phase78.test.mjs CHANGED-FILES.md (+ Phase 76 batch)
 - Phase 78 লাইভ ফিক্স: হিরো বাটনের লেখার দুই পাশে স্পষ্ট gap — ডেস্কটপ padding 14px 28px, মোবাইল 13px 8px + font 12.5px (আগে মোবাইলে মাত্র 4px ছিল; প্রিভিউ composite-এও কাটা দেখাচ্ছিল)
+
+## Phase 79 — টেমপ্লেট বাটন/FAQ অ্যারো/গ্লসি ফিচার কার্ড + গ্লাস হেডার (2026-12-30, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের ফোন-স্ক্রিনশট: টেমপ্লেট কার্ডে শুধু "প্রিভিউ" লেখা থাকবে ("প্রিভিউ দেখুন" নয়), "ইম্পোর্ট করুন" যেমন আছে; দুই বাটনের দুই পাশে মোটেও padding/gap ছিল না (মোবাইলে মাত্র 4px) — সুন্দর করে করতে হবে
+- বাটন: ডেস্কটপ padding 10px 24px দুই বাটনেই; মোবাইলে অর্ধেক-প্রস্থ কার্ডে পাশাপাশি দুই বাটনে আসল side padding ধরে না বলে বাটন দুটো full-width উপর-নিচে (padding 11px 24px) — লেখার দুই পাশে স্পষ্ট gap
+- FAQ খোলা অবস্থায় দুটো আইকন আসছিল (মাইনাস + অ্যারো, মালিকের mark করা): কারণ পুরনো `.faq details[open] summary::after{content:'−'}` Phase 76-এর `content:none`-এর চেয়ে বেশি specific ছিল। ফিক্স: দুই অবস্থাতেই `content:none;display:none` — শুধু অ্যারো বৃত্ত থাকবে
+- ফিচার কার্ড (কুরিয়ার/ফেক অর্ডার/নিজের ডোমেইন ইত্যাদি) গ্লসি প্রিভিউ: ভিতরে সাদা→হালকা লাইম গ্রেডিয়েন্ট, চারপাশে 2px লাইম গ্রেডিয়েন্ট বর্ডার, তির্যক gloss sheen + উপরে হাইলাইট লাইন, নরম layered shadow, hover-এ হালকা lift; ডার্ক মোডে স্বচ্ছ গ্লাস সংস্করণ; reduced-motion-এ অ্যানিমেশন বন্ধ। মালিক প্রিভিউ দেখে বলবেন, তারপর লাইভ
+- স্টিকি হেডার গ্লাস (webersayaf.com-এর মতো): উপরে-নিচে padding বাড়ানো (ডেস্কটপ 13→18px, মোবাইল 10→14px), ব্যাকগ্রাউন্ড rgba(255,255,255,.62) + backdrop blur(18px) saturate(160%) — স্ক্রল করা কনটেন্ট হেডারের ভিতর দিয়ে হালকা দেখা যাবে; ডার্কে rgba(0,10,1,.55); blur সাপোর্ট না থাকলে প্রায়-সলিড fallback
+- টেস্ট 389/389 সবুজ (phase79 নতুন ৫টা, phase39 আপডেট), build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, আসল টেমপ্লেট ছবি+কালার): screenshots/phase79-desktop.png, phase79-mobile.png
+- Push batch (মালিকের OK-র পর): app/globals.css lib/home-i18n.js tests/phase39.test.mjs tests/phase79.test.mjs CHANGED-FILES.md
+
+## Phase 80 — মোবাইল হ্যামবার্গার মেনু + ফুটার গোল গ্লাস সোশ্যাল + টেমপ্লেট বাটন (2026-12-31, লোকাল প্রিভিউ, push হয়নি)
+- মালিক: মোবাইলে "শুরু করুন" বাটনের বদলে মেনু (তিন দাগ) আইকন; মেনু খুললে সবার আগে অ্যাকাউন্ট রেজিস্টার করুন + লগইন, তারপর প্রতিটা সেকশন আলাদা (ফিচার/ডিজাইন দেখুন/প্যাকেজ দেখুন/কীভাবে শুরু করবেন/জিজ্ঞাসা); আগে প্রিভিউ
+- হ্যামবার্গার: ≤820px-এ CTA লুকানো, গোল গ্লাস বাটন (44px), খুললে লাইম হয়ে X অ্যানিমেশন; প্যানেল গ্লাস হেডারের নিচে স্লাইড-ডাউন, রেজিস্টার লাইম গ্রেডিয়েন্ট + লগইন সাদা-গ্লাস পাশাপাশি, সেকশন লিংক গ্লাস কার্ডে › সহ; ক্লিকে বন্ধ, Escape-এ বন্ধ, aria-expanded; ডেস্কটপ হেডার অপরিবর্তিত; ডার্ক মোড সংস্করণ আছে
+- ফুটার সোশ্যাল: মালিকের দেওয়া কোডের ইফেক্ট — গ্লাস svgContainer (blur + সাদা বর্ডার), পেছনে গ্রেডিয়েন্ট hover-এ 35° ঘোরে — তবে চারকোণা নয়, গোল (border-radius:50%); Facebook নীল গ্রেডিয়েন্ট → facebook.com/funnelbdofficial, WhatsApp সবুজ → সাপোর্ট নম্বর (Super Admin), Instagram গ্রেডিয়েন্ট → আপাতত # (লিংক পেলে বসবে)
+- টেমপ্লেট বাটন আরেকটু সুন্দর: প্রিভিউ সাদা গ্লসি + লাইম গ্রেডিয়েন্ট বর্ডার + চোখের আইকন, ইম্পোর্ট লাইম গ্রেডিয়েন্ট + ডাউনলোড আইকন + শাইন সুইপ; hover/touch-এ lift (Phase 79-এর padding/stacked মোবাইল অপরিবর্তিত)
+- টেস্ট 393/393 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite): screenshots/phase80-mobile.png, phase80-desktop.png
+- Push batch (মালিকের OK-র পর, Phase 79সহ একসাথে): components/HomePage.js app/globals.css lib/home-i18n.js tests/phase39.test.mjs tests/phase79.test.mjs tests/phase80.test.mjs CHANGED-FILES.md
+
+## Phase 81 — ফিচার কার্ড ধূসর-কাচ গ্লসি (2026-12-31, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের দেওয়া HTML/CSS ধারণা (হুবহু নয়, নিজের মতো): কার্ড rgba(217,217,217,.58) ধূসর কাচ + backdrop blur(6px) saturate, 1px সাদা বর্ডার, 17px radius, 12/17/51 নরম গভীর শ্যাডো, padding 28/30
+- কাচ বোঝা যাওয়ার জন্য শুধু কার্ড-গ্রিডের পেছনে হালকা লাইম radial আভা (#f8fbf3 ভিত্তি) — পুরো সেকশন/উপরের শো-রো অপরিবর্তিত
+- হোভার: scale(1.05) + থিম লাইম বর্ডার (var(--lime), কালো বর্ডার নয় — মালিকের স্পষ্ট সংশোধন) + লাইম গ্লো; চাপে scale(.95) rotate(1.7deg); মোবাইলে হালকা scale(1.02)/(.97) যাতে স্ক্রিনের বাইরে না যায়
+- ডার্ক মোডে হালকা ধূসর কাচ + সাদা-স্বচ্ছ বর্ডার, হোভারে একই লাইম; blur সাপোর্ট না থাকলে প্রায়-সলিড fallback; reduced-motion-এ transform বন্ধ
+- Phase 79-এর সাদা-গ্লসি 2px গ্রেডিয়েন্ট বর্ডার সংস্করণ এই ধূসর-কাচ দিয়ে supersede (আগের CSS ফাইলে আছে, Phase 81 override শেষে)
+- টেস্ট 397/397 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, স্বাভাবিক + হোভার): screenshots/phase81-desktop.png, phase81-mobile.png
+- Push batch (মালিকের OK-র পর, Phase 79+80সহ একসাথে): app/globals.css tests/phase81.test.mjs CHANGED-FILES.md (+ Phase 79/80 batch)
+
+## Phase 79+80 লাইভ, গ্লসি ফিচার কার্ড বাদ (2026-12-31)
+- মালিক: গ্লসি ইফেক্ট বেশি/কালো-কালো লাগছে, আপাতত বাদ — Phase 81 ধূসর-কাচ ও Phase 79 সাদা-গ্লসি ফিচার কার্ড দুটোই সরানো, আগের সাধারণ ফিচার কার্ডই থাকলো; বাকি সব লাইভ
+- লাইভ: টেমপ্লেট "প্রিভিউ"/"ইম্পোর্ট করুন" বাটন padding+সুন্দর ডিজাইন, FAQ শুধু অ্যারো, গ্লাস স্টিকি হেডার, মোবাইল হ্যামবার্গার মেনু, ফুটার গোল গ্লাস সোশ্যাল (Facebook/WhatsApp/Instagram)
+- টেস্ট 393/393 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- Push batch: components/HomePage.js app/globals.css lib/home-i18n.js tests/phase39.test.mjs tests/phase79.test.mjs tests/phase80.test.mjs CHANGED-FILES.md

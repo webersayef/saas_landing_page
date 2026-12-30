@@ -2005,3 +2005,138 @@ span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
 /* Phase 78 live fix — hero button text side gap (owner screenshot) */
 .mkt .mkt-hero-btns .btn{padding:14px 28px}
 @media(max-width:640px){.mkt .mkt-hero-btns .btn{padding:13px 8px;font-size:12.5px}}
+
+/* Phase 79 — template buttons padding + FAQ arrow-only.
+   Glossy feature cards dropped by owner (2026-12-31): previous
+   plain feature cards stay. */
+/* template card buttons: clear side gap around the text,
+   desktop and mobile (mobile was only 4px) */
+.tpl-actions{gap:10px}
+.tpl-preview-btn,.tpl-import-btn{padding:10px 24px;justify-content:center}
+@media(max-width:560px){
+  .tpl-body{padding:12px 12px 14px}
+  /* two half-width buttons cannot fit real side padding on a
+     phone card, so stack them full-width with clear gap */
+  .tpl-actions{flex-direction:column;align-items:stretch;gap:8px}
+  .tpl-actions a{width:100%;padding:11px 24px;font-size:13.5px}
+}
+/* FAQ: arrow only — kill the old +/− marker in both states
+   (the open-state rule out-specified the Phase 76 content:none) */
+.faq summary::after,.faq details[open] summary::after{content:none;display:none}
+/* Phase 79b — sticky header glass: more top/bottom padding,
+   translucent blur so scrolled content shows faintly through */
+.mkt-header{position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.62);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(18px) saturate(160%);
+  border-bottom:1px solid rgba(255,255,255,.65);
+  box-shadow:0 10px 30px -18px rgba(20,60,0,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.mkt[data-theme="dark"] .mkt-header{background:rgba(0,10,1,.55);
+  border-bottom:1px solid rgba(162,246,2,.22);
+  box-shadow:0 10px 30px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.mkt-header-in{padding-top:18px;padding-bottom:18px}
+@media(max-width:640px){.mkt-header-in{padding-top:14px;padding-bottom:14px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .mkt-header{background:rgba(255,255,255,.94)}
+  .mkt[data-theme="dark"] .mkt-header{background:rgba(0,10,1,.94)}
+}
+
+/* Phase 80 — mobile hamburger menu + footer round glass socials
+   (owner effect: glass container, gradient behind rotates 35deg
+   on hover, but ROUND not square) + nicer template buttons.
+   Local preview, not pushed. */
+/* hamburger: desktop hidden, mobile replaces the CTA button */
+.mkt-menu-btn{display:none}
+.mkt-mobile-menu{display:none}
+@media(max-width:820px){
+  .mkt-cta{display:none}
+  .mkt-menu-btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    width:44px;height:44px;flex:none;border-radius:50%;cursor:pointer;
+    border:1.5px solid var(--line);color:var(--ink);
+    background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(246,251,238,.65));
+    box-shadow:0 8px 20px -10px rgba(20,60,0,.45),inset 0 1px 0 #fff;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+  .mkt-menu-btn span{display:block;width:20px;height:2.4px;border-radius:99px;background:currentColor;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+  .mkt-menu-btn:active{transform:scale(.94)}
+  .mkt-menu-btn.open{background:var(--grad);color:#071300;border-color:transparent;
+    box-shadow:0 12px 26px -10px rgba(120,220,0,.85)}
+  .mkt-menu-btn.open span:nth-child(1){transform:translateY(7.4px) rotate(45deg)}
+  .mkt-menu-btn.open span:nth-child(2){opacity:0;transform:scaleX(.4)}
+  .mkt-menu-btn.open span:nth-child(3){transform:translateY(-7.4px) rotate(-45deg)}
+  .mkt[data-theme="dark"] .mkt-menu-btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(162,246,2,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+  .mkt[data-theme="dark"] .mkt-menu-btn.open{background:var(--grad);color:#071300}
+  /* dropdown panel under the glass header */
+  .mkt-mobile-menu{display:block;overflow:hidden;max-height:0;opacity:0;visibility:hidden;
+    transition:max-height .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease,visibility .25s}
+  .mkt-mobile-menu.open{max-height:520px;opacity:1;visibility:visible}
+  .mkt-mobile-menu .mkt-wrap{padding-top:14px;padding-bottom:18px}
+  .mkt-mobile-auth{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-bottom:12px}
+  .mkt-mobile-auth a{display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:14px 12px;border-radius:14px;font-weight:800;font-size:15.5px;text-decoration:none;
+    transition:transform .15s ease,box-shadow .2s ease}
+  .mkt-mobile-register{background:var(--grad);color:#071300 !important;
+    box-shadow:0 14px 28px -12px rgba(120,220,0,.85),inset 0 1px 0 rgba(255,255,255,.6)}
+  .mkt-mobile-login{background:rgba(255,255,255,.85);color:var(--ink) !important;
+    border:1.5px solid var(--line);box-shadow:0 8px 20px -12px rgba(20,60,0,.4),inset 0 1px 0 #fff}
+  .mkt[data-theme="dark"] .mkt-mobile-login{background:rgba(255,255,255,.08);color:#fff !important;border-color:rgba(162,246,2,.3)}
+  .mkt-mobile-auth a:active{transform:scale(.98)}
+  .mkt-mobile-links{display:grid;gap:8px}
+  .mkt-mobile-links a{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-radius:14px;text-decoration:none;font-weight:700;font-size:16px;
+    color:var(--ink) !important;background:rgba(255,255,255,.72);
+    border:1px solid rgba(226,236,212,.9);
+    box-shadow:0 8px 20px -14px rgba(20,60,0,.45),inset 0 1px 0 #fff;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    transition:background .2s ease,transform .15s ease}
+  .mkt-mobile-links a span{font-size:22px;line-height:1;color:#65a30d;font-weight:800}
+  .mkt-mobile-links a:active{background:#efffC6;transform:scale(.99)}
+  .mkt[data-theme="dark"] .mkt-mobile-links a{background:rgba(255,255,255,.06);color:#fff !important;border-color:rgba(162,246,2,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .mkt[data-theme="dark"] .mkt-mobile-links a span{color:var(--lime)}
+  .mkt[data-theme="dark"] .mkt-mobile-links a:active{background:rgba(162,246,2,.16)}
+}
+/* footer socials: round glass, gradient behind rotates 35deg */
+.footer-socials{display:flex;gap:14px;margin-top:20px}
+.mkt-footer-grid .footer-social{position:relative;display:inline-grid;place-items:center;
+  width:52px;height:52px;margin:0;border-radius:50%;text-decoration:none;isolation:isolate}
+.footer-social .social-bg{position:absolute;inset:0;border-radius:50%;z-index:0;
+  transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.footer-social.fb .social-bg{background:linear-gradient(135deg,#19c2ff,#1877f2 55%,#0b3d91)}
+.footer-social.wa .social-bg{background:linear-gradient(135deg,#5df08a,#25d366 55%,#128c4a)}
+.footer-social.ig .social-bg{background:linear-gradient(45deg,#feda75,#fa7e1e 30%,#d62976 58%,#962fbf 82%,#4f5bd5)}
+.footer-social .social-glass{position:relative;z-index:1;display:grid;place-items:center;
+  width:44px;height:44px;border-radius:50%;color:#fff;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -8px 16px rgba(0,0,0,.14),0 10px 22px -10px rgba(20,60,0,.55);
+  -webkit-backdrop-filter:blur(8px) saturate(160%);backdrop-filter:blur(8px) saturate(160%);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s ease}
+.footer-social .social-glass svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.footer-social:hover .social-bg,.footer-social:active .social-bg,.footer-social:focus-visible .social-bg{transform:rotate(35deg) scale(1.06)}
+.footer-social:hover .social-glass,.footer-social:active .social-glass{transform:translateY(-3px) scale(1.05);background:rgba(255,255,255,.28)}
+/* template buttons: nicer — glossy preview, shining import */
+.tpl-preview-btn,.tpl-import-btn{gap:8px;position:relative;overflow:hidden;isolation:isolate;
+  font-weight:800;transition:transform .18s ease,box-shadow .22s ease,background .2s ease,color .2s ease}
+.tpl-preview-btn svg,.tpl-import-btn svg{width:18px;height:18px;flex:none}
+.tpl-preview-btn{border:1.5px solid transparent;color:#0b1603;
+  background:linear-gradient(180deg,#ffffff,#f3ffe0) padding-box,
+    linear-gradient(120deg,#d9f7a8,#a2f602 55%,#65d600) border-box;
+  box-shadow:inset 0 1px 0 #fff,0 10px 22px -12px rgba(46,110,0,.5)}
+.tpl-preview-btn:hover,.tpl-preview-btn:active,.tpl-preview-btn:focus-visible{
+  background:var(--grad);color:#071300;transform:translateY(-2px);
+  box-shadow:0 16px 30px -12px rgba(120,220,0,.85)}
+.tpl-import-btn{background:linear-gradient(120deg,#d8ff7a,#a2f602 45%,#4caf00);color:#071300;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(20,83,45,.22),0 12px 24px -10px rgba(120,220,0,.85)}
+.tpl-import-btn::after{content:"";position:absolute;top:-20%;left:-90%;width:42%;height:140%;z-index:1;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);
+  transform:skewX(-22deg);pointer-events:none;animation:tplImportShine 3.6s ease-in-out infinite}
+@keyframes tplImportShine{0%{left:-90%}45%,100%{left:150%}}
+.tpl-import-btn:hover,.tpl-import-btn:active{transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 18px 34px -12px rgba(120,220,0,.95)}
+@media (prefers-reduced-motion:reduce){
+  .mkt-menu-btn,.mkt-menu-btn span,.mkt-mobile-menu,.footer-social .social-bg,.footer-social .social-glass,
+  .tpl-preview-btn,.tpl-import-btn{transition:none}
+  .tpl-import-btn::after{animation:none;content:none}
+  .footer-social:hover .social-bg{transform:none}
+}
+

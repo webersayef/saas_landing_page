@@ -17,7 +17,8 @@ test('phase39 framed template photos + cards, no hover-scroll', () => {
   assert.ok(dash.includes('aspect-ratio: 1024 / 2160'));
   const home = read('app/page.js') + read('components/HomePage.js') + read('lib/home-i18n.js');
   assert.ok(home.includes('className="tpl-preview-btn"'));
-  assert.ok(home.includes('প্রিভিউ দেখুন'));
+  assert.ok(home.includes("preview: 'প্রিভিউ'"), 'template button text is just প্রিভিউ (Phase 79)');
+  assert.ok(!read('lib/home-i18n.js').includes('প্রিভিউ দেখুন'), 'no প্রিভিউ দেখুন on homepage');
   assert.ok(!home.includes('মাউস রাখলেই'));
   const picker = read('app/dashboard/pages/new/page.js');
   assert.ok(picker.includes('tpl-preview-btn'));
