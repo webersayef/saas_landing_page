@@ -8,6 +8,10 @@ import { PLANS } from '@/lib/plans';
 
 export default function SubscriptionBanner({ user, monthlyPrice }) {
   const status = getSubscriptionStatus(user);
+  // Phase 86: never-purchased (new) accounts see NO expiry banner —
+  // they have no subscription to expire. Only after a real purchase
+  // (modules.subscription snapshot) near/past expiry does it show.
+  if (!user?.modules?.subscription) return null;
   if (status === 'active') return null;
   const dueText = new Date(user.paidThrough).toLocaleDateString('bn-BD');
 

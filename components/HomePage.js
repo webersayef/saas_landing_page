@@ -183,24 +183,33 @@ export default function HomePage({ startPrice, packages, demoTemplates, loggedIn
       </div>
 
       <section className="mkt-hero">
-        <div className="hero-blob b1" /><div className="hero-blob b2" /><div className="hero-dots" />
-        <div className="mkt-wrap mkt-hero-grid">
+        {/* Phase 89 — hero following owner's HTML code: grid + blobs +
+            rings + dashed paths behind a centered copy block. */}
+        <div className="hero-bg" aria-hidden="true">
+          <i className="hb1" /><i className="hb2" /><i className="hr1" /><i className="hr2" /><i className="hs1" /><i className="hs2" />
+          <svg viewBox="0 0 1200 500" preserveAspectRatio="none">
+            <path d="M-20 400C200 260 380 520 640 400S1000 200 1220 300" />
+            <path d="M-20 440C240 320 420 540 700 430S1040 260 1220 350" />
+          </svg>
+        </div>
+        <div className="mkt-wrap hero-in">
           <div className="hero-copy">
             <span className="mkt-pill"><i />{t.hero.pill}</span>
             {lang === 'bn' ? (
-              <h1>{t.hero.h1a} <span className="hero-price">{price}</span> {t.hero.h1b} <span className="grad">{t.hero.h1grad}</span> <span className="hero-h1c">{t.hero.h1c}</span></h1>
+              <h1>মাত্র <span className="hero-price">{price}</span>-এ <em>Landing</em> পেজ বানান,<br />
+                ডোমেইন-হোস্টিংয়ের <span className="hero-mark">খরচ ছাড়াই<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C80 5 200 4 296 11" /></svg></span></h1>
             ) : (
-              <h1>Build a <span className="grad">landing page</span> for just <span className="hero-price">{price}</span> — with no domain or hosting cost</h1>
+              <h1>Build a <em>landing</em> page for just <span className="hero-price">{price}</span>,<br />
+                with no <span className="hero-mark">domain or hosting cost<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14C80 5 200 4 296 11" /></svg></span></h1>
             )}
             <p className="sub">{t.hero.sub}</p>
             <div className="mkt-hero-btns">
-              <Link className="btn mkt-btn-big" href="/register">{t.hero.cta1}</Link>
-              <a className="btn secondary mkt-btn-big" href="#templates">{t.hero.cta2}</a>
-              <a className="btn dark mkt-btn-big" href="#pricing">{t.hero.cta3}</a>
+              <Link className="btn mkt-btn-big hero-cta-color hero-main" href="/register">{t.hero.cta1}</Link>
+              <a className="btn secondary mkt-btn-big hero-cta-plain hero-alt" href="#pricing">{t.hero.cta3}</a>
             </div>
-            <div className="mkt-trust">
-              {t.hero.trust.map((x) => <span key={x}>{x}</span>)}
-            </div>
+            <ul className="mkt-trust">
+              {t.hero.trust.map((x) => <li key={x}>{x}</li>)}
+            </ul>
           </div>
           <div className="hero-demo">
             <EditorDemo d={t.demo} />

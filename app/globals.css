@@ -2260,3 +2260,173 @@ span.kicker:has(> [data-ws-deleted]), .brand:has(> [data-ws-deleted]),
 @media(max-width:430px){
   .mkt-footer .mkt-logo small{display:block;font-size:11px;white-space:nowrap}
 }
+
+/* Phase 86 — mobile overflow audit (owner screenshots 2027-01-02):
+   hero copy/demo/chips ran off the right edge on phones. Everything
+   stays inside the viewport; hero = 2 buttons (register colorful,
+   packages plain); package feature icons = minimal theme tick circle
+   (white circle, lime tick — like owner's reference), fake-order row
+   no longer highlighted. */
+.mkt{overflow-x:clip}
+.mkt-wrap{max-width:100%;box-sizing:border-box}
+.mkt-hero-grid{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)}
+.hero-copy,.hero-demo{min-width:0;max-width:100%}
+.hero-demo>*{max-width:100%}
+.mkt-hero h1,.mkt-hero .sub{overflow-wrap:break-word}
+.hero-cta-color{background:linear-gradient(120deg,#c6ff4d,#a2f602 45%,#4caf00)!important;color:#071300!important;border-color:transparent!important;box-shadow:0 14px 28px -12px rgba(120,220,0,.8)}
+.hero-cta-plain{background:#fff!important;color:#101408!important;border:1.5px solid #e3ecd6!important;box-shadow:0 6px 18px -8px rgba(16,20,8,.25)}
+.mkt[data-theme="dark"] .hero-cta-plain{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:rgba(162,246,2,.35)!important}
+.pkg-card{min-width:0;box-sizing:border-box}
+.pkg-card li{min-width:0;overflow-wrap:break-word}
+.pkg-ic{width:20px;height:20px;border-radius:50%;background:#fff;color:#4caf00;box-shadow:inset 0 0 0 1.5px rgba(101,214,0,.55);margin-top:1px}
+.pkg-ic svg{width:11px;height:11px}
+.mkt .pkg-ic{background:#fff;color:#3f8f00;box-shadow:inset 0 0 0 1.5px rgba(101,214,0,.55)}
+.mkt[data-theme="dark"] .pkg-ic{background:rgba(162,246,2,.14);color:#a2f602;box-shadow:inset 0 0 0 1.5px rgba(162,246,2,.5)}
+@media(max-width:960px){
+  .mkt-hero-grid{grid-template-columns:minmax(0,1fr)}
+  .float-chip{max-width:calc(100vw - 48px)}
+  .fc-order{right:0!important}.fc-pixel{left:0!important}.fc-courier{right:0!important}
+}
+@media(max-width:560px){
+  .mkt-hero-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .mkt-hero-btns .btn{flex:1 1 140px;text-align:center;justify-content:center;padding-left:14px;padding-right:14px}
+  .pkg-tabs{max-width:100%;box-sizing:border-box}
+  .pkg-tabs button{min-width:0}
+  .pkg-card{padding:26px 18px 20px}
+  .pkg-price{font-size:40px}
+}
+
+/* Phase 87 — package section following owner's HTML code (lime
+   theme lime): centered name/orders, soft-lime price box,
+   divider list with soft tick circles, popular lime border+badge,
+   outline button -> lime gradient on hover. NO shadow, light border
+   only (owner correction). Dynamic tabs/data unchanged. */
+.pkg-grid{gap:28px 18px;align-items:stretch}
+.pkg-card{background:#fff;border:1px solid #e6e9e3;border-radius:18px;padding:0 22px 22px;box-shadow:none}
+.pkg-card:hover{transform:translateY(-4px);box-shadow:none;border:1px solid #d5dbd0;background:#fff}
+.pkg-card.pop,.pkg-card.sel{border:2px solid #a6f20d;background:#fff;box-shadow:none;transform:none}
+.pkg-card.pop:hover,.pkg-card.sel:hover{transform:translateY(-4px);box-shadow:none}
+.pkg-tag{top:0;background:linear-gradient(135deg,#c6ff3d,#62c400);color:#0b1508;box-shadow:none;font-weight:700;padding:4px 16px}
+.pkg-plan{color:#5f6a5a;text-align:center;padding-top:28px;font-size:14px;font-weight:600}
+.pkg-orders{text-align:center;font-size:23px;line-height:1.5;color:#0b1508;margin:0}
+.pkg-deal{margin-top:14px}
+.pkg-glass{background:#edfdc9;border-radius:14px;padding:8px 8px 12px;text-align:center}
+.pkg-price{margin:0;padding:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#0b1508;font-size:46px;line-height:1.2;text-align:center}
+.pkg-price small{color:#5f6a5a;font-size:15px;font-weight:500}
+.pkg-per{color:#5f6a5a;font-size:14px;margin:0;text-align:center}
+.pkg-card ul{border-top:0;margin:16px 0 22px;padding:0;display:block}
+.pkg-card li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #e6e9e3;font-size:15px;line-height:1.55;color:#0b1508;font-weight:500}
+.pkg-card li:last-child{border-bottom:0}
+.pkg-ic{width:20px;height:20px;border-radius:50%;background:#edfdc9;color:#0b1508;box-shadow:none;margin-top:2px}
+.pkg-ic svg{width:11px;height:11px}
+.pkg-cta{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px;border-radius:10px;border:1.5px solid #d5dbd0;background:#fff;color:#0b1508;font-weight:700;font-size:16px;box-shadow:none}
+.pkg-cta:hover,.pkg-card:hover .pkg-cta,.pkg-card:active .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);border-color:#a6f20d;color:#0b1508;box-shadow:none}
+.pkg-card.pop .pkg-cta,.pkg-card.sel .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);border-color:#a6f20d;color:#0b1508;box-shadow:none}
+.pkg-cta-current{background:#edfdc9;border-color:#d5dbd0;color:#0b1508}
+.mkt .pkg-card{background:var(--card);border-color:var(--line);box-shadow:none}
+.mkt .pkg-card:hover{box-shadow:none;background:var(--card)}
+.mkt .pkg-card.pop,.mkt .pkg-card.sel{border:2px solid #a6f20d;background:var(--card);box-shadow:none}
+.mkt .pkg-plan{color:var(--muted)}
+.mkt .pkg-price{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink)}
+.mkt .pkg-card ul{border-top:0}
+.mkt .pkg-card li{border-bottom-color:var(--line);color:var(--ink)}
+.mkt .pkg-ic{background:#edfdc9;color:#0b1508;box-shadow:none}
+.mkt .pkg-cta{background:transparent;color:var(--ink);border-color:#d5dbd0;box-shadow:none}
+.mkt .pkg-cta:hover,.mkt .pkg-card:hover .pkg-cta,.mkt .pkg-card:active .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);border-color:#a6f20d;color:#0b1508;box-shadow:none}
+.mkt .pkg-card.pop .pkg-cta,.mkt .pkg-card.sel .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);color:#0b1508;box-shadow:none}
+.mkt[data-theme="dark"] .pkg-glass{background:#1a3308}
+.mkt[data-theme="dark"] .pkg-price{color:#f4f9f0;background:none;-webkit-background-clip:border-box;background-clip:border-box}
+.mkt[data-theme="dark"] .pkg-per{color:#a9b7a1}
+.mkt[data-theme="dark"] .pkg-ic{background:#1a3308;color:#a6f20d;box-shadow:none}
+.mkt[data-theme="dark"] .pkg-cta{border-color:#2f4d1f}
+@media(max-width:1020px){.pkg-card.pop,.pkg-card.sel{transform:none}}
+@media(max-width:560px){.pkg-grid{grid-template-columns:minmax(0,1fr);max-width:420px;margin-inline:auto}.pkg-card{padding:0 18px 20px}.pkg-price{font-size:42px}}
+@media (prefers-reduced-motion:reduce){.pkg-card:hover{transform:none}}
+
+/* Phase 88 — package tick icons colorful (owner): theme lime
+   gradient circle background, white tick. Light + dark. */
+.pkg-ic,.mkt .pkg-ic,.mkt[data-theme="dark"] .pkg-ic{background:linear-gradient(135deg,#c6ff3d,#62c400);color:#fff;box-shadow:none}
+
+/* Phase 89 — hero following owner's HTML code (hx): grid bg, lime
+   blobs, rings, dashed paths, pulsing tag pill, italic serif
+   "Landing", lime mark + hand-drawn underline, 2 pill buttons
+   (main lime shine / alt outline), tick list. Centered copy,
+   editor demo kept below. Light + dark, mobile no overflow. */
+.mkt-hero{--lime:#b7fb2f;--l2:#dcff8a;--l3:#78d61a;--hero-bg:#fbfdf7;--hero-text:#0c1a06;--hero-muted:#56664d;--hero-card:#fff;--hero-grid:rgba(90,160,20,.09);--hero-em:#3f8f0a;
+  position:relative;overflow:hidden;isolation:isolate;background:var(--hero-bg);color:var(--hero-text);text-align:center;padding:64px 0 72px}
+.mkt[data-theme="dark"] .mkt-hero{--hero-bg:#060c03;--hero-text:#f4fbea;--hero-muted:#a8b89d;--hero-card:#111c0a;--hero-grid:rgba(183,251,47,.07);--hero-em:#b7fb2f;background:var(--hero-bg)}
+.hero-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(var(--hero-grid) 1px,transparent 1px),linear-gradient(90deg,var(--hero-grid) 1px,transparent 1px);background-size:56px 56px}
+.hero-bg i{position:absolute;display:block}
+.hero-bg .hb1,.hero-bg .hb2{width:46%;aspect-ratio:1;border-radius:50%;filter:blur(80px);background:var(--lime);opacity:.38;top:-30%;left:-12%;animation:heroDrift 9s ease-in-out infinite alternate}
+.hero-bg .hb2{top:auto;left:auto;right:-12%;bottom:-35%;background:var(--l3);opacity:.24;animation-delay:-4s}
+.hero-bg .hr1,.hero-bg .hr2{width:240px;height:240px;border-radius:50%;border:38px solid var(--lime);opacity:.16;left:-100px;bottom:-60px;animation:heroFloat 7s ease-in-out infinite}
+.hero-bg .hr2{width:150px;height:150px;border:1.5px dashed var(--l3);opacity:.6;left:auto;right:6%;top:9%;bottom:auto;animation:heroSpin 24s linear infinite}
+.hero-bg .hs1,.hero-bg .hs2{width:22px;height:22px;background:linear-gradient(135deg,var(--l2),var(--l3));border-radius:6px;left:11%;top:18%;animation:heroFloat 5s ease-in-out infinite}
+.hero-bg .hs2{width:14px;height:14px;border-radius:50%;left:auto;right:14%;top:68%;animation-delay:-2s}
+.hero-bg svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-bg path{fill:none;stroke:var(--l3);stroke-width:1.2;opacity:.35;stroke-dasharray:8 10;animation:heroDash 6s linear infinite}
+.hero-in{position:relative;max-width:1080px;margin:auto}
+.hero-copy{max-width:920px;margin:0 auto;min-width:0}
+.mkt-hero .mkt-pill{display:inline-flex;align-items:center;gap:10px;background:var(--hero-card);color:var(--hero-text);border:0;border-radius:99px;padding:7px 20px;font-size:15px;font-weight:600;box-shadow:0 8px 24px -14px rgba(50,110,0,.5)}
+.mkt-hero .mkt-pill i{width:10px;height:10px;border-radius:50%;background:var(--l3);box-shadow:none;animation:heroPulse 1.6s infinite}
+.mkt-hero h1{font-size:clamp(31px,5.6vw,62px);font-weight:700;line-height:1.45;margin:24px 0 14px;text-align:center;color:var(--hero-text);overflow-wrap:break-word}
+.mkt-hero h1 em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:1.14em;color:var(--hero-em)}
+.mkt-hero h1 .hero-price{background:none;color:inherit;padding:0}
+.hero-mark{position:relative;display:inline-block;white-space:nowrap;padding:0 6px;background:linear-gradient(transparent 58%,var(--lime) 58%,var(--lime) 84%,transparent 84%)}
+.mkt[data-theme="dark"] .hero-mark{background:none;color:var(--lime)}
+.hero-mark svg{position:absolute;left:0;bottom:-10px;width:100%;height:16px;overflow:visible}
+.hero-mark path{fill:none;stroke:var(--l3);stroke-width:3;stroke-linecap:round;stroke-dasharray:310;animation:heroDraw 3.5s ease-in-out infinite}
+.mkt-hero p.sub{max-width:660px;margin:0 auto;font-size:18px;line-height:1.75;color:var(--hero-muted);text-align:center}
+.mkt-hero .mkt-hero-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:30px 0 22px}
+.mkt-hero .mkt-hero-btns .btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:54px;padding:10px 32px;border-radius:99px;font-size:17px;font-weight:700;white-space:nowrap;transition:transform .25s}
+.mkt-hero .mkt-hero-btns .btn:hover{transform:translateY(-3px)}
+.mkt-hero .hero-main{background:linear-gradient(135deg,var(--l2),var(--lime),var(--l3))!important;color:#0c1a06!important;border:0!important;box-shadow:0 14px 30px -14px var(--l3)}
+.mkt-hero .hero-main::after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-70px;background:rgba(255,255,255,.65);transform:skewX(-20deg);animation:heroShine 3s infinite}
+.mkt-hero .hero-main::before{content:none}
+.mkt-hero .hero-alt{background:var(--hero-card)!important;color:var(--hero-text)!important;border:1.5px solid var(--lime)!important;box-shadow:none}
+.mkt-hero .hero-alt::before,.mkt-hero .hero-alt::after{content:none}
+.mkt-hero .mkt-trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:0;padding:0;font-size:15px;font-weight:600;color:var(--hero-text)}
+.mkt-hero .mkt-trust li::before{content:"✓";display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-right:7px;border-radius:50%;background:var(--lime);color:#0c1a06;font-size:12px;vertical-align:-3px}
+.mkt-hero .hero-demo{position:relative;max-width:880px;margin:52px auto 0;text-align:left}
+@keyframes heroDrift{to{transform:translate(22%,18%) scale(1.15)}}
+@keyframes heroFloat{50%{transform:translateY(-16px) rotate(12deg)}}
+@keyframes heroSpin{to{transform:rotate(360deg)}}
+@keyframes heroDash{to{stroke-dashoffset:-72}}
+@keyframes heroPulse{50%{box-shadow:0 0 0 7px rgba(120,214,26,.22)}}
+@keyframes heroDraw{0%{stroke-dashoffset:310}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-310}}
+@keyframes heroShine{60%,100%{left:120%}}
+@media(max-width:640px){
+  .mkt-hero{padding:44px 0 56px}
+  .mkt-hero h1{font-size:clamp(29px,8.4vw,38px)}
+  .mkt-hero h1 br{display:none}
+  .hero-mark{white-space:normal}
+  .mkt-hero p.sub{font-size:16.5px}
+  .mkt-hero .mkt-hero-btns{max-width:420px;margin-inline:auto}
+  .mkt-hero .mkt-hero-btns .btn{flex:1 1 100%;width:100%;padding:10px 20px}
+  .hero-bg .hr2,.hero-bg .hs1{opacity:.3}
+  .mkt-hero .hero-demo{margin-top:44px}
+  .float-chip{max-width:calc(100vw - 48px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-bg i,.hero-bg path,.mkt-hero .mkt-pill i,.hero-mark path,.mkt-hero .hero-main::after{animation:none!important}
+  .mkt-hero .mkt-hero-btns .btn{transition:none}
+  .mkt-hero .mkt-hero-btns .btn:hover{transform:none}
+}
+
+/* Phase 89b — animated dashboard mock beside hero on desktop,
+   below the copy on mobile (owner follow-up). Copy left-aligned
+   on desktop, centered on mobile. */
+@media(min-width:961px){
+  .hero-in{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:52px;align-items:center;text-align:left}
+  .hero-copy{margin:0}
+  .mkt-hero h1{text-align:left;font-size:clamp(34px,3.7vw,47px)}
+  .mkt-hero p.sub{margin:0;text-align:left}
+  .mkt-hero .mkt-hero-btns{justify-content:flex-start}
+  .mkt-hero .mkt-trust{justify-content:flex-start}
+  .mkt-hero .hero-demo{margin:0;max-width:100%}
+}
+@media(max-width:960px){
+  .hero-in{display:block}
+  .mkt-hero .hero-demo{margin:48px auto 0}
+}

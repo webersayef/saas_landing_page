@@ -5,9 +5,12 @@ import { MFS_LOGOS } from '../lib/mfs-logos-data.js';
 // Phase 47 — payment POPUP (owner 2026-12-25): Recharge / package
 // click opens a popup, not a page section. Amount prefilled (current
 // or selected package price), custom amount editable, optional
-// package select. bKash/Nagad/Rocket logo cards; clicking one
-// expands its instructions below (steps, Send Money number + copy,
-// amount). Confirm starts auto PipraPay checkout — no TrxID needed.
+// package select.
+// Phase 85 (owner 2027-01-02, noted batch — NOT live until he says):
+// popup no longer shows manual bKash/Nagad/Rocket selection or
+// instructions (that duplicated the gateway page). Just package +
+// amount + "পেমেন্ট পেজে যান" button; method is chosen on the
+// PipraPay gateway page itself.
 const METHODS = [
   { id: 'bKash', name: 'বিকাশ', color: '#e2136e' },
   { id: 'Nagad', name: 'নগদ', color: '#f6921e' },
@@ -77,7 +80,6 @@ export function PayPopup({
   open, onClose, title = 'রিচার্জ করুন', numbers, packages = [],
   packageId, onPackage, amount, onAmount, busy, error, onConfirm,
 }) {
-  const [method, setMethod] = useState('bKash');
   useEffect(() => {
     if (!open) return undefined;
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -97,7 +99,7 @@ export function PayPopup({
         <div className="pay-pop-head">
           <div>
             <h2>{title}</h2>
-            <p>বিকাশ / নগদ / রকেট — টাকা পাঠালেই অটো চালু</p>
+            <p>পেমেন্ট পেজে গিয়ে বিকাশ / নগদ / রকেট বেছে টাকা পাঠান</p>
           </div>
           <button type="button" className="pay-pop-x" aria-label="বন্ধ করুন"
             onClick={onClose}>×</button>
@@ -123,13 +125,11 @@ export function PayPopup({
                 value={amount} onChange={(e) => onAmount(e.target.value)} />
             </div>
           </div>
-          <MfsPay numbers={numbers} method={method} onMethod={setMethod}
-            amount={Number(amount) || 0} />
           {error && <p className="form-error">{error}</p>}
           <button className="cta-btn add-btn pay-btn pay-pop-confirm" type="button"
             disabled={busy || !valid}
-            onClick={() => onConfirm({ method, amount: Number(amount), packageId })}>
-            {busy ? 'পেমেন্ট পেজ খুলছে…' : `কনফার্ম করুন — ৳${bn(amount)}`}
+            onClick={() => onConfirm({ amount: Number(amount), packageId })}>
+            {busy ? 'পেমেন্ট পেজ খুলছে…' : `পেমেন্ট পেজে যান — ৳${bn(amount)}`}
           </button>
           <p className="pay-pop-secure">🔒 নিরাপদ পেমেন্ট পেজে গিয়ে টাকা পাঠালেই অটোমেটিক যোগ হয়ে যাবে</p>
         </div>

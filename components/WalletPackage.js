@@ -154,7 +154,7 @@ export default function WalletPackage({ mode = 'wallet' }) {
         </section>
       )}
       {isPackage && (
-      <section className="settings-group" id="packages">
+      <section className="settings-group pkg-fullscreen" id="packages">
         <h2>আপনার প্যাকেজ</h2>
         <PricingPackages packages={data.packages || []} loggedIn
           currentPackageId={data.plan?.packageId || ''}

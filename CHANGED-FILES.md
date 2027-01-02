@@ -3462,3 +3462,38 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - `.mkt-logo small{white-space:nowrap}` — ট্যাগলাইন আর দুই লাইনে ভাঙবে না
 - ≤430px-এ হেডারের ট্যাগলাইন জায়গার জন্য লুকানোই থাকলো, কিন্তু ফুটারে পুরো জায়গা আছে বলে ফুটারের ট্যাগলাইন মোবাইলেও দেখা যাবে এক লাইনে (11px, nowrap)
 - Push batch (Phase 82+83সহ একসাথে): components/HomePage.js app/globals.css lib/home-i18n.js tests/phase80.test.mjs tests/phase82.test.mjs tests/phase83.test.mjs tests/phase84.test.mjs CHANGED-FILES.md
+
+## Phase 85 — পেমেন্ট পপআপ সরল + Transaction Not Found নোট (2027-01-02, লোকাল, push হয়নি)
+- মালিকের আসল ৳২০ টেস্ট পেমেন্টে PipraPay "Transaction Not Found" — কারণ SMS সিঙ্কে আটকে থাকার সম্ভাবনা (2026-12-25 প্যানেলে Last Sync ফাঁকা ছিল); প্যানেল/ফোন যাচাই বাকি, কোডে বদল নয়
+- পপআপ: ম্যানুয়াল বিকাশ/নগদ/রকেট কার্ড+নির্দেশনা+নম্বর কপি সরানো (গেটওয়ে পেজে আবার বাছতে হতো); এখন প্যাকেজ + পরিমাণ + "পেমেন্ট পেজে যান — ৳X" বাটন
+- নোট ব্যাচ: CORRECTIONS-NOTES.md 2027-01-02; লাইভ শুধু মালিক সব বললে একসাথে
+- Push batch (মালিকের OK-র পর): components/MfsPay.js tests/phase47.test.mjs tests/phase85.test.mjs CHANGED-FILES.md CORRECTIONS-NOTES.md
+
+## Phase 87 — প্যাকেজ সেকশন মালিকের কোড অনুযায়ী (2027-01-02, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের HTML কোড ফলো করে, থিম লাইম (পার্পল নয়): নাম/অর্ডার মাঝখানে, হালকা লাইম (#edfdc9) দামের বক্সে দাম+অর্ডারপ্রতি, লিস্টে ডিভাইডার + নরম টিক বৃত্ত, জনপ্রিয় কার্ডে 2px লাইম বর্ডার + গ্রেডিয়েন্ট ব্যাজ (কালো লেখা), বাটন আউটলাইন → hover/touch-এ লাইম গ্রেডিয়েন্ট; হোমপেজ (light/dark) + ড্যাশবোর্ড দুই ডিজাইনেই
+- মালিকের সংশোধন: কার্ডে কোনো shadow নয়, শুধু হালকা বর্ডার (#e6e9e3)
+- অর্ডার হেডিং থেকে "/ মাসে" বাদ (কোডের মতো শুধু "৫০০ অর্ডার"), শেষ লাইন "মাসে ৫০০ অর্ডার"; ট্যাব/ডেটা/ক্লিক-সিলেক্ট আগের মতোই dynamic
+- পেমেন্ট গেটওয়ে পরে (মালিক: একদম লাস্টে), এই ফেজে ছোঁয়া হয়নি
+- টেস্ট 409/409 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite): screenshots/phase87-desktop.png, phase87-mobile.png
+- Push batch (মালিকের OK-র পর): components/PricingPackages.js app/globals.css app/dashboard/dashboard.css tests/phase87.test.mjs CHANGED-FILES.md
+
+## Phase 88 — package tick icons colorful (2027-01-02, local, NOT live)
+- টিক আইকন: থিম লাইম গ্রেডিয়েন্ট (#c6ff3d→#62c400) গোল ব্যাকগ্রাউন্ড, সাদা টিক — হোমপেজ light/dark + ড্যাশবোর্ড
+- টেস্ট 410/410 সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite): screenshots/phase88-desktop.png, phase88-mobile.png
+
+## Phase 89 — হিরো মালিকের কোড অনুযায়ী (2027-01-02, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের HTML কোড ফলো করে: গ্রিড ব্যাকগ্রাউন্ড (56px), লাইম blob (blur, drift), রিং + ড্যাশড বৃত্ত (spin), ভাসমান আকৃতি, ড্যাশড পাথ অ্যানিমেশন
+- ট্যাগ পিল pulse ডটসহ; টাইটেল "মাত্র ৳২৯৯-এ Landing পেজ বানান, ডোমেইন-হোস্টিংয়ের খরচ ছাড়াই" — Landing italic Instrument Serif সবুজ, "খরচ ছাড়াই" লাইম mark + হাতে-আঁকা আন্ডারলাইন draw অ্যানিমেশন; দাম dynamic (Super Admin)
+- ২ বাটন: ফ্রি রেজিস্ট্রেশন করুন (লাইম গ্রেডিয়েন্ট + শাইন সুইপ) / প্যাকেজগুলো দেখুন (সাদা, লাইম বর্ডার); hover-এ lift; টিক লিস্ট লাইম বৃত্তে ✓
+- অ্যানিমেটেড ড্যাশবোর্ড মক ডেস্কটপে পাশে, মোবাইলে নিচে (মালিকের ফলো-আপ); ডেস্কটপে কপি বামে, মোবাইলে মাঝখানে, বাটন মোবাইলে full-width উপর-নিচে, স্ক্রিনের বাইরে যাবে না
+- লাইট + ডার্ক (ডার্কে mark লাইম লেখা, ব্যাকগ্রাউন্ড ছাড়া); reduced-motion-এ অ্যানিমেশন বন্ধ
+- টেস্ট 411/411 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ (composite, ডেস্কটপে নিচে ডার্ক ব্যান্ড): screenshots/phase89-desktop.png, phase89-mobile.png
+- Push batch (মালিকের OK-র পর): components/HomePage.js app/globals.css app/layout.js lib/home-i18n.js tests/phase86.test.mjs tests/phase89.test.mjs CHANGED-FILES.md
+
+## Phase 85–89 লাইভ (2027-01-02)
+- মালিক: পেমেন্ট গেটওয়ে বাদে সব কারেকশন লাইভ। পপআপে MFS বাছাই hide (ডিজাইন), গেটওয়ে ব্যাকএন্ড/SMS ছোঁয়া হয়নি
+- লাইভ: হিরো নতুন ডিজাইন+২ বাটন, প্যাকেজ নতুন ডিজাইন+রঙিন টিক, ড্যাশবোর্ড মোবাইল overflow guard, মেয়াদ বক্স শুধু কেনার পর, পপআপ সরল
+- টেস্ট 411/411, build সবুজ, store.json অপরিবর্তিত

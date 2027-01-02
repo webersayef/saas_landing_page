@@ -3184,3 +3184,62 @@
   background:var(--brand-grad); color:#071300; border-color:transparent;
   box-shadow:0 14px 28px -12px rgba(120,220,0,.8);
 }
+
+/* Phase 86 — dashboard mobile overflow audit + package full-screen +
+   nicer expiry banner. Every screen stays inside the viewport next
+   to the icon rail: main column min-width 0, cards/tables/grids
+   capped, long words wrap. Package section breaks out to the full
+   available width (no narrow squeezed column). */
+.dash-shell{overflow-x:clip}
+.dash-shell .dash-main{min-width:0;box-sizing:border-box;overflow-x:clip}
+.dash-shell .dash-main>*{max-width:100%;box-sizing:border-box}
+.dash-shell .settings-group,.dash-shell .admin-stat,.dash-shell .card,
+.dash-shell .table-wrap,.dash-shell .banner{max-width:100%;box-sizing:border-box;min-width:0}
+.dash-shell .banner{overflow-wrap:break-word}
+.dash-shell .banner.red{background:linear-gradient(180deg,#fff5f5,#ffecec);border:1.5px solid #f3b8b8;color:#8f1d1d;border-radius:16px;padding:16px 18px;box-shadow:0 14px 30px -20px rgba(190,30,30,.45);font-size:15px}
+.dash-shell .banner.amber{border-radius:16px;padding:16px 18px}
+.dash-shell .pkg-fullscreen{width:100%}
+.dash-shell .pkg-wrap,.dash-shell .pkg-grid,.dash-shell .pkg-card{min-width:0;max-width:100%;box-sizing:border-box}
+.dash-shell .pkg-card li{min-width:0;overflow-wrap:break-word}
+.dash-shell .pkg-ic{width:20px;height:20px;border-radius:50%;background:#fff;color:#4caf00;box-shadow:inset 0 0 0 1.5px rgba(101,214,0,.55);margin-top:1px}
+.dash-shell .pkg-ic svg{width:11px;height:11px}
+@media(max-width:900px){
+  .dash-shell .dash-main{width:calc(100vw - var(--sb-w-collapsed));max-width:calc(100vw - var(--sb-w-collapsed));padding:18px 14px 36px}
+  .dash-shell .pkg-grid{grid-template-columns:minmax(0,1fr)!important;gap:18px}
+  .dash-shell .pkg-card{padding:26px 18px 20px;transform:none!important}
+  .dash-shell .pkg-tabs{width:100%;max-width:100%;box-sizing:border-box}
+  .dash-shell .pkg-tabs button{flex:1;min-width:0;padding:10px 4px;font-size:14px}
+  .dash-shell .admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .dash-shell table{display:block;overflow-x:auto;max-width:100%}
+}
+
+/* Phase 87 — package cards follow owner's code in dashboard too:
+   centered header, soft-lime price box, divider list, popular lime
+   border. NO shadow, light border only. */
+.dash-shell .pkg-card{background:#fff;border:1px solid #e6e9e3;border-radius:18px;padding:0 22px 22px;box-shadow:none}
+.dash-shell .pkg-card:hover{box-shadow:none;border:1px solid #d5dbd0;background:#fff}
+.dash-shell .pkg-card.pop,.dash-shell .pkg-card.sel,.dash-shell .pkg-card:hover,.dash-shell .pkg-card:active{box-shadow:none}
+.dash-shell .pkg-card.pop,.dash-shell .pkg-card.sel{border:2px solid #a6f20d;background:#fff}
+.dash-shell .pkg-tag{background:linear-gradient(135deg,#c6ff3d,#62c400);color:#0b1508;box-shadow:none;top:0}
+.dash-shell .pkg-plan{color:#5f6a5a;text-align:center;padding-top:28px;font-size:14px;font-weight:600}
+.dash-shell .pkg-orders{text-align:center;font-size:23px;line-height:1.5;margin:0}
+.dash-shell .pkg-deal{margin-top:14px}
+.dash-shell .pkg-glass{background:#edfdc9;border-radius:14px;padding:8px 8px 12px;text-align:center}
+.dash-shell .pkg-price{margin:0;background:none;color:#0b1508;font-size:46px;line-height:1.2;text-align:center}
+.dash-shell .pkg-price small{color:#5f6a5a;font-size:15px}
+.dash-shell .pkg-per{color:#5f6a5a;font-size:14px;margin:0;text-align:center}
+.dash-shell .pkg-card ul{border-top:0;margin:16px 0 22px;padding:0;display:block}
+.dash-shell .pkg-card li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #e6e9e3;font-size:15px;line-height:1.55;font-weight:500}
+.dash-shell .pkg-card li:last-child{border-bottom:0}
+.dash-shell .pkg-ic{width:20px;height:20px;border-radius:50%;background:#edfdc9;color:#0b1508;box-shadow:none;margin-top:2px}
+.dash-shell .pkg-cta{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px;border-radius:10px;border:1.5px solid #d5dbd0;background:#fff;color:#0b1508;font-weight:700;box-shadow:none}
+.dash-shell .pkg-cta:hover,.dash-shell .pkg-card:hover .pkg-cta,.dash-shell .pkg-card:active .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);border-color:#a6f20d;color:#0b1508;box-shadow:none}
+.dash-shell .pkg-card.pop .pkg-cta,.dash-shell .pkg-card.sel .pkg-cta{background:linear-gradient(135deg,#c6ff3d,#62c400);border-color:#a6f20d;color:#0b1508;box-shadow:none}
+.dash-shell.design-old .pkg-card{border-color:#e6e9e3;box-shadow:none}
+.dash-shell.design-old .pkg-card.pop,.dash-shell.design-old .pkg-card.sel{border:2px solid #a6f20d}
+.dash-shell.design-old .pkg-price{background:none;color:#0b1508}
+.dash-shell.design-old .pkg-cta{background:#fff;color:#0b1508;border-color:#d5dbd0;box-shadow:none}
+@media(max-width:900px){.dash-shell .pkg-card{padding:0 18px 20px}.dash-shell .pkg-price{font-size:42px}}
+
+/* Phase 88 — package tick icons: theme lime gradient, white tick */
+.dash-shell .pkg-ic{background:linear-gradient(135deg,#c6ff3d,#62c400);color:#fff;box-shadow:none}

@@ -80,31 +80,31 @@ export default function PricingPackages({
               <div className="pkg-plan">{isEn ? `${p.pages}-page package` : `${bn(p.pages)}টা পেজ প্যাকেজ`}</div>
               <h3 className="pkg-orders">
                 {unlimited ? (isEn ? 'Unlimited orders' : 'আনলিমিটেড অর্ডার') : (isEn ? `${en(p.orderLimit)} orders` : `${bn(p.orderLimit)} অর্ডার`)}
-                <small>{isEn ? ' / month' : ' / মাসে'}</small>
               </h3>
-              <div className="pkg-price">৳{num(p.price)}<small>{isEn ? ' / month' : ' / মাস'}</small></div>
-              <div className="pkg-per">
-                {unlimited
-                  ? (isEn ? 'Sell without worrying about limits' : 'লিমিটের চিন্তা ছাড়াই বিক্রি করুন')
-                  : (isEn ? `Only ৳${(p.price / p.orderLimit).toFixed(2)} per order` : `অর্ডারপ্রতি মাত্র ৳${bn((p.price / p.orderLimit).toFixed(2))}`)}
-              </div>
+              <div className="pkg-deal"><div className="pkg-glass">
+                <div className="pkg-price">৳{num(p.price)}<small>{isEn ? ' / month' : ' / মাস'}</small></div>
+                <div className="pkg-per">
+                  {unlimited
+                    ? (isEn ? 'Sell without worrying about limits' : 'লিমিটের চিন্তা ছাড়াই বিক্রি করুন')
+                    : (isEn ? `Only ৳${(p.price / p.orderLimit).toFixed(2)} per order` : `অর্ডারপ্রতি মাত্র ৳${bn((p.price / p.orderLimit).toFixed(2))}`)}
+                </div>
+              </div></div>
               <ul>
                 <li>
                   <span className="pkg-ic">{ICONS.check}</span>
                   {isEn ? `${p.pages} landing page${p.pages > 1 ? 's' : ''}` : `${bn(p.pages)}টা ল্যান্ডিং পেজ`}
                 </li>
                 {(p.features || []).map((f) => {
-                  const hot = f.includes('ফেক অর্ডার');
                   return (
-                    <li key={f} className={hot ? 'hot' : ''}>
-                      <span className="pkg-ic">{hot ? ICONS.shield : ICONS.check}</span>
+                    <li key={f}>
+                      <span className="pkg-ic">{ICONS.check}</span>
                       {isEn ? (FEATURE_EN[f] || f) : f}
                     </li>
                   );
                 })}
                 <li>
                   <span className="pkg-ic">{ICONS.check}</span>
-                  {isEn ? `${unlimited ? 'Unlimited' : en(p.orderLimit)} orders per month (all pages combined)` : `${unlimited ? 'আনলিমিটেড' : bn(p.orderLimit)} অর্ডার প্রতি মাসে (সব পেজ মিলিয়ে)`}
+                  {isEn ? `${unlimited ? 'Unlimited' : en(p.orderLimit)} orders per month` : `মাসে ${unlimited ? 'আনলিমিটেড' : bn(p.orderLimit)} অর্ডার`}
                 </li>
               </ul>
               {current ? (
