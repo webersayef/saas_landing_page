@@ -12,7 +12,7 @@ test('ONE shared package component+data: homepage & dashboard',()=>{
 });
 test('homepage select -> register+OTP -> payment popup -> dashboard',()=>{
   const c=read('components/PricingPackages.js');
-  assert.match(c,/\/register\?next=/); assert.match(c,/dashboard\/package\?package=/);
+  assert.match(c,/\/register\?next=/); assert.match(c,/checkout\?package=/);
   assert.match(read('components/AuthForm.js'),/safeNext\(q\.get\('next'\)\)/);
   assert.match(read('components/WalletPackage.js'),/setPopOpen\(true\)/);
   assert.match(read('app/api/payments/piprapay/return/route.js'),/\/dashboard\?payment=success/);

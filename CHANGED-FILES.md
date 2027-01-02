@@ -3497,3 +3497,20 @@ Style ট্যাবে কালার/ফন্ট সাইজ। রিস�
 - মালিক: পেমেন্ট গেটওয়ে বাদে সব কারেকশন লাইভ। পপআপে MFS বাছাই hide (ডিজাইন), গেটওয়ে ব্যাকএন্ড/SMS ছোঁয়া হয়নি
 - লাইভ: হিরো নতুন ডিজাইন+২ বাটন, প্যাকেজ নতুন ডিজাইন+রঙিন টিক, ড্যাশবোর্ড মোবাইল overflow guard, মেয়াদ বক্স শুধু কেনার পর, পপআপ সরল
 - টেস্ট 411/411, build সবুজ, store.json অপরিবর্তিত
+
+## Phase 90 — মেনু ড্রয়ার ফুল হাইট + মসৃণ আইটেম (2027-01-02, লোকাল প্রিভিউ, push হয়নি)
+- মালিকের স্ক্রিনশট: ড্রয়ার অর্ধেকের মতো উচ্চতায় থামছিল; width ঠিক আছে, height full চাই, ভিতরের পয়েন্টগুলো আরেকটু সুন্দর/smooth + প্রিভিউ
+- কারণ: Phase 80-র dropdown নিয়ম `.mkt-mobile-menu.open{max-height:520px}` Phase 83 ড্রয়ারের `max-height:none`-কে specificity-তে হারিয়ে open ড্রয়ার 520px-এ আটকে রাখছিল
+- ফিক্স: `.mkt-mobile-menu{top:0;bottom:0;height:100dvh;max-height:none}` + `.open{max-height:none;height:100dvh}`; width আগের মতোই 80vw (max 340px)
+- আইটেম: নরম গ্রেডিয়েন্ট কার্ড (radius 18px), লেবেল কালচে সবুজ-কালো (আগে সব সবুজ), হালকা বর্ডার/শ্যাডো, hover-এ lift + আইকন বড়, চাপে scale, chevron হালকা রঙে সরে; ড্রয়ার খুললে আইটেমগুলো stagger হয়ে ঢোকে; ডার্ক মোড + reduced-motion
+- টেস্ট 413/413 সবুজ, build সবুজ, store.json md5 অপরিবর্তিত, SQL লাগবে না
+- প্রিভিউ: ইন্টার‌্যাক্টিভ ~/workspace/your_files/funnelbd-menu-preview.html (আপডেট), screenshots/phase90-menu.png (composite)
+- Push batch (মালিকের OK-র পর): app/globals.css tests/phase90.test.mjs CHANGED-FILES.md
+
+## Phase 90+91 লাইভ (2027-01-02)
+- মেনু ড্রয়ার ফুল হাইট + মসৃণ আইটেম লাইভ
+- প্যাকেজ বাটন এক ক্লিকেই কাজ (কার্ড সিলেক্ট আলাদা, CTA stopPropagation)
+- হোমপেজ প্যাকেজ → নতুন /checkout পেজ: অ্যাকাউন্ট তথ্য ডিফল্ট, প্যাকেজ ড্রপডাউন (⌄) বদলানো যায়, অর্ডার সারাংশ+সর্বমোট, অর্ডার করুন → পেমেন্ট পেজ → ড্যাশবোর্ড; লগইন না থাকলে রেজিস্টার → চেকআউটে ফেরত
+- ড্যাশবোর্ড "আপনার প্যাকেজ" → /packages ফুল-স্ক্রিন পেজ, বাম সাইডবার নেই
+- টেস্ট 416/416, build সবুজ, store.json অপরিবর্তিত
+- প্রিভিউ: screenshots/phase91-checkout-desktop.png, phase91-checkout-mobile.png, phase91-packages-full.png

@@ -109,7 +109,7 @@ export default async function OverviewPage() {
           <div>
             <h2>আপনার প্লান বেছে নিন</h2>
           </div>
-          <Link className="cta-btn" href="/dashboard/package">প্যাকেজ দেখুন</Link>
+          <Link className="cta-btn" href="/packages">প্যাকেজ দেখুন</Link>
         </section>
       )}
 
@@ -219,7 +219,7 @@ export default async function OverviewPage() {
           </p>
         )}
         <p>
-          <Link className="edit-btn" href="/dashboard/package">প্যাকেজ / আপগ্রেড</Link>
+          <Link className="edit-btn" href="/packages">প্যাকেজ / আপগ্রেড</Link>
         </p>
       </section>
     </>

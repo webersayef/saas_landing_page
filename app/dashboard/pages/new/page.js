@@ -175,7 +175,7 @@ export default function NewPagePage() {
         <div>
           <h2>আপনার প্লান বেছে নিন</h2>
         </div>
-        <Link className="cta-btn" href="/dashboard/package">প্যাকেজ দেখুন</Link>
+        <Link className="cta-btn" href="/packages">প্যাকেজ দেখুন</Link>
       </section>
     );
   }

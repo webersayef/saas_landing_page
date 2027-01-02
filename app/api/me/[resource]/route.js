@@ -175,7 +175,7 @@ async function postHandler(req, { params }) {
           error: plan
             ? `আপনার প্যাকেজে সর্বোচ্চ ${String(plan.pages).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}টা পেজ রাখা যাবে — নতুন পেজ বানাতে প্যাকেজ আপগ্রেড করুন।`
             : 'আপনার প্লান বেছে নিন।',
-          code: plan ? 'PAGE_LIMIT' : 'NO_PLAN', upgradeUrl: '/dashboard/package',
+          code: plan ? 'PAGE_LIMIT' : 'NO_PLAN', upgradeUrl: '/packages',
           plan, pageCount: existing.length,
         }, { status: 403 });
       }

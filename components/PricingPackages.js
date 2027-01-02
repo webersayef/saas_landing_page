@@ -66,7 +66,7 @@ export default function PricingPackages({
           // lime button move to it; default selection is the popular box.
           const selected = selectedId ? p.id === selectedId : popular;
           const current = currentPackageId && p.id === currentPackageId;
-          const payHref = `/dashboard/package?package=${encodeURIComponent(p.id)}`;
+          const payHref = `/checkout?package=${encodeURIComponent(p.id)}`;
           const href = loggedIn
             ? payHref
             : `/register?next=${encodeURIComponent(payHref)}`;
@@ -111,9 +111,9 @@ export default function PricingPackages({
                 <span className="pkg-cta pkg-cta-current">{isEn ? 'This package is active' : 'এই প্যাকেজটাই চলছে'}</span>
               ) : onSelect ? (
                 <button type="button" className="pkg-cta pkg-cta-btn"
-                  onClick={() => onSelect(p.id)}>{isEn ? 'I want this package' : 'এই প্যাকেজটা নিতে চাই'}</button>
+                  onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}>{isEn ? 'I want this package' : 'এই প্যাকেজটা নিতে চাই'}</button>
               ) : (
-                <Link className="pkg-cta" href={href}>{isEn ? 'I want this package' : 'এই প্যাকেজটা নিতে চাই'}</Link>
+                <Link className="pkg-cta" href={href} onClick={(e) => e.stopPropagation()}>{isEn ? 'I want this package' : 'এই প্যাকেজটা নিতে চাই'}</Link>
               )}
             </article>
           );

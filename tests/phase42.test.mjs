@@ -124,7 +124,7 @@ test('wiring: homepage tabs/eyebrow, page-limit gate, courier count, auth next +
   const comp = read('components/PricingPackages.js');
   assert.ok(comp.includes('এই প্যাকেজটা নিতে চাই'));
   assert.ok(comp.includes('/register?next='));
-  assert.ok(comp.includes('/dashboard/package?package='));
+  assert.ok(comp.includes('/checkout?package='));
   const route = read('app/api/me/[resource]/route.js');
   assert.ok(route.includes("PAGE_LIMIT") && route.includes("NO_PLAN"));
   assert.ok(route.includes('maybeMarkCountedForStatus'));

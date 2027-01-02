@@ -137,7 +137,7 @@ export default function PagesPage() {
       {plan ? (
         <Link className="main-add-btn" href="/dashboard/pages/new"><span aria-hidden="true">+</span> নতুন পেজ</Link>
       ) : (
-        <Link className="subscription-btn" href="/dashboard/package">সাবস্ক্রিপশন কিনুন</Link>
+        <Link className="subscription-btn" href="/packages">সাবস্ক্রিপশন কিনুন</Link>
       )}
     </section>
   );

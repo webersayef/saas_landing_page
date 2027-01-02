@@ -44,7 +44,7 @@ test('wallet has no packages; package page has subscription + packages', () => {
   assert.ok(comp.includes('বর্তমান সাবস্ক্রিপশন'));
   assert.ok(read('app/dashboard/wallet/page.js').includes('mode="wallet"'));
   assert.ok(read('app/dashboard/package/page.js').includes('mode="package"'));
-  assert.ok(read('components/DashboardNav.js').includes("href: '/dashboard/package'"));
+  assert.ok(read('components/DashboardNav.js').includes("href: '/packages'"));
   assert.ok(!read('components/PricingPackages.js').includes('/dashboard/wallet'));
 });
 

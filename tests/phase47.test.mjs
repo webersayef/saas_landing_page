@@ -18,7 +18,7 @@ test('wallet: recharge + package open popup, amount prefilled', () => {
   const w = read('components/WalletPackage.js');
   assert.match(w, /রিচার্জ করুন/);
   assert.match(w, /openPopup\(data\.plan\?\.packageId/);
-  assert.match(w, /onSelect=\{\(id\) => openPopup\(id\)\}/);
+  assert.match(w, /\/checkout\?package=/);
   assert.match(w, /<PayPopup/);
   assert.doesNotMatch(w, /pay-box|pkg-select/);
 });

@@ -58,7 +58,6 @@ export default function WalletPackage({ mode = 'wallet' }) {
     load();
     const q = new URLSearchParams(window.location.search);
     if (q.get('package')) setSelectedId(q.get('package'));
-    if (q.get('package')) setPopOpen(true);
   }, []);
 
   async function autoPay(payload) {
@@ -158,7 +157,7 @@ export default function WalletPackage({ mode = 'wallet' }) {
         <h2>আপনার প্যাকেজ</h2>
         <PricingPackages packages={data.packages || []} loggedIn
           currentPackageId={data.plan?.packageId || ''}
-          onSelect={(id) => openPopup(id)} />
+          onSelect={(id) => { window.location.href = `/checkout?package=${encodeURIComponent(id)}`; }} />
         {(data.planPayments || []).length > 0 && (
           <>
             <h3>প্যাকেজ পেমেন্টের অবস্থা</h3>
